@@ -75,7 +75,9 @@ export class CheatTableBuilder {
   }
 
   setPlayerDrawTiles(playerDrawTiles: PlayerDrawTiles, index: number) {
-    this._playerDrawTilesList[index] = playerDrawTiles;
+    // build() で足りない牌を埋めるときに中身を書き換えるので、呼び出し側（設定）のオブジェクトを書き換えないようにコピーして持つ
+    // PlayerHand を丸ごとコピーするコンストラクタはツモ牌が二重に入る不具合があるので、牌の配列から作り直す
+    this._playerDrawTilesList[index] = new PlayerDrawTiles(new PlayerHand([...playerDrawTiles.hand.tiles]), [...playerDrawTiles.drawTiles]);
 
     // イカサマ配牌とツモ牌をテーブルの山から除く
     playerDrawTiles.hand.tiles.forEach((tile) => this._baseCheatTable.removeTile(tile));
