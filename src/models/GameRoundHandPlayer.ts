@@ -26,7 +26,12 @@ export class GameRoundHandPlayer extends Player {
   }
 
   get status(): string {
-    return `${this.name}の手牌 ${this.hand.status} 捨牌 ${this.discardStatus}`;
+    return `${this.name}の手牌 ${this.hand.status}`;
+  }
+
+  // 河（1人分）。例: "東家 Aさん: [🀇 🀙 1m 1p]"
+  get riverStatus(): string {
+    return `${this.fullName}: ${this.discardStatus}`;
   }
 
   get discardTiles(): DiscardTile[] {
@@ -37,8 +42,8 @@ export class GameRoundHandPlayer extends Player {
     let status = "";
 
     if (this.discardTiles.length > 0) {
-      status = this.discardTiles.map((t) => (t.meld ? `(${Tile.toEmoji(t.tile)} )` : Tile.toEmoji(t.tile))).join(" ");
-      status += " " + this.discardTiles.map((t) => (t.meld ? `(${Tile.toMoji(t.tile)})` : Tile.toMoji(t.tile))).join(" ");
+      status = Tile.joinEmojis(this.discardTiles.map((t) => (t.meld ? Tile.toCalledEmoji(t.tile) : Tile.toEmoji(t.tile))));
+      status += Tile.paddingAfter(status) + this.discardTiles.map((t) => (t.meld ? `(${Tile.toMoji(t.tile)})` : Tile.toMoji(t.tile))).join(" ");
     }
 
     return `[${status}]`;

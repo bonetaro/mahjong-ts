@@ -27,3 +27,27 @@ describe("Tile.toMojiArray", () => {
     expect(Tile.toMojiArray([])).toBe("");
   });
 });
+
+describe("Tile.toEmojiMoji", () => {
+  test("絵文字と文字の間にスペースを入れる", () => {
+    expect(Tile.toEmojiMoji("4s")).toBe("🀓 (4s)");
+  });
+
+  test("🀄 は2マス幅で表示されるので、スペースを入れない", () => {
+    expect(Tile.toEmojiMoji("rd")).toBe("🀄(rd)");
+  });
+});
+
+describe("Tile.joinEmojis", () => {
+  test("牌の間に、はみ出し用の半角スペースを入れる", () => {
+    expect(Tile.joinEmojis(["🀇", "🀈", "🀉"])).toBe("🀇 🀈 🀉");
+  });
+
+  test("🀄 は2マス幅なので、後ろにスペースを入れない", () => {
+    expect(Tile.joinEmojis(["🀇", "🀄", "🀅"])).toBe("🀇 🀄🀅");
+  });
+
+  test("鳴いた牌の ( ) の中も同じ", () => {
+    expect(Tile.joinEmojis([Tile.toCalledEmoji("rd"), Tile.toCalledEmoji("1m")])).toBe("(🀄) (🀇 )");
+  });
+});

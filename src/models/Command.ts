@@ -59,7 +59,7 @@ export class AnKanCommand extends PlayerCommand {
   }
 
   execute(roundHand: GameRoundHand): void {
-    logger.info(`「${this.who.name}」が${Tile.toEmoji(this.tile)} を暗槓しました`);
+    logger.info(`「${this.who.name}」が${Tile.toPaddedEmoji(this.tile)}を暗槓しました`);
 
     this.furo();
     // 打牌せずに嶺上牌をツモるので、もとのツモ牌を手牌に並べてからツモる（手牌は打牌のときにしか並べ替えないため）
@@ -99,7 +99,7 @@ export class KaKanCommand extends PlayerCommand {
     this.who.sortHandTiles();
     this.who.drawTile(roundHand.pickKingsTile());
 
-    logger.info(`「${this.who.name}」が${Tile.toEmoji(this.tile)} を加槓しました`);
+    logger.info(`「${this.who.name}」が${Tile.toPaddedEmoji(this.tile)}を加槓しました`);
   }
 }
 
@@ -161,7 +161,7 @@ export class PonCommand extends OtherPlayersCommand {
     // 牌を捨てた人の捨て牌から取り除く（実際はflagをたてるだけ）
     this.whomPlayer(roundHand).discardTiles.slice(-1)[0].meld = true;
 
-    logger.info(`「${this.who.name}」が${Tile.toEmoji(this.tile)} をポンしました`, {
+    logger.info(`「${this.who.name}」が${Tile.toPaddedEmoji(this.tile)}をポンしました`, {
       hand: this.who.hand.debugStatus(),
       discards: this.who.debugDiscardStatus(),
     });
@@ -183,7 +183,7 @@ export class DaiMinKanCommand extends OtherPlayersCommand {
     // 牌を捨てた人の捨て牌から取り除く（実際はflagをたてるだけ）
     this.whomPlayer(roundHand).discardTiles.slice(-1)[0].meld = true;
 
-    logger.info(`「${this.who.name}」が${Tile.toEmoji(this.tile)} を大明槓しました`);
+    logger.info(`「${this.who.name}」が${Tile.toPaddedEmoji(this.tile)}を大明槓しました`);
 
     // 嶺上牌をツモる
     // todo 嶺上開花（ツモ和了）と続けてのカンは未対応。executeMeldCommand は打牌しか選ばせない

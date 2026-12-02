@@ -108,7 +108,7 @@ export class AnKanMentsu extends KanMentsu {
   }
 
   emojiStatus(): string {
-    return this.tiles.map((tile, index) => Tile.toEmoji(tile, index == 0 || index == 3)).join(" ");
+    return Tile.joinEmojis(this.tiles.map((tile, index) => Tile.toEmoji(tile, index == 0 || index == 3)));
   }
 
   mojiStatus(): string {
@@ -123,7 +123,7 @@ export class AnKouMentsu extends KoutsuMentsu {
   }
 
   emojiStatus(): string {
-    return this.tiles.map((tile) => Tile.toEmoji(tile)).join(" ");
+    return Tile.toEmojiArray(this.tiles);
   }
 
   mojiStatus(): string {
@@ -142,12 +142,7 @@ export class ChiMentsu extends Mentsu<順子like> implements OpenMentsu {
   }
 
   emojiStatus(): string {
-    return this.tiles
-      .map((tile) => {
-        const text = tile == this.calledTile ? `(${Tile.toEmoji(tile)} )` : Tile.toEmoji(tile);
-        return text;
-      })
-      .join(" ");
+    return Tile.joinEmojis(this.tiles.map((tile) => (tile == this.calledTile ? Tile.toCalledEmoji(tile) : Tile.toEmoji(tile))));
   }
 
   mojiStatus(): string {
@@ -166,9 +161,7 @@ export class MinKouMentsu extends KoutsuMentsu implements OpenMentsu {
     // PlayerDirectionList の番号（席の向きの順番）とは意味が違うので、対応表で書く
     const calledTileIndex = { toTheLeft: 0, opposite: 1, toTheRight: 2, self: -1 }[this.fromPlayerDirection];
 
-    return [...Array(3)]
-      .map((_, index) => (index == calledTileIndex ? `(${Tile.toEmoji(this.calledTile)} )` : Tile.toEmoji(this.calledTile)))
-      .join(" ");
+    return Tile.joinEmojis([...Array(3)].map((_, index) => (index == calledTileIndex ? Tile.toCalledEmoji(this.calledTile) : Tile.toEmoji(this.calledTile))));
   }
 
   mojiStatus(): string {
@@ -198,15 +191,15 @@ export class MinKanMentsu extends KanMentsu implements OpenMentsu {
 
   emojiStatus(): string {
     // todo 対面から明槓のときの横向きにする牌の位置を確認
-    return this.tiles
-      .map((tile, index) => {
+    return Tile.joinEmojis(
+      this.tiles.map((tile, index) => {
         return (index == 0 && this.fromPlayerDirection == "toTheLeft") ||
           (index == 1 && this.fromPlayerDirection == "opposite") ||
           (index == 3 && this.fromPlayerDirection == "toTheRight")
-          ? `(${Tile.toEmoji(tile)} )` // 絵文字が重なってしまうため、半角空白をいれる
+          ? Tile.toCalledEmoji(tile)
           : Tile.toEmoji(tile);
       })
-      .join(" ");
+    );
   }
 
   mojiStatus(): string {

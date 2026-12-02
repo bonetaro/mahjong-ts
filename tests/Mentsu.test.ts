@@ -26,3 +26,7 @@ test("チー面子は、シャンテン数を計算しても牌の順番（鳴�
 
   expect(hand.openMentsuList[0].tiles).toEqual(["3m", "1m", "2m"]);
 });
+
+test("🀄 をポンしたときは、🀄 の後ろにスペースを入れない", () => {
+  expect(new MinKouMentsu("rd", "toTheLeft").emojiStatus()).toBe("(🀄) 🀄🀄");
+});

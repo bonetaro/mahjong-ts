@@ -1,6 +1,6 @@
 /* eslint-disable no-case-declarations */
 /* eslint-disable no-constant-condition */
-import { CustomError, askOtherPlayersWhatCommand, askOtherPlayersWhetherDoChankanIfPossible, askPlayerWhatCommand } from "../lib/index.js";
+import { CustomError, askOtherPlayersWhatCommand, askOtherPlayersWhetherDoChankanIfPossible, askPlayerWhatCommand, logger } from "../lib/index.js";
 import { type GameRoundHand, OtherPlayersTurnResult, PlayerTurnResult, type TurnResult } from "./index.js";
 import * as Commands from "./Command.js";
 import type { 牌 } from "../types/index.js";
@@ -33,6 +33,7 @@ export class Turn {
   // 牌をツモったプレイヤーのターン（槍槓も含まれる）
   playerTurn = async (): Promise<TurnResult> => {
     while (true) {
+      logger.info(this.roundHand.riverStatus);
       const playerCommand = await askPlayerWhatCommand(this.roundHand.currentPlayer);
 
       if ([Commands.TsumoCommand, Commands.DiscardCommand].some((command) => playerCommand instanceof command)) {
@@ -63,6 +64,7 @@ export class Turn {
     let discardTile = playerDiscardTile;
 
     while (true) {
+      logger.info(this.roundHand.riverStatus);
       const otherPlayerCommand = await askOtherPlayersWhatCommand(this.roundHand.players, discardTile, this.roundHand.currentPlayer);
 
       // 鳴きよりもロンが最優先で処理される

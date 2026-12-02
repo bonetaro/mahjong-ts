@@ -55,3 +55,24 @@ test("前から手牌にある牌でも、加槓の候補になる", () => {
 
   expect(new CommandParser(hand).parseAsPlayerCommand().get("kan")).toEqual(["1m"]);
 });
+
+test("手牌の文字表記で、ツモ牌は | で区切る", () => {
+  const hand = new PlayerHand("4m8m5p9p9p1s4s5s6s6swwnwnw");
+  hand.drawingTile = new DrawTile("9m");
+
+  expect(hand.mojiStatus).toBe("48m 599p 14566s ww nw nw | 9m");
+});
+
+test("手牌の文字表記で、ツモ牌がなければ区切らない", () => {
+  const hand = new PlayerHand("4m8m5p9p9p1s4s5s6s6swwnwnw");
+  hand.drawingTile = new DrawTile("9m");
+  hand.discardTile("9m");
+
+  expect(hand.mojiStatus).toBe("48m 599p 14566s ww nw nw");
+});
+
+test("シャンテン数の表示", () => {
+  expect(PlayerHand.toShantenText(-1)).toBe("和了");
+  expect(PlayerHand.toShantenText(0)).toBe("テンパイ");
+  expect(PlayerHand.toShantenText(1)).toBe("1シャンテン");
+});

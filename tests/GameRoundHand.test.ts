@@ -7,6 +7,7 @@ import {
   Player,
   PlayerTurnResult,
   RonCommand,
+  Tile,
   TsumoCommand,
 } from "../src/models/index.js";
 import type { FourMembers } from "../src/types/index.js";
@@ -40,4 +41,21 @@ test("和了ではない結果なら、例外が出る", () => {
   const [playerA] = roundHand.players;
 
   expect(() => roundHand.playerWinEnd(new PlayerTurnResult(new DiscardCommand(playerA, "1m")))).toThrow();
+});
+
+test("河は東家から順に4人分を並べ、手番のプレイヤーの行に > を付ける", () => {
+  const roundHand = createRoundHand();
+  // 誰が東家になるかは対局を始めるたびに変わるので、名前は決め打ちしない
+  const [east, south, west, north] = roundHand.players;
+  const tile = east.hand.tiles[0];
+  east.discardTile(tile);
+
+  const lines = roundHand.riverStatus.split("\n");
+
+  expect(lines).toHaveLength(5);
+  expect(lines[0]).toBe("河");
+  expect(lines[1]).toBe(`> 東家 ${east.name}: [${Tile.toEmoji(tile)} ${Tile.toMoji(tile)}]`);
+  expect(lines[2]).toBe(`  南家 ${south.name}: []`);
+  expect(lines[3]).toBe(`  西家 ${west.name}: []`);
+  expect(lines[4]).toBe(`  北家 ${north.name}: []`);
 });

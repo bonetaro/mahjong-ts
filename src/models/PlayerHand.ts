@@ -75,16 +75,34 @@ export class PlayerHand {
 
   get status(): string {
     const testList: string[] = [];
-    testList.push(`[${Tile.toEmojiArray(this.tiles)} (${Tile.toMojiArray(this.tiles)})]`);
+    const emojis = Tile.toEmojiArray(this.tiles);
+    testList.push(`[${emojis}${Tile.paddingAfter(emojis)}(${this.mojiStatus})]`);
 
     if (this.openMentsuList.length > 0) {
       testList.push(`副露牌 [${this._openMentsuList.map((mentsu) => `${mentsu.status()}`).join(" ")}]`);
     }
 
-    const shanten = this.calculateShanten();
-    testList.push(`${shanten}シャンテン`);
+    testList.push(PlayerHand.toShantenText(this.calculateShanten()));
 
     return testList.join(" ");
+  }
+
+  // シャンテン数を表示用の文字にする。計算（calculateShanten）は数のまま返し、言葉にするのは表示の側で行う
+  static toShantenText(shanten: number): string {
+    if (shanten < 0) return "和了";
+    if (shanten === 0) return "テンパイ";
+    return `${shanten}シャンテン`;
+  }
+
+  // 手牌の文字表記。ツモ牌があれば " | " で区切る（例: "48m 599p 14566s ww nw nw | 9m"）
+  // ツモ牌は手牌の最後にある。rawTiles は枚数で判断するので、ポンのあと（ツモ牌なし）でも1枚除いてしまうため使わない
+  get mojiStatus(): string {
+    // _drawingTile は初期値がないので、undefined のこともある
+    if (!this.drawingTile) {
+      return Tile.toMojiArray(this.tiles);
+    }
+
+    return `${Tile.toMojiArray(this.tiles.slice(0, -1))} | ${Tile.toMoji(this.drawingTile.tile)}`;
   }
 
   static parse(tilesString: string): 牌[] {

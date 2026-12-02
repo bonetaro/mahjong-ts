@@ -227,8 +227,30 @@ export class Tile {
     return tiles.toSorted((a, b) => typeOrder(a) - typeOrder(b) || valueOrder(a) - valueOrder(b));
   };
 
+  // 牌の絵文字は1マス幅として扱われるのに、絵は1マスからはみ出して描かれる。そのため後ろに半角スペースを置いて、はみ出す分の場所にする
+  // 🀄 だけは標準で絵文字として2マス幅で表示されるので、スペースは要らない
+  static paddingAfter(text: string): string {
+    return text.endsWith("🀄") ? "" : " ";
+  }
+
+  // 表示用の文字列を並べてつなぐ。間には、直前の文字列に応じたスペース（paddingAfter）を挟む
+  static joinEmojis(parts: string[]): string {
+    return parts.map((part, index) => (index == 0 ? part : `${Tile.paddingAfter(parts[index - 1])}${part}`)).join("");
+  }
+
+  // 絵文字のあとに、はみ出し用のスペース（paddingAfter）を付ける。例: "🀇 " "🀄"
+  static toPaddedEmoji(tile: 牌): string {
+    const emoji = Tile.toEmoji(tile);
+    return `${emoji}${Tile.paddingAfter(emoji)}`;
+  }
+
+  // 鳴いた牌は横向きにする代わりに「( )」で囲む。例: "(🀇 )" "(🀄)"
+  static toCalledEmoji(tile: 牌): string {
+    return `(${Tile.toPaddedEmoji(tile)})`;
+  }
+
   static toEmojiArray(values: Array<牌>): string {
-    return values.map((v) => Tile.toEmoji(v)).join(" ");
+    return Tile.joinEmojis(values.map((v) => Tile.toEmoji(v)));
   }
 
   static toEmoji(value: 牌, hide = false): string {
@@ -296,7 +318,7 @@ export class Tile {
   }
 
   static toEmojiMoji(tile: 牌): string {
-    return `${Tile.toEmoji(tile)} (${Tile.toMoji(tile)})`;
+    return `${Tile.toPaddedEmoji(tile)}(${Tile.toMoji(tile)})`;
   }
 }
 

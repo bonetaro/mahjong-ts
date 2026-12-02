@@ -23,6 +23,12 @@ export class GameRoundHand {
     return this.players[this._playerIndex];
   }
 
+  // 河（4人分）。東家から順に並べ、手番のプレイヤーの行に ">" を付ける
+  get riverStatus(): string {
+    const lines = this.players.map((player) => `${player.id == this.currentPlayer.id ? ">" : " "} ${player.riverStatus}`);
+    return ["河", ...lines].join("\n");
+  }
+
   name(game: Game): string {
     return `${WindNameList[game.roundCount - 1]}${game.currentRound.hands.length}局`;
   }

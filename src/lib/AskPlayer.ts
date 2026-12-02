@@ -22,8 +22,9 @@ const askPlayerWhatTileOnKanCommand = async (player: GameRoundHandPlayer, candid
   if (candidateTiles.length === 1) {
     tile = candidateTiles[0];
   } else {
+    const emojis = Tile.toEmojiArray(candidateTiles);
     const answer = await readCommand(
-      `${Tile.toEmojiArray(candidateTiles)} どの牌をカンしますか？ [0-${candidateTiles.length - 1}] >\n`,
+      `${emojis}${Tile.paddingAfter(emojis)}どの牌をカンしますか？ [0-${candidateTiles.length - 1}] >\n`,
       (input) => 0 <= Number(input) && Number(input) < candidateTiles.length
     );
 
