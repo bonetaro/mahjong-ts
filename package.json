@@ -2,7 +2,6 @@
   "devDependencies": {
     "@types/inquirer": "^9.0.3",
     "@types/node": "^26.6.11",
-    "@types/uuid": "^9.0.0",
     "@typescript-eslint/eslint-plugin": "^5.49.0",
     "@typescript-eslint/parser": "^5.48.1",
     "@vitest/coverage-v8": "^5.1.2",
@@ -26,7 +25,6 @@
     "inquirer": "^8.0.0",
     "linqts": "^1.14.4",
     "moment": "^2.29.4",
-    "uuid": "^9.0.0",
     "winston": "^3.8.2"
   },
   "eslintIgnore": [

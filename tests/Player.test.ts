@@ -59,3 +59,13 @@ test("局のプレイヤーは元のプレイヤーの ID を引き継ぎ、局�
     expect(secondHandPlayers.find((p) => p.name == player.name)?.id).toBe(player.id);
   });
 });
+
+test("プレイヤーの ID は UUID（v4）の形で、プレイヤーごとに違う", () => {
+  const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const playerA = new Player("Aさん");
+  const playerB = new Player("Bさん");
+
+  expect(playerA.id).toMatch(uuidV4);
+  expect(playerB.id).toMatch(uuidV4);
+  expect(playerA.id).not.toBe(playerB.id);
+});

@@ -1,4 +1,3 @@
-import { v4 as uuid } from "uuid";
 import { DiscardTile, type DrawTile, PlayerHand, Tile } from "./index.js";
 import { CustomError, logger } from "../lib/index.js";
 import { type PlayerDirection, type PlayerIndex, isPlayerIndex, type 牌 } from "../types/index.js";
@@ -7,8 +6,8 @@ import { PlayerDirectionList, WindNameList } from "../constants.js";
 export class Player {
   private _id: string;
 
-  // id を省略すると新しく作る。局の中のプレイヤー（GameRoundHandPlayer）は、元のプレイヤーの id を引き継ぐ
-  constructor(public readonly name: string, id: string = uuid()) {
+  // id を省略すると新しく作る（Web 標準の crypto.randomUUID() で UUID v4 を作る）。局の中のプレイヤー（GameRoundHandPlayer）は、元のプレイヤーの id を引き継ぐ
+  constructor(public readonly name: string, id: string = crypto.randomUUID()) {
     this._id = id;
   }
 
