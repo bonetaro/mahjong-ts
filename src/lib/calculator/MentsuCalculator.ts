@@ -27,6 +27,11 @@ export class KanCalculator extends MentsuCalculator {
     return this.hand.openMentsuList.some((mentsu) => mentsu instanceof MinKouMentsu && mentsu.tiles.includes(tile));
   }
 
+  // 手牌（ツモ牌を含む）の中で加槓できる牌。ツモ牌だけでなく、前から手牌にある牌でも加槓できる
+  getKakanCandidateTiles(): 牌[] {
+    return [...new Set(this.hand.tiles)].filter((tile) => this.canKakan(tile));
+  }
+
   canDaiminkan(tile: 牌): boolean {
     return this.hand.tiles.filter((t) => t == tile).length == 3;
   }

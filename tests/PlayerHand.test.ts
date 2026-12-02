@@ -1,0 +1,57 @@
+import { expect, test } from "vitest";
+import { AnKanMentsu, DrawTile, MinKouMentsu, PlayerHand } from "../src/models/index.js";
+import { CommandParser } from "../src/lib/CommandParser.js";
+import { SevenPairsCalculator, TerminalsAndHonorsCalculator } from "../src/lib/calculator/index.js";
+
+test("手牌をコピーしても、ツモ牌は二重に入らない", () => {
+  const hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
+  hand.drawingTile = new DrawTile("5p");
+
+  const copy = new PlayerHand(hand);
+
+  expect(copy.tiles).toHaveLength(14);
+  expect(copy.drawingTile?.tile).toBe("5p");
+});
+
+// 1m を暗槓した手（手牌9枚 + ツモ牌）
+const createAnKanHand = () => {
+  const hand = new PlayerHand("1m1m1m1m2m3m3m4m4m9m1p2s4s");
+  hand.removeTiles(["1m", "1m", "1m", "1m"]);
+  hand.openMentsuList.push(new AnKanMentsu("1m"));
+  hand.drawingTile = new DrawTile("2m");
+  return hand;
+};
+
+test("暗槓しても門前のまま、ポンすると門前でなくなる", () => {
+  expect(createAnKanHand().isMenzen).toBe(true);
+
+  const hand = new PlayerHand("1m1m2m3m4m5m6m7m8m9m1p2p3p");
+  hand.removeTiles(["1m", "1m"]);
+  hand.openMentsuList.push(new MinKouMentsu("1m", "toTheLeft"));
+  expect(hand.isMenzen).toBe(false);
+});
+
+test("暗槓した手では、七対子・国士無双は作れない（Infinity）", () => {
+  const hand = createAnKanHand();
+
+  expect(new SevenPairsCalculator(hand).calculateShanten()).toBe(Infinity);
+  expect(new TerminalsAndHonorsCalculator(hand).calculateShanten()).toBe(Infinity);
+});
+
+test("取り除く牌が1枚でも足りなければ例外になり、手牌は変わらない", () => {
+  const hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
+
+  expect(() => hand.removeTiles(["1m", "9s"])).toThrow();
+  expect(hand.tiles).toHaveLength(13);
+  expect(hand.tiles).toContain("1m");
+});
+
+test("前から手牌にある牌でも、加槓の候補になる", () => {
+  // 1m をポンしたあと、手牌に残していた 1m で加槓する（ツモ牌は 9p）
+  const hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
+  hand.removeTiles(["2m", "3m", "4m"]);
+  hand.openMentsuList.push(new MinKouMentsu("1m", "toTheLeft"));
+  hand.drawingTile = new DrawTile("9p");
+
+  expect(new CommandParser(hand).parseAsPlayerCommand().get("kan")).toEqual(["1m"]);
+});

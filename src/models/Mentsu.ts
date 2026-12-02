@@ -1,7 +1,6 @@
 import type { 牌, 面子like, 槓子like, 刻子like, 数牌の色, 順子like, 順子, PlayerDirection, 数牌, 塔子like, 塔子 } from "../types/index.js";
 import { CustomError } from "../lib/index.js";
 import { Tile } from "./index.js";
-import { PlayerDirectionList } from "../constants.js";
 import { logger } from "../lib/logging.js";
 
 export interface IMentsu {
@@ -163,11 +162,12 @@ export class MinKouMentsu extends KoutsuMentsu implements OpenMentsu {
   }
 
   emojiStatus(): string {
+    // 横向きにする（鳴いた）牌の位置：上家から → 左端、対面から → 真ん中、下家から → 右端
+    // PlayerDirectionList の番号（席の向きの順番）とは意味が違うので、対応表で書く
+    const calledTileIndex = { toTheLeft: 0, opposite: 1, toTheRight: 2, self: -1 }[this.fromPlayerDirection];
+
     return [...Array(3)]
-      .map((_, index) => {
-        const text = index == PlayerDirectionList.indexOf(this.fromPlayerDirection) ? `(${Tile.toEmoji(this.calledTile)} )` : Tile.toEmoji(this.calledTile);
-        return text;
-      })
+      .map((_, index) => (index == calledTileIndex ? `(${Tile.toEmoji(this.calledTile)} )` : Tile.toEmoji(this.calledTile)))
       .join(" ");
   }
 

@@ -6,7 +6,8 @@ export class SevenPairsCalculator extends BaseShantenCalculator {
   calculateShanten(parser?: HandTilesParser): number {
     parser ??= new HandTilesParser(this.hand);
 
-    if (!this.hand.isMenzen) {
+    // 面子を1つでも出していたら（暗槓を含む）七対子は作れない。門前かどうか（isMenzen）ではない
+    if (this.hand.openMentsuList.length > 0) {
       return Infinity;
     }
 

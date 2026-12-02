@@ -1,4 +1,4 @@
-import { type DrawTile, type IMentsu, Tile } from "./index.js";
+import { AnKanMentsu, type DrawTile, type IMentsu, Tile } from "./index.js";
 import { CustomError } from "../lib/index.js";
 import { SubShantenCalculator } from "../lib/calculator/index.js";
 import type { 牌 } from "../types/index.js";
@@ -27,9 +27,8 @@ export class PlayerHand {
     } else if (something instanceof PlayerHand) {
       this._tiles = [...something.tiles];
       this.openMentsuList = [...something.openMentsuList];
-      if (something.drawingTile) {
-        this.drawingTile = something.drawingTile;
-      }
+      // setter（drawingTile =）は手牌に牌を足すので使わない。ツモ牌は上で写した手牌にすでに入っている
+      this._drawingTile = something.drawingTile;
     }
   }
 
@@ -60,8 +59,10 @@ export class PlayerHand {
     this.tiles.push(tile.tile);
   }
 
+  // 門前（鳴いていない）か。暗槓は鳴きではないので、暗槓だけなら門前のまま
+  // 「面子を1つも出していないか」とは違う（それが必要なら openMentsuList.length == 0 を使う）
   get isMenzen(): boolean {
-    return this.openMentsuList.length == 0;
+    return this.openMentsuList.every((mentsu) => mentsu instanceof AnKanMentsu);
   }
 
   get openMentsuList(): IMentsu[] {
@@ -105,8 +106,20 @@ export class PlayerHand {
     this._drawingTile = null;
   }
 
+  // 先に全部あるか確かめてから取り除く。1枚でも足りなければ例外にし、手牌は変えない
   removeTiles(tiles: 牌[]): void {
-    tiles.forEach((tile) => this.removeTile(tile));
+    const restTiles = [...this.tiles];
+
+    tiles.forEach((tile) => {
+      const index = restTiles.indexOf(tile);
+      if (index < 0) {
+        throw new CustomError({ tile, removeTiles: tiles, handTiles: this.tiles });
+      }
+
+      restTiles.splice(index, 1);
+    });
+
+    this.tiles = restTiles;
   }
 
   removeTile(tile: 牌): void {
