@@ -129,13 +129,16 @@ export class GameRoundHand {
 
   playerWinEnd(turnResult: TurnResult) {
     if (turnResult.command instanceof Commands.TsumoCommand) {
-      this.tsumoEnd(turnResult.command as Commands.TsumoCommand);
+      this.tsumoEnd(turnResult.command);
+      return;
     }
 
     if (turnResult.command instanceof Commands.RonCommand) {
-      this.ronEnd(turnResult.command as Commands.RonCommand);
+      this.ronEnd(turnResult.command);
+      return;
     }
 
+    // ツモでもロンでもない結果は想定外
     throw new CustomError(turnResult);
   }
 
