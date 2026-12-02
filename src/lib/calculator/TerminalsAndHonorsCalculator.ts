@@ -1,4 +1,3 @@
-import { List } from "linqts";
 import { Tile } from "../../models/index.js";
 import { BaseShantenCalculator } from "./IShantenCalculator.js";
 
@@ -14,11 +13,11 @@ export class TerminalsAndHonorsCalculator extends BaseShantenCalculator {
     }
 
     // 通常手・七対子と同じく、ツモ牌を除いた手牌で数える
-    const groupingTiles = new List(this.hand.rawTiles).GroupBy((t) => t);
-    for (const tile in groupingTiles) {
-      if (Tile.isTerminalOrHonourTile(tile)) {
+    const groupingTiles = Object.groupBy(this.hand.rawTiles, (t) => t);
+    for (const sameTiles of Object.values(groupingTiles)) {
+      if (Tile.isTerminalOrHonourTile(sameTiles[0])) {
         count += 1;
-        hasHead = hasHead || groupingTiles[tile].length > 1;
+        hasHead = hasHead || sameTiles.length > 1;
       }
     }
 
