@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ChiCommand, DaiMinKanCommand, Game, GameOption, MinKanMentsu, Player, PlayerHand } from "../src/models/index.js";
+import { AnKanCommand, ChiCommand, DaiMinKanCommand, DrawTile, Game, GameOption, KaKanCommand, MinKanMentsu, MinKouMentsu, Player, PlayerHand, Tile } from "../src/models/index.js";
 import type { FourMembers } from "../src/types/index.js";
 
 const createRoundHand = () => {
@@ -47,4 +47,46 @@ test("チーに使う牌が手牌になければ例外になり、手牌は変�
   expect(() => new ChiCommand(playerB, "toTheLeft", "1m", ["2m", "3m"]).execute(roundHand)).toThrow();
   expect(playerB.hand.tiles).toHaveLength(13);
   expect(playerB.hand.openMentsuList).toHaveLength(0);
+});
+
+// 末尾の嶺上牌（ツモ牌）を除いた手牌が並んでいて、末尾が嶺上牌であることを確かめる
+const expectSortedWithKingsTileAtEnd = (hand: PlayerHand) => {
+  const restTiles = hand.tiles.slice(0, -1);
+
+  expect(restTiles).toEqual(Tile.sortTiles(restTiles));
+  expect(hand.drawingTile?.kingsTile).toBe(true);
+  expect(hand.tiles.at(-1)).toBe(hand.drawingTile?.tile);
+};
+
+test("暗槓すると、もとのツモ牌を手牌に並べてから嶺上牌をツモる", () => {
+  const roundHand = createRoundHand();
+  const [playerA] = roundHand.players;
+
+  // 並んだ手牌に 2m をツモり、1m を暗槓する（2m はツモ牌なので末尾にある）
+  playerA.hand = new PlayerHand("1m1m1m1m2m3m3m4m4m9m1p2s4s");
+  playerA.drawTile(new DrawTile("2m"));
+
+  new AnKanCommand(playerA, "1m").execute(roundHand);
+
+  // 14枚 - 4枚（暗槓）+ 1枚（嶺上牌）
+  expect(playerA.hand.tiles).toHaveLength(11);
+  expectSortedWithKingsTileAtEnd(playerA.hand);
+});
+
+test("加槓すると、もとのツモ牌を手牌に並べてから嶺上牌をツモる", () => {
+  const roundHand = createRoundHand();
+  const [playerA] = roundHand.players;
+
+  // 5p をポン済みで、手牌に残っていた 5p を加槓する。ツモ牌の 1m は末尾にある
+  playerA.hand = new PlayerHand();
+  playerA.hand.tiles = Tile.parse("2m3m4m6m7m8m5p9p9p1s");
+  playerA.hand.openMentsuList = [new MinKouMentsu("5p", "toTheLeft")];
+  playerA.drawTile(new DrawTile("1m"));
+
+  new KaKanCommand(playerA, "5p").execute(roundHand);
+
+  // 11枚 - 1枚（加槓）+ 1枚（嶺上牌）
+  expect(playerA.hand.tiles).toHaveLength(11);
+  expect(playerA.hand.openMentsuList[0]).toBeInstanceOf(MinKanMentsu);
+  expectSortedWithKingsTileAtEnd(playerA.hand);
 });
