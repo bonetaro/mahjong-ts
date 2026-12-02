@@ -1,4 +1,3 @@
-import { List } from "linqts";
 import { type PlayerHand, Mentsu, MinKouMentsu, Tile } from "../../models/index.js";
 import { Helper } from "../helper.js";
 import type { 牌, 塔子like, 面子like, 順子like } from "../../types/index.js";
@@ -11,16 +10,12 @@ export class KanCalculator extends MentsuCalculator {
   getAnkanCandidateTiles(): 牌[] {
     // todo リーチ時には、面子が変わるようなカンはできない
 
-    const tiles: 牌[] = [];
+    // 同じ牌ごとにまとめ、4枚そろっている牌を返す
+    const group = Object.groupBy(this.hand.tiles, (t) => t);
 
-    const group = new List(this.hand.tiles).GroupBy((t) => t);
-    for (const key in group) {
-      if (group[key].length === 4) {
-        tiles.push(Tile.toTile(key));
-      }
-    }
-
-    return tiles;
+    return Object.values(group)
+      .filter((sameTiles) => sameTiles.length === 4)
+      .map((sameTiles) => sameTiles[0]);
   }
 
   canKakan(tile: 牌): boolean {
