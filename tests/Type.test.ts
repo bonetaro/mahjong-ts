@@ -172,3 +172,17 @@ export type is槓子Func<T extends 槓子like> = FirstElementInFour<T> extends S
       : (values: unknown[]) => false
     : (values: unknown[]) => false
   : (values: unknown[]) => false;
+
+test("南（sw）の判定", () => {
+  expect(Tile.isSouth("sw")).toBe(true);
+  expect(Tile.isKazehai("sw")).toBe(true);
+  expect(Tile.isSouth("ew")).toBe(false);
+  expect(Tile.isSouth("1s")).toBe(false);
+});
+
+test("sortTiles は、渡された配列を書き換えない", () => {
+  const tiles = Tile.parse("3m1m2m");
+
+  expect(Tile.sortTiles(tiles)).toEqual(["1m", "2m", "3m"]);
+  expect(tiles).toEqual(["3m", "1m", "2m"]);
+});

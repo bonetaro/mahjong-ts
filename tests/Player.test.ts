@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { GameRoundHandPlayer, Player } from "../src/models/index.js";
+import { Game, GameOption, GameRoundHandPlayer, Player } from "../src/models/index.js";
 import type { FourMembers } from "../src/types/index.js";
 import { GameRoundHand } from "../src/models/GameRoundHand.js";
 
@@ -38,4 +38,24 @@ test("Bさんの対面はDさん", () => {
 
   const oppositePlayer = roundHand.getPlayerByDirection(roundHand.players[1], "opposite");
   expect(oppositePlayer.id).toEqual(roundHand.players[3].id);
+});
+
+test("局のプレイヤーは元のプレイヤーの ID を引き継ぎ、局が変わっても同じ人は同じ ID になる", () => {
+  const originalPlayers: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];
+  const originalIds = originalPlayers.map((player) => player.id).sort();
+
+  const game = new Game(new GameOption(originalPlayers));
+  game.init();
+  const firstHandIds = game.currentRoundHand.players.map((player) => player.id);
+  expect([...firstHandIds].sort()).toEqual(originalIds);
+
+  // 2局目（nextRoundHand はキー入力を待つので、局を直接作る）
+  game.createRoundHand();
+  const secondHandPlayers = game.currentRoundHand.players;
+  expect(secondHandPlayers.map((player) => player.id).sort()).toEqual(originalIds);
+
+  // 同じ名前の人は、1局目と2局目で同じ ID
+  originalPlayers.forEach((player) => {
+    expect(secondHandPlayers.find((p) => p.name == player.name)?.id).toBe(player.id);
+  });
 });

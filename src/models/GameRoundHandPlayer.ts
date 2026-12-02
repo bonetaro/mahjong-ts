@@ -5,10 +5,11 @@ import { type PlayerDirection, type PlayerIndex, isPlayerIndex, type 牌 } from 
 import { PlayerDirectionList, WindNameList } from "../constants.js";
 
 export class Player {
-  private _id;
+  private _id: string;
 
-  constructor(public readonly name: string) {
-    this._id = uuid();
+  // id を省略すると新しく作る。局の中のプレイヤー（GameRoundHandPlayer）は、元のプレイヤーの id を引き継ぐ
+  constructor(public readonly name: string, id: string = uuid()) {
+    this._id = id;
   }
 
   get id() {
@@ -20,7 +21,9 @@ export class GameRoundHandPlayer extends Player {
   private _discardTiles: DiscardTile[];
 
   constructor(player: Player, public index: number, public hand = new PlayerHand()) {
-    super(player.name);
+    // 同じ人だと判別できるように、元のプレイヤーの id を引き継ぐ
+    // todo 継承をやめ、元の Player を持つ形（コンポジション）にする（段階4の候補）
+    super(player.name, player.id);
   }
 
   get status(): string {

@@ -136,7 +136,7 @@ export class Tile {
   }
 
   static isSouth(value: unknown): value is 南 {
-    return value.toString() === `${Constants.SouduChar}${Constants.WindChar}`;
+    return value.toString() === `${Constants.SouthWindChar}${Constants.WindChar}`;
   }
 
   static isWest(value: unknown): value is 西 {
@@ -209,8 +209,9 @@ export class Tile {
     }
   }
 
+  // 並べ替えた新しい配列を返す。linqts の OrderBy は包んだ配列をその場で並べ替えるので、コピーしてから包む
   static sortTiles = (tiles: 牌[]): 牌[] => {
-    return new List(tiles)
+    return new List([...tiles])
       .OrderBy((x) => Constants.TileTypeSort.indexOf(new Tile(x).type)) // 2文字目で整列
       .ThenBy((x) => {
         const tile = new Tile(x);
