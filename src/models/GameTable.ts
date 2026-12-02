@@ -1,4 +1,3 @@
-import { Enumerable, List } from "linqts";
 import { KingsWall, Tile, Wall } from "./index.js";
 import { DragonChars, WindChar, ManduChar, PinduChar, DragonChar, SouduChar, WindChars } from "../constants.js";
 import { CustomError, Validator, logger } from "../lib/index.js";
@@ -35,7 +34,7 @@ export class GameTable {
   }
 
   get restTilesCount(): number {
-    return new List(this._walls).Sum((wall) => (wall ? wall?.tilesCount : 0));
+    return this._walls.reduce((sum, wall) => sum + (wall ? wall.tilesCount : 0), 0);
   }
 
   get kingsWall(): KingsWall {
@@ -79,12 +78,21 @@ export class GameTable {
   }
 
   pickTile(): 牌 {
-    return new List(this._walls).First((wall) => wall.tilesCount > 0).pickTile();
+    return this.findWallWithTiles(this._walls.find((wall) => wall.tilesCount > 0)).pickTile();
   }
 
   // 山の最後の牌を取り出す。カンのときに利用する
   popTile(): 牌 {
-    return new List(this._walls).Last((wall) => wall.tilesCount > 0).popTile();
+    return this.findWallWithTiles(this._walls.findLast((wall) => wall.tilesCount > 0)).popTile();
+  }
+
+  // find・findLast は見つからないと undefined を返す。山が尽きたときは、linqts の First・Last と同じく例外にする
+  private findWallWithTiles(wall: Wall | undefined): Wall {
+    if (!wall) {
+      throw new CustomError("牌の残っている山がない");
+    }
+
+    return wall;
   }
 
   washInitializeTiles(tiles: 牌[]): void {
@@ -108,32 +116,28 @@ export class GameTable {
   }
 
   static initializeTiles(): Array<牌> {
-    let tiles = new List<牌>();
+    // 34種を1枚ずつ並べる
+    const tiles = [...this.initializeSuits(ManduChar), ...this.initializeSuits(PinduChar), ...this.initializeSuits(SouduChar), ...this.initializeHonors()];
 
-    tiles.AddRange(this.initializeSuits(ManduChar));
-    tiles.AddRange(this.initializeSuits(PinduChar));
-    tiles.AddRange(this.initializeSuits(SouduChar));
-    tiles.AddRange(this.initializeHonors());
-
-    tiles = tiles.Concat(tiles).Concat(tiles).Concat(tiles);
-
-    return tiles.ToArray();
+    // 4枚ずつにする
+    return [...tiles, ...tiles, ...tiles, ...tiles];
   }
 
   // 数牌を初期化
   static initializeSuits(color: 数牌の色): Array<牌> {
-    return Enumerable.Range(1, 9)
-      .Select((n) => {
-        switch (color) {
-          case ManduChar:
-            return Tile.toManzu(n + color);
-          case PinduChar:
-            return Tile.toPinzu(n + color);
-          case SouduChar:
-            return Tile.toSouzu(n + color);
-        }
-      })
-      .ToArray();
+    // 長さ 9 の配列を作り、添字 i（0〜8）から数（1〜9）の牌を作る
+    return Array.from({ length: 9 }, (_, i) => {
+      const n = i + 1;
+
+      switch (color) {
+        case ManduChar:
+          return Tile.toManzu(n + color);
+        case PinduChar:
+          return Tile.toPinzu(n + color);
+        case SouduChar:
+          return Tile.toSouzu(n + color);
+      }
+    });
   }
 
   // 字牌を初期化
