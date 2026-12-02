@@ -88,13 +88,23 @@ export class GameTable {
   }
 
   washInitializeTiles(tiles: 牌[]): void {
-    this._washedTiles = new List(tiles).OrderBy(() => Math.random()).ToArray();
+    this._washedTiles = GameTable.shuffleTiles(tiles);
 
     logger.debug("洗牌");
   }
 
-  static shuffleTiles(tiles: 牌[]): 牌[] {
-    return new List(tiles).OrderBy(() => Math.random()).ToArray();
+  // Fisher–Yates 法で洗牌する。元の配列は書き換えず、新しい配列を返す
+  // random はテストで結果を固定するために差し替えられる（0 以上 1 未満を返す関数）
+  static shuffleTiles(tiles: 牌[], random: () => number = Math.random): 牌[] {
+    const shuffled = [...tiles];
+
+    // 後ろから順に、まだ決まっていない範囲（0〜i）から1枚選んで、i 番目と入れ替える
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    return shuffled;
   }
 
   static initializeTiles(): Array<牌> {
