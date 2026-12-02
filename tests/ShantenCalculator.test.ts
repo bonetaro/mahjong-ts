@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { type CalculatorType, type IShantenCalculator, ReadyCalculatorFactory, SevenPairsCalculator, TerminalsAndHonorsCalculator } from "../src/lib/calculator/index.js";
-import { AnKanMentsu, DrawTile, PlayerHand } from "../src/models/index.js";
-import { SubShantenCalculator } from "../src/lib/calculator/index.js";
+import { AnKanMentsu, DrawTile, GameTable, PlayerHand, Tile } from "../src/models/index.js";
+import { AddShantenCalculator, SubShantenCalculator } from "../src/lib/calculator/index.js";
 
 const calculator = (key: CalculatorType, tiles: string): IShantenCalculator => {
   return ReadyCalculatorFactory.factory(key, new PlayerHand(tiles));
@@ -123,4 +123,50 @@ test(`シャンテン20`, () => {
   hand.openMentsuList.push(new AnKanMentsu("1m"));
   hand.drawingTile = new DrawTile("2s");
   expect(new SubShantenCalculator(hand).calculateShanten()).toBe(0);
+});
+
+// 以下は、総当たりで求めた正しい値と、以前の実装（貪欲法）の値がずれていた手（親リポジトリの scripts/shanten-check.ts で検出）
+
+test(`シャンテン21：対子を先に取ると、塔子2つにする分け方を見逃す`, () => {
+  // 正しい分け方：678s（面子）、68p・89p（塔子）→ 4シャンテン。8p8p を対子にすると 6p・9p が浮いて5シャンテンになる
+  calcTest("6m9m3p6p8p8p9p6s7s8swwgdrd", 4);
+});
+
+test(`シャンテン22：雀頭がないときは、面子と塔子を合わせて4つまでしか数えない`, () => {
+  // 123m（面子）、45p・78p・45s・78s（塔子4つ）。雀頭がないので数えられる塔子は3つまで → 3シャンテン
+  calcTest("1m2m3m4p5p7p8p4s5s7s8sewrd", 3);
+});
+
+test(`シャンテン23`, () => {
+  calcTest("1m2m4m5m5p6p7p1s4s5s7s8sgd", 3);
+});
+
+test(`シャンテン24`, () => {
+  calcTest("5m5m9m2p3p3p5p2s2s2s5s6s7s", 1);
+});
+
+test(`シャンテン25`, () => {
+  calcTest("4m5m6m8m2p4p6p8p2s3s4s5s6s", 2);
+});
+
+// 種（seed）から決まった乱数列を返す関数（線形合同法）。テストで結果を固定するために使う
+const seededRandom = (seed: number) => {
+  let state = seed;
+  return (): number => {
+    state = (state * 1664525 + 1013904223) % 2 ** 32;
+    return state / 2 ** 32;
+  };
+};
+
+test(`ランダムな1000手で、引き算方式と足し算方式が同じ値になる`, () => {
+  const random = seededRandom(1);
+  const allTiles = GameTable.initializeTiles();
+
+  for (let i = 0; i < 1000; i++) {
+    const tiles = GameTable.shuffleTiles(allTiles, random).slice(0, 13);
+    const sub = new SubShantenCalculator(new PlayerHand(tiles)).calculateShanten();
+    const add = new AddShantenCalculator(new PlayerHand(tiles)).calculateShanten();
+
+    expect(add, Tile.sortTiles([...tiles]).join("")).toBe(sub);
+  }
 });
