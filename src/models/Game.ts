@@ -103,8 +103,11 @@ export class Game {
       this.createRound();
     }
 
+    // 半荘の最初の局か（局を追加する前に判定する）
+    const isFirstRoundHand = this.roundCount == 1 && this.currentRound.hands.length == 0;
+
     const players = this.createRoundHandPlayers(this.currentRound.hands.length + 1);
-    this.currentRound.hands.push(new GameRoundHand(players, this.createGameTable()));
+    this.currentRound.hands.push(new GameRoundHand(players, this.createGameTable(isFirstRoundHand)));
   }
 
   isLastRoundHand(): boolean {
@@ -112,8 +115,9 @@ export class Game {
     return this._rounds.length == 2 && this.currentRound.hands.length == 4;
   }
 
-  createGameTable(): GameTable {
-    if (this.gameOption.cheatOption) {
+  // チート（配牌固定）は、半荘の最初の局だけに使う
+  createGameTable(isFirstRoundHand: boolean): GameTable {
+    if (isFirstRoundHand && this.gameOption.cheatOption) {
       const cheatTable = new CheatTableBuilder();
 
       this.gameOption.cheatOption.playerDrawTilesList.forEach((playerDealedTiles, index) => {
