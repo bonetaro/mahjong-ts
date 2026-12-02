@@ -258,8 +258,26 @@ export class Tile {
     }
   }
 
+  // 並びを保ったまま、続いている同じ種類の数牌をまとめて書く（例: "11112233449m 24s 7p"）。字牌は1枚ずつ書く
   static toMojiArray(values: Array<牌>): string {
-    return values.map((v) => Tile.toMoji(v)).join(" ");
+    const groups: string[] = [];
+    let previous: 牌 = null;
+
+    for (const value of values) {
+      const continues = previous !== null && Tile.isSuits(previous) && Tile.isSuits(value) && Tile.isSameColor(previous, value);
+
+      if (continues) {
+        // 直前のまとまりの種類の文字（末尾）の前に数字を差し込む
+        const last = groups.pop();
+        groups.push(`${last.slice(0, -1)}${value[0]}${value[1]}`);
+      } else {
+        groups.push(Tile.toMoji(value));
+      }
+
+      previous = value;
+    }
+
+    return groups.join(" ");
   }
 
   static toMoji(value: 牌): string {
