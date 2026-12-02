@@ -12,7 +12,8 @@ export class TerminalsAndHonorsCalculator extends BaseShantenCalculator {
       return Infinity;
     }
 
-    const groupingTiles = new List(this.hand.tiles).GroupBy((t) => t);
+    // 通常手・七対子と同じく、ツモ牌を除いた手牌で数える
+    const groupingTiles = new List(this.hand.rawTiles).GroupBy((t) => t);
     for (const tile in groupingTiles) {
       if (Tile.isTerminalOrHonourTile(tile)) {
         count += 1;

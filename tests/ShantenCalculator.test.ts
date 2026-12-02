@@ -170,3 +170,16 @@ test(`ランダムな1000手で、引き算方式と足し算方式が同じ値�
     expect(add, Tile.sortTiles([...tiles]).join("")).toBe(sub);
   }
 });
+
+test(`国士無双は、ツモ牌を除いた13枚で数える`, () => {
+  // 么九牌12種と 2m（1シャンテン）。13種目の中をツモっても、ツモ牌を除いて数えるので1シャンテンのまま
+  const hand = new PlayerHand("1m9m1p9p1s9sewswwwnwwdgd2m");
+  hand.drawingTile = new DrawTile("rd");
+
+  expect(new TerminalsAndHonorsCalculator(hand).calculateShanten()).toBe(1);
+});
+
+test(`七対子は、同じ牌4枚を対子2つと数えない（牌の種類が7種未満なら、その分を足す）`, () => {
+  // 対子3つ（1m・2m・3m）、種類4つ → 6 - 3 + (7 - 4) = 6
+  expect(sevenPairsCalculator("1m1m1m1m2m2m2m2m3m3m3m3m4m").calculateShanten()).toBe(6);
+});
