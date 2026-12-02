@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { logger } from "../src/lib/logging.js";
 
 // tests/setup.ts で設定したレベルを、テストのあとに戻す
@@ -23,4 +23,25 @@ test("level を info にすると debug は無効になり、ログを出して�
   expect(logger.consoleLogger.isLevelEnabled("debug")).toBe(false);
   expect(logger.fileLogger.isLevelEnabled("debug")).toBe(false);
   expect(logger.consoleLogger.isLevelEnabled("info")).toBe(true);
+});
+
+test("ログの時刻は YYYY-MM-DD HH:mm:ss の書式になる（秒は小数部ではない）", () => {
+  // 今の時刻に頼らないように、テストの中だけ時刻を固定する（2026-12-02 12:34:56.789、ローカル時刻）
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 2, 12, 34, 56, 789));
+
+  try {
+    // コンソール用の書式で、ログ1件を1行の文字列にする
+    const info = logger.consoleLogger.format.transform({ level: "info", message: "テスト" });
+
+    // transform はログを捨てるときに false を返す
+    if (typeof info === "boolean") {
+      throw new Error("ログが捨てられた");
+    }
+
+    // 完成した1行は Symbol.for("message") に入る。型定義には文字列のキーしかないので、Reflect.get で読む
+    expect(Reflect.get(info, Symbol.for("message"))).toBe("[2026-12-02 12:34:56] info: テスト");
+  } finally {
+    vi.useRealTimers();
+  }
 });
