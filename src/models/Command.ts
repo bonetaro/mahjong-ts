@@ -179,6 +179,10 @@ export class DaiMinKanCommand extends OtherPlayersCommand {
     this.whomPlayer(roundHand).discardTiles.slice(-1)[0].meld = true;
 
     logger.info(`「${this.who.name}」が${Tile.toEmoji(this.tile)} を大明槓しました`);
+
+    // 嶺上牌をツモる
+    // todo 嶺上開花（ツモ和了）と続けてのカンは未対応。executeMeldCommand は打牌しか選ばせない
+    this.who.drawTile(roundHand.pickKingsTile());
   }
 }
 
