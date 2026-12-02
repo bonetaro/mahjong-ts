@@ -1,5 +1,4 @@
 import type { 牌 } from "../types/index.js";
-import { Enumerable } from "linqts";
 
 export class Wall {
   private _tiles: 牌[];
@@ -28,9 +27,8 @@ export class Wall {
   }
 
   pickTiles(num: number): Array<牌> {
-    return Enumerable.Range(0, num)
-      .Select(() => this.pickTile())
-      .ToArray();
+    // 長さ num の配列を作り、要素ごとに1枚ずつ取る
+    return Array.from({ length: num }, () => this.pickTile());
   }
 
   pickTile(): 牌 {

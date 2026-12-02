@@ -1,5 +1,4 @@
 /* eslsnt-disable no-constant-condition */
-import { List } from "linqts";
 import { Dice, type GameOption, GameRound, GameRoundHand, type Player, GameRoundHandPlayer, GameTable, Tile } from "./index.js";
 import { CheatTableBuilder, askAnyKey, logger } from "../lib/index.js";
 import type { FourMembers } from "../types/index.js";
@@ -18,11 +17,11 @@ export class Game {
   }
 
   get currentRound(): GameRound {
-    return new List(this._rounds).Last();
+    return this._rounds.at(-1);
   }
 
   get currentRoundHand(): GameRoundHand {
-    return new List(this.currentRound.hands).Last();
+    return this.currentRound.hands.at(-1);
   }
 
   get roundCount(): number {
@@ -159,10 +158,8 @@ export class Game {
     }
 
     if (option.player) {
-      const playerLabelList: string[] = [];
-      new List(WindNameList.concat()).Zip(new List(this.players), (wind, player) => {
-        playerLabelList.push(`${wind}家: ${player.name}`);
-      });
+      // 風と席を添字で組にする（linqts の Zip の代わり）
+      const playerLabelList = this.players.map((player, index) => `${WindNameList[index]}家: ${player.name}`);
 
       label.push(playerLabelList.join(" "));
     }

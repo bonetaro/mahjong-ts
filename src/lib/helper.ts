@@ -1,4 +1,3 @@
-import { List } from "linqts";
 
 export class Helper {
   static isRangeNumber = (input: string | number, max: number, min = 0) => min <= Number(input) && Number(input) <= max;
@@ -42,7 +41,7 @@ export class Helper {
       return [];
     }
 
-    arr = new List(arr).Distinct().ToArray();
+    arr = [...new Set(arr)]; // 重複を除く（Set は最初に出てきた順を保つ）
 
     const returnArray: unknown[][] = [];
 

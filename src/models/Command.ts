@@ -1,6 +1,5 @@
-import { List } from "linqts";
-import { AnKanMentsu, ChiMentsu, type GameRoundHand, MinKanMentsu, MinKouMentsu, type GameRoundHandPlayer, Tile } from "./index.js";
-import { logger } from "../lib/index.js";
+import { AnKanMentsu, ChiMentsu, type GameRoundHand, type IMentsu, MinKanMentsu, MinKouMentsu, type GameRoundHandPlayer, Tile } from "./index.js";
+import { CustomError, logger } from "../lib/index.js";
 import type { CommandType, PlayerDirection, 塔子like, 数牌, 牌 } from "../types/index.js";
 
 export abstract class BaseCommand {
@@ -75,19 +74,21 @@ export class KaKanCommand extends PlayerCommand {
   }
 
   furo(): void {
-    let openMentsuList = new List(this.who.hand.openMentsuList);
+    const openMentsuList = this.who.hand.openMentsuList;
+    const isBaseMinkou = (mentsu: IMentsu): mentsu is MinKouMentsu => mentsu instanceof MinKouMentsu && mentsu.tiles.includes(this.tile);
+
+    // 加槓される明刻はちょうど1つのはず。linqts の Single と同じく、1つでなければ例外にする
+    const minkouMentsuList = openMentsuList.filter(isBaseMinkou);
+    if (minkouMentsuList.length !== 1) {
+      throw new CustomError({ message: "加槓できる明刻が1つではない", tile: this.tile, openMentsuList });
+    }
 
     // 加槓する牌を手牌から除く
     this.who.hand.removeTile(this.tile);
-    // 加槓される明刻から鳴いた相手を取り出す
-    const minkouMentsu = openMentsuList.Where((mentsu) => mentsu instanceof MinKouMentsu).Single((mentsu) => mentsu.tiles.includes(this.tile)) as MinKanMentsu;
-    // 明槓子
-    const minkanMentsu = new MinKanMentsu(this.tile, minkouMentsu.fromPlayerDirection);
+    // 加槓される明刻から鳴いた相手を取り出し、明槓子を作る
+    const minkanMentsu = new MinKanMentsu(this.tile, minkouMentsuList[0].fromPlayerDirection);
     // ベースとなった明刻を除き、作成した明槓子をさらす
-    openMentsuList = openMentsuList.Where((mentsu) => !(mentsu instanceof MinKouMentsu && mentsu.tiles.includes(this.tile)));
-    openMentsuList.Add(minkanMentsu);
-
-    this.who.hand.openMentsuList = openMentsuList.ToArray();
+    this.who.hand.openMentsuList = [...openMentsuList.filter((mentsu) => !isBaseMinkou(mentsu)), minkanMentsu];
   }
 
   execute(roundHand: GameRoundHand): void {

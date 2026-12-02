@@ -1,4 +1,3 @@
-import { List } from "linqts";
 import * as Constants from "../constants.js";
 import type { 牌種, 牌, 四風牌, 白, 發, 中, 三元牌, 字牌, 数牌の数, 東, 南, 西, 北, 萬子牌, 筒子牌, 索子牌, 数牌, 数牌の色 } from "../types/index.js";
 import { CustomError } from "../lib/index.js";
@@ -209,19 +208,23 @@ export class Tile {
     }
   }
 
-  // 並べ替えた新しい配列を返す。linqts の OrderBy は包んだ配列をその場で並べ替えるので、コピーしてから包む
+  // 並べ替えた新しい配列を返す。toSorted は元の配列を書き換えない（sort は書き換える）
   static sortTiles = (tiles: 牌[]): 牌[] => {
-    return new List([...tiles])
-      .OrderBy((x) => Constants.TileTypeSort.indexOf(new Tile(x).type)) // 2文字目で整列
-      .ThenBy((x) => {
-        const tile = new Tile(x);
+    // 1つ目のキー：牌種（2文字目）の順
+    const typeOrder = (x: 牌): number => Constants.TileTypeSort.indexOf(new Tile(x).type);
 
-        if (Tile.isSuits(x)) return tile.toSuitsTile().value;
-        if (Tile.isKazehai(x)) return Constants.WindChars.indexOf(tile.toWindTile().value);
-        if (Tile.isSangenpai(x)) return Constants.DragonChars.indexOf(tile.toDragonTile().value);
-        throw new Error(x);
-      })
-      .ToArray();
+    // 2つ目のキー：牌種の中の順（数牌は数字、風牌は東南西北、三元牌は白發中）
+    const valueOrder = (x: 牌): number => {
+      const tile = new Tile(x);
+
+      if (Tile.isSuits(x)) return Number(tile.toSuitsTile().value); // 数字は "1"〜"9" の文字なので数にする
+      if (Tile.isKazehai(x)) return Constants.WindChars.indexOf(tile.toWindTile().value);
+      if (Tile.isSangenpai(x)) return Constants.DragonChars.indexOf(tile.toDragonTile().value);
+      throw new Error(x);
+    };
+
+    // 牌種で比べ、同じ牌種（差が 0）なら牌種の中の順で比べる
+    return tiles.toSorted((a, b) => typeOrder(a) - typeOrder(b) || valueOrder(a) - valueOrder(b));
   };
 
   static toEmojiArray(values: Array<牌>): string {

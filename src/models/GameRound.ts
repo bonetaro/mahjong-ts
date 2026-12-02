@@ -1,4 +1,3 @@
-import { List } from "linqts";
 import { WindNameList } from "../constants.js";
 import { logger } from "../lib/index.js";
 import type { Game, GameRoundHand } from "./index.js";
@@ -16,7 +15,7 @@ export class GameRound {
   }
 
   get currentHand(): GameRoundHand {
-    return new List(this._hands).Last();
+    return this._hands.at(-1);
   }
 
   name(game: Game): string {

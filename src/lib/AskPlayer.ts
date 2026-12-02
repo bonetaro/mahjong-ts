@@ -1,6 +1,5 @@
 /* eslint-disable no-case-declarations */
 import type { FourMembers } from "../types/MahjongTypes.js";
-import { List } from "linqts";
 import { CommandParser, CommandTextCreator, CustomError, Helper, logger, readCommand, selectCommand } from "./index.js";
 import { type GameRoundHandPlayer, Tile } from "../models/index.js";
 import * as Commands from "../models/Command.js";
@@ -74,7 +73,8 @@ export const askOtherPlayersWhatCommand = async (
   const otherPlayers = players.filter((player) => player.id != currentPlayer.id);
   const possiblePlayerCommandMap = calculatePossibleOtherPlayersCommandMap(otherPlayers, currentPlayer);
 
-  const commandTypeList = new List(Array.from(possiblePlayerCommandMap.values()).flatMap((value) => Array.from(value.keys()))).Distinct().ToArray();
+  // 各プレイヤーが選べるコマンドを、重複を除いて1つの一覧にする
+  const commandTypeList = [...new Set(Array.from(possiblePlayerCommandMap.values()).flatMap((value) => Array.from(value.keys())))];
   const commandText = new CommandTextCreator(commandTypeList).createOtherPlayersCommandText();
 
   logger.info("ほかのプレイヤー\n" + otherPlayers.map((player) => `${player.windName}(${player.index}) ${player.status}`).join("\n"));
@@ -107,10 +107,14 @@ export const askOtherPlayersWhatCommand = async (
       // どのコマンドかで、誰が主体かわかるはず
       const possiblePlayers = Array.from(possiblePlayerCommandMap.keys());
 
-      const who = new List(possiblePlayers).Single((p) => {
-        const commandTypes = Array.from(possiblePlayerCommandMap.get(p).keys());
-        return new List(commandTypes).Any((type) => type === answer);
-      });
+      const whoList = possiblePlayers.filter((p) => possiblePlayerCommandMap.get(p).has(answer));
+
+      // 鳴ける人はちょうど1人のはず。linqts の Single と同じく、1人でなければ例外にする
+      if (whoList.length !== 1) {
+        throw new CustomError({ message: "鳴けるプレイヤーが1人ではない", answer, count: whoList.length });
+      }
+
+      const who = whoList[0];
 
       const playerDirection = whom.getDirectionOf(who);
 

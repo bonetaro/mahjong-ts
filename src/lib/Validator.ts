@@ -1,4 +1,3 @@
-import { List } from "linqts";
 import type { PlayerDrawTiles } from "../models/index.js";
 import type { 牌 } from "../types/index.js";
 import { logger } from "./index.js";
@@ -11,9 +10,11 @@ export class Validator {
       return false;
     }
 
-    const group = new List(tiles).GroupBy((t) => t);
+    const group = Object.groupBy(tiles, (t) => t);
     if (!Validator.isValidFourByTileType(group)) {
-      const wrongs = Object.keys(group).filter((key) => group[key].length != 4);
+      const wrongs = Object.entries(group)
+        .filter(([, sameTiles]) => sameTiles.length != 4)
+        .map(([tile]) => tile);
       logger.error("count per tile type is NOT 4", wrongs);
       return false;
     }
@@ -36,8 +37,10 @@ export class Validator {
       .flatMap((x) => x)
       .concat(kingsTiles);
 
-    const group = new List(tiles).GroupBy((t) => t);
-    const wrong = Object.keys(group).filter((key) => group[key].length != 4);
+    const group = Object.groupBy(tiles, (t) => t);
+    const wrong = Object.entries(group)
+      .filter(([, sameTiles]) => sameTiles.length != 4)
+      .map(([tile]) => tile);
     if (wrong.length > 0) {
       throw new CustomError({
         wrong: wrong.sort(),
