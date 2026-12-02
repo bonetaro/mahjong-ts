@@ -12,15 +12,16 @@
     "eslint-plugin-node": "^11.1.0",
     "eslint-plugin-prettier": "^4.2.1",
     "prettier": "^2.8.3",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },
   "scripts": {
-    "start": "node build/app.js",
-    "build": "npx tsc --build ./tsconfig.json",
+    "start": "tsx src/app.ts",
     "lint": "eslint src/**/*",
     "test": "vitest run",
-    "test-coverage": "vitest run --coverage"
+    "test-coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "inquirer": "^8.0.0",

@@ -3,14 +3,11 @@
     "module": "nodenext",
     "target": "es2025",
     "verbatimModuleSyntax": true,
+    "noEmit": true,
     "strict": false,
     "noImplicitAny": true,
     "types": ["node"],
-    "sourceMap": true,
-    "rootDir": "./src",
-    "outDir": "build",
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src/**/*"],
-  "exclude": ["./node_modules"]
+  "include": ["src", "tests", "vitest.config.ts"]
 }
