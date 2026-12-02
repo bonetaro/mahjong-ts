@@ -1,5 +1,5 @@
 /* eslint-disable no-case-declarations */
-import { FourMembers } from "MahjongTypes";
+import { FourMembers } from "../types/MahjongTypes";
 import { List } from "linqts";
 import { CommandParser, CommandTextCreator, CustomError, Helper, logger, readCommand, selectCommand } from ".";
 import { GameRoundHandPlayer, Tile } from "../models";
