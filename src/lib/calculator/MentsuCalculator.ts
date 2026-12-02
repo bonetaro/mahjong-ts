@@ -1,6 +1,6 @@
 import { List } from "linqts";
 import { PlayerHand, Mentsu, MinKouMentsu, Tile } from "../../models";
-import { Helper } from "../Helper";
+import { Helper } from "../helper";
 import { 牌, 塔子like, 面子like, 順子like } from "../../types";
 
 abstract class MentsuCalculator {

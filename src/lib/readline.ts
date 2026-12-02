@@ -4,7 +4,7 @@ import { logger } from ".";
 import { PlayerHand, Tile } from "../models";
 import { CommandType, isCommandType } from "../types";
 import { CommandTypeNames } from "../constants";
-import { Helper } from "./Helper";
+import { Helper } from "./helper";
 import { CustomError } from "./CustomError";
 
 const readInput = async (message: string): Promise<string> => {

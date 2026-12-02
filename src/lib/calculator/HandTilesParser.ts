@@ -1,7 +1,7 @@
 import { List } from "linqts";
 import { Mentsu, PlayerHand, Tile } from "../../models";
 import { 刻子like, 塔子like, 対子like, 牌, 順子like } from "../../types/MahjongTypes";
-import { Helper } from "../Helper";
+import { Helper } from "../helper";
 import { TileType } from "../../models/TileType";
 
 export class HandTilesParser {
