@@ -1,6 +1,8 @@
 import { 牌 } from "../../types";
 import { CustomError } from "../CustomError";
-import { HandTilesParser, SevenPairsCalculator, TerminalsAndHonorsCalculator } from ".";
+import { HandTilesParser } from "./HandTilesParser";
+import { SevenPairsCalculator } from "./SevenPairsCalculator";
+import { TerminalsAndHonorsCalculator } from "./TerminalsAndHonorsCalculator";
 import { BaseShantenCalculator } from "./IShantenCalculator";
 import { Mentsu } from "../../models/Mentsu";
 

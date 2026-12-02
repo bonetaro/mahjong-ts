@@ -1,6 +1,6 @@
 import { List } from "linqts";
 import { Tile } from "../../models";
-import { BaseShantenCalculator } from "./";
+import { BaseShantenCalculator } from "./IShantenCalculator";
 
 // 国士無双のシャンテン数計算
 export class TerminalsAndHonorsCalculator extends BaseShantenCalculator {

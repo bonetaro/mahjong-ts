@@ -1,5 +1,5 @@
 import { PlayerHand } from "../../models";
-import { HandTilesParser } from ".";
+import { HandTilesParser } from "./HandTilesParser";
 
 export interface IShantenCalculator {
   calculateShanten(parser?: HandTilesParser): number;
