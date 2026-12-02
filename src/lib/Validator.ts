@@ -1,8 +1,8 @@
 import { List } from "linqts";
-import { PlayerDrawTiles } from "../models/";
-import { 牌 } from "../types";
-import { logger } from "./";
-import { CustomError } from "./CustomError";
+import type { PlayerDrawTiles } from "../models/index.js";
+import type { 牌 } from "../types/index.js";
+import { logger } from "./index.js";
+import { CustomError } from "./CustomError.js";
 
 export class Validator {
   static isValidAllTiles(tiles: 牌[]): boolean {

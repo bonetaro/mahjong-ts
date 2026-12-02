@@ -1,7 +1,7 @@
 import { List } from "linqts";
-import { AnKanMentsu, ChiMentsu, GameRoundHand, MinKanMentsu, MinKouMentsu, GameRoundHandPlayer, Tile } from ".";
-import { logger } from "../lib";
-import { CommandType, PlayerDirection, 塔子like, 数牌, 牌 } from "../types";
+import { AnKanMentsu, ChiMentsu, type GameRoundHand, MinKanMentsu, MinKouMentsu, type GameRoundHandPlayer, Tile } from "./index.js";
+import { logger } from "../lib/index.js";
+import type { CommandType, PlayerDirection, 塔子like, 数牌, 牌 } from "../types/index.js";
 
 export abstract class BaseCommand {
   protected _type: CommandType;

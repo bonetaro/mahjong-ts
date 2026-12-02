@@ -1,6 +1,6 @@
-import { Tile, Wall } from ".";
-import { CustomError, logger } from "../lib";
-import { 牌 } from "../types";
+import { Tile, type Wall } from "./index.js";
+import { CustomError, logger } from "../lib/index.js";
+import type { 牌 } from "../types/index.js";
 
 export class KingsWall {
   private _wall: Wall;

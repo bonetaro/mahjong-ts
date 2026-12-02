@@ -1,4 +1,4 @@
-import { 牌 } from "../types";
+import type { 牌 } from "../types/index.js";
 import { Enumerable } from "linqts";
 
 export class Wall {

@@ -1,8 +1,8 @@
-import { 牌, 面子like, 槓子like, 刻子like, 数牌の色, 順子like, 順子, PlayerDirection, 数牌, 塔子like, 塔子 } from "../types";
-import { CustomError } from "../lib";
-import { Tile } from "./";
-import { PlayerDirectionList } from "../constants";
-import { logger } from "../lib/logging";
+import type { 牌, 面子like, 槓子like, 刻子like, 数牌の色, 順子like, 順子, PlayerDirection, 数牌, 塔子like, 塔子 } from "../types/index.js";
+import { CustomError } from "../lib/index.js";
+import { Tile } from "./index.js";
+import { PlayerDirectionList } from "../constants.js";
+import { logger } from "../lib/logging.js";
 
 export interface IMentsu {
   get tiles(): 牌[];

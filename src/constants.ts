@@ -1,4 +1,4 @@
-import { CommandType } from "./types/MahjongTypes";
+import type { CommandType } from "./types/MahjongTypes.js";
 
 export const ManduChar = "m"; // 萬子 Characters
 export const PinduChar = "p"; // 筒子 Wheels

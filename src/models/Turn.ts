@@ -1,9 +1,9 @@
 /* eslint-disable no-case-declarations */
 /* eslint-disable no-constant-condition */
-import { CustomError, askOtherPlayersWhatCommand, askOtherPlayersWhetherDoChankanIfPossible, askPlayerWhatCommand } from "../lib";
-import { GameRoundHand, OtherPlayersTurnResult, PlayerTurnResult, TurnResult } from ".";
-import * as Commands from "./Command";
-import { 牌 } from "../types";
+import { CustomError, askOtherPlayersWhatCommand, askOtherPlayersWhetherDoChankanIfPossible, askPlayerWhatCommand } from "../lib/index.js";
+import { type GameRoundHand, OtherPlayersTurnResult, PlayerTurnResult, type TurnResult } from "./index.js";
+import * as Commands from "./Command.js";
+import type { 牌 } from "../types/index.js";
 
 /**
  * プレイヤーが牌を積もって、捨てる => ほかのプレイヤーがアクションするまでの一連の流れ

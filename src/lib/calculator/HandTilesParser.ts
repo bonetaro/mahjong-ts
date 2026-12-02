@@ -1,8 +1,8 @@
 import { List } from "linqts";
-import { Mentsu, PlayerHand, Tile } from "../../models";
-import { 刻子like, 塔子like, 対子like, 牌, 順子like } from "../../types/MahjongTypes";
-import { Helper } from "../helper";
-import { TileType } from "../../models/TileType";
+import { Mentsu, type PlayerHand, Tile } from "../../models/index.js";
+import type { 刻子like, 塔子like, 対子like, 牌, 順子like } from "../../types/MahjongTypes.js";
+import { Helper } from "../helper.js";
+import { TileType } from "../../models/TileType.js";
 
 export class HandTilesParser {
   public shuntsuList: 順子like[] = [];

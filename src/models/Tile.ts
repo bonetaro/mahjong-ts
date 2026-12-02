@@ -1,7 +1,7 @@
 import { List } from "linqts";
-import * as Constants from "../constants";
-import { 牌種, 牌, 四風牌, 白, 發, 中, 三元牌, 字牌, 数牌の数, 東, 南, 西, 北, 萬子牌, 筒子牌, 索子牌, 数牌, 数牌の色 } from "../types";
-import { CustomError } from "../lib/";
+import * as Constants from "../constants.js";
+import type { 牌種, 牌, 四風牌, 白, 發, 中, 三元牌, 字牌, 数牌の数, 東, 南, 西, 北, 萬子牌, 筒子牌, 索子牌, 数牌, 数牌の色 } from "../types/index.js";
+import { CustomError } from "../lib/index.js";
 
 export class Tile {
   type: 牌種;

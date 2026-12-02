@@ -1,6 +1,7 @@
-import { GameRoundHandPlayer, Player } from "../src/models";
-import { FourMembers } from "../src/types";
-import { GameRoundHand } from "../src/models/GameRoundHand";
+import { expect, test } from "vitest";
+import { GameRoundHandPlayer, Player } from "../src/models/index.js";
+import type { FourMembers } from "../src/types/index.js";
+import { GameRoundHand } from "../src/models/GameRoundHand.js";
 
 const players: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];
 

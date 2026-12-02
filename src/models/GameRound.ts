@@ -1,7 +1,7 @@
 import { List } from "linqts";
-import { WindNameList } from "../constants";
-import { logger } from "../lib/";
-import { Game, GameRoundHand } from "./";
+import { WindNameList } from "../constants.js";
+import { logger } from "../lib/index.js";
+import type { Game, GameRoundHand } from "./index.js";
 
 // 場（東場、南場）
 export class GameRound {

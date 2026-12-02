@@ -1,7 +1,7 @@
 import { List } from "linqts";
-import { CheatTable, PlayerHand, PlayerDrawTiles, GameTable, Tile } from "../models";
-import { FourMembers, 牌 } from "../types";
-import { CustomError, Validator } from ".";
+import { CheatTable, PlayerHand, PlayerDrawTiles, GameTable, Tile } from "../models/index.js";
+import type { FourMembers, 牌 } from "../types/index.js";
+import { CustomError, Validator } from "./index.js";
 
 export class CheatTableBuilder {
   public _baseCheatTable: CheatTable;

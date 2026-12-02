@@ -1,7 +1,7 @@
 import { List } from "linqts";
-import { PlayerHand, Mentsu, MinKouMentsu, Tile } from "../../models";
-import { Helper } from "../helper";
-import { 牌, 塔子like, 面子like, 順子like } from "../../types";
+import { type PlayerHand, Mentsu, MinKouMentsu, Tile } from "../../models/index.js";
+import { Helper } from "../helper.js";
+import type { 牌, 塔子like, 面子like, 順子like } from "../../types/index.js";
 
 abstract class MentsuCalculator {
   constructor(protected readonly hand: PlayerHand) {}

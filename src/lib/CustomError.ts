@@ -1,4 +1,4 @@
-import { logger } from "./logging";
+import { logger } from "./logging.js";
 
 export class CustomError extends Error {
   constructor(messageOrObject: any, metadata?: any) {

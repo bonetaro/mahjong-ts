@@ -1,5 +1,5 @@
-import { PlayerHand } from "../../models";
-import { HandTilesParser } from "./HandTilesParser";
+import type { PlayerHand } from "../../models/index.js";
+import type { HandTilesParser } from "./HandTilesParser.js";
 
 export interface IShantenCalculator {
   calculateShanten(parser?: HandTilesParser): number;

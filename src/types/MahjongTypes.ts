@@ -1,5 +1,5 @@
-import { FixedLengthArray } from "./";
-import * as Constants from "../constants";
+import type { FixedLengthArray } from "./index.js";
+import type * as Constants from "../constants.js";
 
 export type 萬子 = `${typeof Constants.ManduChar}`; // 英語はCharacters
 export type 筒子 = `${typeof Constants.PinduChar}`; // 英語はWheels,dots

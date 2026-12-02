@@ -1,5 +1,5 @@
-import { gameOption } from "./config";
-import { Game, GameOption } from "./models";
+import { gameOption } from "./config.js";
+import { Game, type GameOption } from "./models/index.js";
 
 const main = async (option: GameOption) => {
   const game = new Game(option);

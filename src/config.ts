@@ -1,5 +1,5 @@
-import { CheatOption, GameOption, PlayerHand, Player, PlayerDrawTiles } from "./models";
-import { FourMembers } from "./types";
+import { CheatOption, GameOption, PlayerHand, Player, PlayerDrawTiles } from "./models/index.js";
+import type { FourMembers } from "./types/index.js";
 
 const players: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];
 

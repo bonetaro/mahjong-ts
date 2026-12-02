@@ -1,9 +1,9 @@
 /* eslsnt-disable no-constant-condition */
 import { List } from "linqts";
-import { Dice, GameOption, GameRound, GameRoundHand, Player, GameRoundHandPlayer, GameTable, Tile } from ".";
-import { CheatTableBuilder, askAnyKey, logger } from "../lib";
-import { FourMembers } from "../types";
-import { WindNameList } from "../constants";
+import { Dice, type GameOption, GameRound, GameRoundHand, type Player, GameRoundHandPlayer, GameTable, Tile } from "./index.js";
+import { CheatTableBuilder, askAnyKey, logger } from "../lib/index.js";
+import type { FourMembers } from "../types/index.js";
+import { WindNameList } from "../constants.js";
 
 export class Game {
   private _dices = [new Dice(), new Dice()];

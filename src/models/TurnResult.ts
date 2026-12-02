@@ -1,4 +1,4 @@
-import * as Commands from "./Command";
+import * as Commands from "./Command.js";
 
 export abstract class TurnResult {
   constructor(public command: Commands.BaseCommand) {}

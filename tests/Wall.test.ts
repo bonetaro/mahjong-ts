@@ -1,4 +1,5 @@
-import { Wall, Tile, KingsWall } from "../src/models";
+import { expect, test } from "vitest";
+import { Wall, Tile, KingsWall } from "../src/models/index.js";
 
 const tile = "1m2m3m4m";
 const tile2 = "1m2m3m4m5m";

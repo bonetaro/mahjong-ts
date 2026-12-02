@@ -1,5 +1,5 @@
-import { BaseShantenCalculator } from "./IShantenCalculator";
-import { HandTilesParser } from "./HandTilesParser";
+import { BaseShantenCalculator } from "./IShantenCalculator.js";
+import { HandTilesParser } from "./HandTilesParser.js";
 
 // 七対子のシャンテン数計算
 export class SevenPairsCalculator extends BaseShantenCalculator {

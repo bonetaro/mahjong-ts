@@ -1,7 +1,7 @@
-import { DrawTile, IMentsu, Tile } from ".";
-import { CustomError } from "../lib";
-import { SubShantenCalculator } from "../lib/calculator";
-import { 牌 } from "../types";
+import { type DrawTile, type IMentsu, Tile } from "./index.js";
+import { CustomError } from "../lib/index.js";
+import { SubShantenCalculator } from "../lib/calculator/index.js";
+import type { 牌 } from "../types/index.js";
 
 export class PlayerHand {
   private _tiles: 牌[];

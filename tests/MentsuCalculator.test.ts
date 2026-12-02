@@ -1,5 +1,6 @@
-import { KanCalculator } from "../src/lib/calculator";
-import { PlayerHand, Tile } from "../src/models";
+import { expect, test } from "vitest";
+import { KanCalculator } from "../src/lib/calculator/index.js";
+import { PlayerHand, Tile } from "../src/models/index.js";
 
 test("canAnkan is 1", () => {
   const tiles: string[] = [];
