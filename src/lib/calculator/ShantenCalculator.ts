@@ -1,5 +1,6 @@
-import { PlayerHand } from "../../models";
-import { IShantenCalculator, BaseNormalShantenCalculator } from ".";
+import type { PlayerHand } from "../../models/index.js";
+import type { IShantenCalculator } from "./IShantenCalculator.js";
+import { BaseNormalShantenCalculator } from "./BaseNormalShantenCalculator.js";
 
 // 引き算方式
 export class SubShantenCalculator extends BaseNormalShantenCalculator {

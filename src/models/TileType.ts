@@ -1,4 +1,4 @@
-import * as Constants from "../constants";
+import * as Constants from "../constants.js";
 
 export class TileType {
   static isSuitsType(char: string): boolean {

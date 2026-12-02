@@ -1,21 +1,13 @@
 {
   "compilerOptions": {
-    "module": "commonjs",
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
-    "target": "es6",
+    "module": "nodenext",
+    "target": "es2025",
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "strict": false,
     "noImplicitAny": true,
-    "moduleResolution": "node",
-    "sourceMap": true,
-    "outDir": "build",
-    "baseUrl": ".",
-    "forceConsistentCasingInFileNames": false,
-    "paths": {
-      "@": ["./src/"],
-      "@/*": ["./src/*"],
-      "*": ["node_modules/*", "src/types/*"]
-    }
+    "types": ["node"],
+    "forceConsistentCasingInFileNames": true
   },
-  "include": ["src/**/*"],
-  "exclude": ["./node_modules"]
+  "include": ["src", "tests", "vitest.config.ts"]
 }

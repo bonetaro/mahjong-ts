@@ -1,6 +1,6 @@
-import { OtherPlayersCommandType, PlayerCommandType, 牌 } from "../types";
-import { PlayerHand } from "../models";
-import { ChiCalculator, KanCalculator, PonCalculator } from "./calculator";
+import type { OtherPlayersCommandType, PlayerCommandType, 牌 } from "../types/index.js";
+import type { PlayerHand } from "../models/index.js";
+import { ChiCalculator, KanCalculator, PonCalculator } from "./calculator/index.js";
 
 export class CommandParser {
   constructor(private readonly hand: PlayerHand) {}

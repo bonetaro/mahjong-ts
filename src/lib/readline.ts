@@ -1,11 +1,11 @@
 import inquirer from "inquirer";
-import * as readline from "readline";
-import { logger } from ".";
-import { PlayerHand, Tile } from "../models";
-import { CommandType, isCommandType } from "../types";
-import { CommandTypeNames } from "../constants";
-import { Helper } from "./Helper";
-import { CustomError } from "./CustomError";
+import * as readline from "node:readline";
+import { logger } from "./index.js";
+import { type PlayerHand, Tile } from "../models/index.js";
+import { type CommandType, isCommandType } from "../types/index.js";
+import { CommandTypeNames } from "../constants.js";
+import { Helper } from "./helper.js";
+import { CustomError } from "./CustomError.js";
 
 const readInput = async (message: string): Promise<string> => {
   const rl = readline.createInterface({

@@ -1,10 +1,10 @@
 /* eslint-disable no-constant-condition */
-import { FourMembers, PlayerDirection, PlayerIndex, isPlayerIndex, 牌 } from "../types";
-import { DrawTile, Game, GameRoundHandPlayer, GameTable, Tile, Turn, TurnResult } from ".";
-import { CommandTextCreator, CustomError, logger } from "../lib";
-import * as Commands from "./Command";
-import { WindNameList } from "../constants";
-import { selectDicardTile } from "../lib/readline";
+import { type FourMembers, type PlayerDirection, type PlayerIndex, isPlayerIndex, type 牌 } from "../types/index.js";
+import { DrawTile, type Game, type GameRoundHandPlayer, GameTable, Tile, Turn, type TurnResult } from "./index.js";
+import { CommandTextCreator, CustomError, logger } from "../lib/index.js";
+import * as Commands from "./Command.js";
+import { WindNameList } from "../constants.js";
+import { selectDicardTile } from "../lib/readline.js";
 
 // 局
 export class GameRoundHand {

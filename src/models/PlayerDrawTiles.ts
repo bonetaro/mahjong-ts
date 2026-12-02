@@ -1,7 +1,7 @@
 import { List } from "linqts";
-import { PlayerHand } from "./";
-import { CustomError } from "../lib";
-import { 牌 } from "../types";
+import { PlayerHand } from "./index.js";
+import { CustomError } from "../lib/index.js";
+import type { 牌 } from "../types/index.js";
 
 export class PlayerDrawTiles {
   constructor(public hand = new PlayerHand(), public drawTiles: 牌[] = []) {

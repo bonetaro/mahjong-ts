@@ -1,8 +1,10 @@
-import { 牌 } from "../../types";
-import { CustomError } from "../CustomError";
-import { HandTilesParser, SevenPairsCalculator, TerminalsAndHonorsCalculator } from ".";
-import { BaseShantenCalculator } from "./IShantenCalculator";
-import { Mentsu } from "../../models/Mentsu";
+import type { 牌 } from "../../types/index.js";
+import { CustomError } from "../CustomError.js";
+import { HandTilesParser } from "./HandTilesParser.js";
+import { SevenPairsCalculator } from "./SevenPairsCalculator.js";
+import { TerminalsAndHonorsCalculator } from "./TerminalsAndHonorsCalculator.js";
+import { BaseShantenCalculator } from "./IShantenCalculator.js";
+import { Mentsu } from "../../models/Mentsu.js";
 
 export abstract class BaseNormalShantenCalculator extends BaseShantenCalculator {
   abstract calculate(shuntsuCount: number, koutsuCount: number, pairCount: number, tatsuCount: number): number;

@@ -1,8 +1,8 @@
 import { v4 as uuid } from "uuid";
-import { DiscardTile, DrawTile, PlayerHand, Tile } from ".";
-import { CustomError, logger } from "../lib";
-import { PlayerDirection, PlayerIndex, isPlayerIndex, 牌 } from "../types";
-import { PlayerDirectionList, WindNameList } from "../constants";
+import { DiscardTile, type DrawTile, PlayerHand, Tile } from "./index.js";
+import { CustomError, logger } from "../lib/index.js";
+import { type PlayerDirection, type PlayerIndex, isPlayerIndex, type 牌 } from "../types/index.js";
+import { PlayerDirectionList, WindNameList } from "../constants.js";
 
 export class Player {
   private _id;

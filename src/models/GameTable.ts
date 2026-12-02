@@ -1,8 +1,8 @@
 import { Enumerable, List } from "linqts";
-import { KingsWall, Tile, Wall } from ".";
-import { DragonChars, WindChar, ManduChar, PinduChar, DragonChar, SouduChar, WindChars } from "../constants";
-import { CustomError, Validator, logger } from "../lib";
-import { 数牌の色, 牌 } from "../types";
+import { KingsWall, Tile, Wall } from "./index.js";
+import { DragonChars, WindChar, ManduChar, PinduChar, DragonChar, SouduChar, WindChars } from "../constants.js";
+import { CustomError, Validator, logger } from "../lib/index.js";
+import type { 数牌の色, 牌 } from "../types/index.js";
 
 export class GameTable {
   private _walls: Wall[] = []; //牌の山

@@ -1,6 +1,6 @@
-import { CommandTypeList, MeldCommandTypeList, PlayerDirectionList, PlayerIndexList, WinCommandTypeList } from "../constants";
-import { Helper } from "../lib";
-import { CommandType, FourMembers, MeldCommandType, PlayerDirection, PlayerIndex } from "./";
+import { CommandTypeList, MeldCommandTypeList, PlayerDirectionList, PlayerIndexList, WinCommandTypeList } from "../constants.js";
+import { Helper } from "../lib/index.js";
+import type { CommandType, FourMembers, MeldCommandType, PlayerDirection, PlayerIndex } from "./index.js";
 
 export const isFourMembers = <T>(members: unknown[]): members is FourMembers<T> => members.length == 4;
 

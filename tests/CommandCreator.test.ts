@@ -1,6 +1,7 @@
-import { CommandTextCreator } from "../src/lib";
-import { PlayerHand, Tile } from "../src/models";
-import { CommandType } from "../src/types";
+import { expect, test } from "vitest";
+import { CommandTextCreator } from "../src/lib/index.js";
+import { PlayerHand, Tile } from "../src/models/index.js";
+import type { CommandType } from "../src/types/index.js";
 
 const commandList: CommandType[] = ["discard"];
 

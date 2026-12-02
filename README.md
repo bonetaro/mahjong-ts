@@ -3,12 +3,29 @@
 
 麻雀ゲームをつくるのが目的ではありません。
 
+## 必要なもの
+
+- Node.js 26 以上（`.nvmrc` があるので、nvm などを使っていれば `nvm use` で切り替わります）
+
+## 実行
 
 ```
 git clone https://github.com/bonetaro/mahjong-ts.git
 cd mahjong-ts/
-npm i
-npm run build
-npm run start
-// node v16.14.0でしか動作確認していません。
+npm ci
+npm start
 ```
+
+ビルドは不要です。[tsx](https://tsx.is/) で TypeScript のまま実行します。
+
+## 開発用のコマンド
+
+```
+npm test            # テスト（Vitest）
+npm run typecheck   # 型チェック（tsc）
+npm run lint        # Lint（ESLint）
+```
+
+Vitest は型チェックをしないので、テストと型チェックは別々に実行してください。
+
+Windows では、ドライブ文字が大文字のパス（`C:\...`）から `npm test` を実行してください。小文字（`c:\...`）から実行すると、Vitest が二重に読み込まれてテストが失敗します。

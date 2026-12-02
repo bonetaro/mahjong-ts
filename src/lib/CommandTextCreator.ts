@@ -1,6 +1,6 @@
-import { CommandType } from "../types";
-import { GameRoundHandPlayer } from "../models";
-import { CommandTypeNames } from "../constants";
+import type { CommandType } from "../types/index.js";
+import type { GameRoundHandPlayer } from "../models/index.js";
+import { CommandTypeNames } from "../constants.js";
 
 export class CommandTextCreator {
   constructor(private commands: CommandType[]) {}

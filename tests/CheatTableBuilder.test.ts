@@ -1,6 +1,7 @@
-import { CheatTableBuilder } from "../src/lib/CheatTableBuilder";
-import { PlayerDrawTiles, PlayerHand, Tile } from "../src/models";
-import { FourMembers, 牌 } from "../src/types/MahjongTypes";
+import { expect, test } from "vitest";
+import { CheatTableBuilder } from "../src/lib/CheatTableBuilder.js";
+import { PlayerDrawTiles, PlayerHand, Tile } from "../src/models/index.js";
+import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 
 const playerDrawTilesList: FourMembers<PlayerDrawTiles> = [
   new PlayerDrawTiles(new PlayerHand("1m1m1m1m9m2m3m1p3m4m4m2s3s")),

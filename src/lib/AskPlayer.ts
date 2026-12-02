@@ -1,12 +1,12 @@
 /* eslint-disable no-case-declarations */
-import { FourMembers } from "MahjongTypes";
+import type { FourMembers } from "../types/MahjongTypes.js";
 import { List } from "linqts";
-import { CommandParser, CommandTextCreator, CustomError, Helper, logger, readCommand, selectCommand } from ".";
-import { GameRoundHandPlayer, Tile } from "../models";
-import * as Commands from "../models/Command";
-import { OtherPlayersCommandType, PlayerDirection, isMeldCommandType, 塔子like, 牌 } from "../types";
-import { KanCalculator } from "./calculator";
-import selectChoices from "./readline";
+import { CommandParser, CommandTextCreator, CustomError, Helper, logger, readCommand, selectCommand } from "./index.js";
+import { type GameRoundHandPlayer, Tile } from "../models/index.js";
+import * as Commands from "../models/Command.js";
+import { type OtherPlayersCommandType, type PlayerDirection, isMeldCommandType, type 塔子like, type 牌 } from "../types/index.js";
+import { KanCalculator } from "./calculator/index.js";
+import selectChoices from "./readline.js";
 
 export const askAnyKey = async (msg: string): Promise<string> => {
   return readCommand(`${msg} [press any key]`);

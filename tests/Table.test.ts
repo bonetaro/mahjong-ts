@@ -1,5 +1,6 @@
+import { expect, test } from "vitest";
 import { List } from "linqts";
-import { GameTable } from "../src/models";
+import { GameTable } from "../src/models/index.js";
 
 test("table initialize tiles is 136", () => {
   expect(GameTable.initializeTiles().length).toBe(136);
