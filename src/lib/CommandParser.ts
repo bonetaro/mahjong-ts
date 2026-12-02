@@ -41,6 +41,9 @@ export class CommandParser {
   parseAsOtherPlayersCommand = (tile: 牌, leftPlayer: boolean): Map<OtherPlayersCommandType, 牌[][]> => {
     const map = new Map<OtherPlayersCommandType, 牌[][]>();
 
+    // 何もしない。Map は入れた順を保つので、選択肢の先頭に表示される
+    map.set("nothing", []);
+
     // ポン
     if (new PonCalculator(this.hand).canPon(tile)) {
       map.set("pon", [[tile]]);
@@ -58,9 +61,6 @@ export class CommandParser {
     if (new KanCalculator(this.hand).canDaiminkan(tile)) {
       map.set("kan", [[tile]]);
     }
-
-    // 何もしない
-    map.set("nothing", []);
 
     return map;
   };
