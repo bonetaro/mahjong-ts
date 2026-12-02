@@ -62,6 +62,8 @@ export class AnKanCommand extends PlayerCommand {
     logger.info(`「${this.who.name}」が${Tile.toEmoji(this.tile)} を暗槓しました`);
 
     this.furo();
+    // 打牌せずに嶺上牌をツモるので、もとのツモ牌を手牌に並べてからツモる（手牌は打牌のときにしか並べ替えないため）
+    this.who.sortHandTiles();
     this.who.drawTile(roundHand.pickKingsTile());
   }
 }
@@ -93,6 +95,8 @@ export class KaKanCommand extends PlayerCommand {
 
   execute(roundHand: GameRoundHand): void {
     this.furo();
+    // 暗槓と同じく、もとのツモ牌を手牌に並べてから嶺上牌をツモる
+    this.who.sortHandTiles();
     this.who.drawTile(roundHand.pickKingsTile());
 
     logger.info(`「${this.who.name}」が${Tile.toEmoji(this.tile)} を加槓しました`);
