@@ -1,4 +1,3 @@
-import { List } from "linqts";
 import { Mentsu, type PlayerHand, Tile } from "../../models/index.js";
 import type { 刻子like, 塔子like, 対子like, 牌, 順子like } from "../../types/MahjongTypes.js";
 import { Helper } from "../helper.js";
@@ -18,7 +17,7 @@ export class HandTilesParser {
   // 牌は重複して利用する（使いまわす）。あくまで取りうるブロックを全部列挙する
   parse(): void {
     // 牌種(tile[1])ごとにgrouping
-    const groupByType = new List(Tile.sortTiles(this.hand.rawTiles)).GroupBy((tile) => tile[1]);
+    const groupByType = Object.groupBy(Tile.sortTiles(this.hand.rawTiles), (tile) => tile[1]);
 
     this.parseShuntsu(groupByType);
     this.parseKoutsu(groupByType);
@@ -46,10 +45,10 @@ export class HandTilesParser {
 
   parsePair(groupByType: { [key: string]: 牌[] }): void {
     for (const type in groupByType) {
-      const groupByTile = new List(groupByType[type]).GroupBy((tile) => tile);
-      for (const tile in groupByTile) {
-        if (groupByTile[tile].length >= 2) {
-          const tiles = [...groupByTile[tile]];
+      const groupByTile = Object.groupBy(groupByType[type], (tile) => tile);
+      for (const sameTiles of Object.values(groupByTile)) {
+        if (sameTiles.length >= 2) {
+          const tiles = [...sameTiles];
           this.pairsList.push(tiles.splice(0, 2) as 対子like);
         }
       }
@@ -58,10 +57,10 @@ export class HandTilesParser {
 
   parseKoutsu(groupType: { [key: string]: 牌[] }): void {
     for (const type in groupType) {
-      const groupByTile = new List(groupType[type]).GroupBy((tile) => tile);
-      for (const tile in groupByTile) {
-        if (groupByTile[tile].length >= 3) {
-          const tiles = [...groupByTile[tile]];
+      const groupByTile = Object.groupBy(groupType[type], (tile) => tile);
+      for (const sameTiles of Object.values(groupByTile)) {
+        if (sameTiles.length >= 3) {
+          const tiles = [...sameTiles];
           if (tiles.length > 3) {
             tiles.pop(); // 槓子
           }
