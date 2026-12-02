@@ -197,10 +197,8 @@ export class ChiCommand extends OtherPlayersCommand {
   }
 
   execute(roundHand: GameRoundHand): void {
-    this._tiles.map((tile) => {
-      const index = this.who.hand.tiles.indexOf(tile);
-      this.who.hand.tiles.splice(index, 1);
-    });
+    // ポン・大明槓と同じく removeTiles を使う（手牌にない牌なら例外になり、手牌は変わらない）
+    this.who.hand.removeTiles(this._tiles);
 
     const chiMentsu = new ChiMentsu(this.tile as 数牌, this._tiles as 塔子like);
     this.who.hand.openMentsuList.push(chiMentsu);

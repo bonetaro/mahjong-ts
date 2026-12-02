@@ -20,9 +20,10 @@ export class CommandParser {
     }
 
     // 加槓
-    if (kanCalculator.canKakan(this.hand.drawingTile.tile)) {
+    const kakanCandidateTiles = kanCalculator.getKakanCandidateTiles();
+    if (kakanCandidateTiles.length > 0) {
       const tiles: 牌[] = map.has("kan") ? map.get("kan") : [];
-      tiles.push(this.hand.drawingTile.tile);
+      tiles.push(...kakanCandidateTiles);
 
       map.set("kan", tiles);
     }

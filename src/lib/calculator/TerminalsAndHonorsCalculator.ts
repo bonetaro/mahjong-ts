@@ -8,7 +8,8 @@ export class TerminalsAndHonorsCalculator extends BaseShantenCalculator {
     let count = 0;
     let hasHead = false;
 
-    if (!this.hand.isMenzen) {
+    // 面子を1つでも出していたら（暗槓を含む）国士無双は作れない。門前かどうか（isMenzen）ではない
+    if (this.hand.openMentsuList.length > 0) {
       return Infinity;
     }
 
