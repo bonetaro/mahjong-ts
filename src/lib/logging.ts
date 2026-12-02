@@ -5,15 +5,19 @@ class Logger {
   public consoleLogger: winston.Logger;
   public fileLogger: winston.Logger;
 
-  _level = "info";
-
   constructor() {
     this.consoleLogger = this.createConsoleLogger();
     this.fileLogger = this.createFileLogger();
   }
 
+  // レベルは winston のロガーに持たせ、このクラスでは持たない（2か所に持つとずれるため）
+  get level(): string {
+    return this.consoleLogger.level;
+  }
+
   set level(value: string) {
-    this._level = value;
+    this.consoleLogger.level = value;
+    this.fileLogger.level = value;
   }
 
   set silent(value: boolean) {
@@ -25,8 +29,6 @@ class Logger {
     if (typeof message == "object") {
       message = JSON.stringify(message);
     }
-
-    this._level = level;
 
     this.consoleLogger.log(level, message, meta);
     this.fileLogger.log(level, message, meta);
@@ -46,6 +48,7 @@ class Logger {
 
   createFileLogger = (): winston.Logger => {
     return winston.createLogger({
+      level: "info", // 初期値（winston の既定値と同じ）。変えるときは logger.level に代入する
       transports: [
         new winston.transports.File({ dirname: "logs", filename: "error.log", level: "error" }),
         new winston.transports.File({ dirname: "logs", filename: "combined.log" }),
@@ -71,6 +74,7 @@ class Logger {
 
   createConsoleLogger = (): winston.Logger => {
     return winston.createLogger({
+      level: "info", // 初期値（winston の既定値と同じ）。変えるときは logger.level に代入する
       transports: [new winston.transports.Console()],
       format: winston.format.combine(
         winston.format.printf((info: any): string => {
