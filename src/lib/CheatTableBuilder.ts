@@ -1,4 +1,3 @@
-import { List } from "linqts";
 import { CheatTable, PlayerHand, PlayerDrawTiles, GameTable, Tile } from "../models/index.js";
 import type { FourMembers, 牌 } from "../types/index.js";
 import { CustomError, Validator } from "./index.js";
@@ -102,33 +101,6 @@ export class CheatTableBuilder {
     } else if (playerDrawTiles.hand.tiles.length != 13) {
       throw new CustomError(playerDrawTiles);
     }
-  };
-
-  // 引数の牌を加えることで、全ての牌(1種の牌が4枚ずつ136枚)がそろうように残りの牌を生成する
-  createRestTiles = (handTiles: 牌[]): 牌[] => {
-    const suffleTiles = GameTable.shuffleTiles(GameTable.initializeTiles());
-
-    // イカサマ牌を先頭に足して、逆順にする(末尾にイカサマ牌を末尾にもってくる)
-    const reversedTiles = new List(handTiles.concat(suffleTiles)).Reverse();
-
-    // todo パフォーマンス改善
-    // eslint-disable-next-line no-constant-condition
-    while (true) {
-      const group = reversedTiles.GroupBy((tile) => tile);
-
-      // 4つより多い牌を先頭から消していく
-      Object.keys(group)
-        .filter((key) => group[key].length !== 4)
-        .forEach((key) => reversedTiles.Remove(Tile.toTile(key)));
-
-      if (Validator.isValidAllTiles(reversedTiles.ToArray())) {
-        break;
-      }
-    }
-
-    // handTiles以外の残りの牌
-    const restTiles = reversedTiles.Reverse().Skip(handTiles.length).ToArray();
-    return restTiles;
   };
 
   private fillDrawTilesOfPlayerDrawTiles(playerDrawTiles: PlayerDrawTiles, less: boolean) {
