@@ -22,7 +22,6 @@
   },
   "dependencies": {
     "@inquirer/prompts": "^8.8.1",
-    "linqts": "^1.14.4",
     "winston": "^3.8.2"
   },
   "eslintIgnore": [
