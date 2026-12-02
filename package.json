@@ -1,6 +1,5 @@
 {
   "devDependencies": {
-    "@types/inquirer": "^9.0.3",
     "@types/node": "^26.6.11",
     "@typescript-eslint/eslint-plugin": "^5.49.0",
     "@typescript-eslint/parser": "^5.48.1",
@@ -22,7 +21,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "inquirer": "^8.0.0",
+    "@inquirer/prompts": "^8.8.1",
     "linqts": "^1.14.4",
     "winston": "^3.8.2"
   },
