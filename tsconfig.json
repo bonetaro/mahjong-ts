@@ -4,9 +4,13 @@
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "target": "es6",
+    "strict": false,
     "noImplicitAny": true,
     "moduleResolution": "node",
+    "ignoreDeprecations": "6.0",
+    "types": ["node", "jest"],
     "sourceMap": true,
+    "rootDir": "./src",
     "outDir": "build",
     "forceConsistentCasingInFileNames": true
   },
