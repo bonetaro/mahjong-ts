@@ -10,7 +10,8 @@ export const askAnyKey = async (msg: string): Promise<string> => {
   return readCommand(`${msg} [press any key]`);
 };
 
-export const askOtherPlayersWhetherDoChankanIfPossible = (command: Commands.PlayerCommand): Commands.ChankanRonCommand => {
+// 槍槓できる人がいなければ null（本当に「ない」ことがあるので、型に書く）
+export const askOtherPlayersWhetherDoChankanIfPossible = (command: Commands.PlayerCommand): Commands.ChankanRonCommand | null => {
   // todo
   return null;
 };
@@ -59,9 +60,16 @@ export const askPlayerWhatCommand = async (player: GameRoundHandPlayer): Promise
   switch (answer.type) {
     case "tsumo":
       return new Commands.TsumoCommand(player);
-    case "kan":
+    case "kan": {
       // 暗カン or 加カン。暗槓できる状態で、加槓できる牌を持ってくる場合もあるため
-      return await askPlayerWhatTileOnKanCommand(player, playerCommandMap.get("kan"));
+      // Map.get はキーがなければ undefined を返す。カンを選べたなら候補はあるはずなので、なければ例外にする
+      const kanTiles = playerCommandMap.get("kan");
+      if (kanTiles === undefined) {
+        throw new CustomError("カンの候補がない");
+      }
+
+      return await askPlayerWhatTileOnKanCommand(player, kanTiles);
+    }
   }
 
   throw new CustomError(answer);
@@ -114,16 +122,15 @@ export const askOtherPlayersWhatCommand = async (roundHand: GameRoundHand, disca
 
     if (isMeldCommandType(answer)) {
       // どのコマンドかで、誰が主体かわかるはず
-      const possiblePlayers = Array.from(possiblePlayerCommandMap.keys());
-
-      const whoList = possiblePlayers.filter((p) => possiblePlayerCommandMap.get(p).has(answer));
+      // キーで get し直すと undefined かもしれない型になるので、[プレイヤー, 選べるコマンド] の組のまま絞る
+      const whoList = Array.from(possiblePlayerCommandMap).filter(([, commands]) => commands.has(answer));
 
       // 鳴ける人はちょうど1人のはず。linqts の Single と同じく、1人でなければ例外にする
       if (whoList.length !== 1) {
         throw new CustomError({ message: "鳴けるプレイヤーが1人ではない", answer, count: whoList.length });
       }
 
-      const who = whoList[0];
+      const [who, whoCommands] = whoList[0];
 
       const playerDirection = whom.getDirectionOf(who);
 
@@ -134,9 +141,15 @@ export const askOtherPlayersWhatCommand = async (roundHand: GameRoundHand, disca
         case "kan":
           command = new Commands.DaiMinKanCommand(who, playerDirection, tile);
           break;
-        case "chi":
-          command = await createChiCommand(who, playerDirection, tile, possiblePlayerCommandMap.get(who).get("chi"));
+        case "chi": {
+          const chiCandidates = whoCommands.get("chi");
+          if (chiCandidates === undefined) {
+            throw new CustomError("チーの候補がない");
+          }
+
+          command = await createChiCommand(who, playerDirection, tile, chiCandidates);
           break;
+        }
         default:
           throw new CustomError(answer);
       }

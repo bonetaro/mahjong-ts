@@ -22,7 +22,8 @@ export class CommandParser {
     // 加槓
     const kakanCandidateTiles = kanCalculator.getKakanCandidateTiles();
     if (kakanCandidateTiles.length > 0) {
-      const tiles: 牌[] = map.has("kan") ? map.get("kan") : [];
+      // has で確かめてから get しても、get の戻り値の型は 牌[] | undefined のまま。get の結果を ?? で確かめる
+      const tiles: 牌[] = map.get("kan") ?? [];
       tiles.push(...kakanCandidateTiles);
 
       map.set("kan", tiles);

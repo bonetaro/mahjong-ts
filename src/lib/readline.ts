@@ -49,14 +49,19 @@ export type SelectedChoice = { kind: "command"; type: CommandType } | { kind: "t
 export const selectCommand = async (message: string, hand: PlayerHand | null, commandTypeList: CommandType[]): Promise<SelectedChoice> => {
   // todo 食い替えを禁止する対応
 
-  const tileChoices = commandTypeList.includes("discard")
-    ? hand.tiles.map((tile, index) => {
-        return {
-          name: Tile.toEmojiMoji(tile),
-          value: index.toString(),
-        };
-      })
-    : [];
+  let tileChoices: Array<{ name: string; value: string }> = [];
+  if (commandTypeList.includes("discard")) {
+    if (hand === null) {
+      throw new CustomError("牌を選ぶ選択肢を出すのに、手牌がない");
+    }
+
+    tileChoices = hand.tiles.map((tile, index) => {
+      return {
+        name: Tile.toEmojiMoji(tile),
+        value: index.toString(),
+      };
+    });
+  }
 
   const commandChoices = commandTypeList
     .filter((type) => type != "discard") // 捨てるコマンドは、牌の選択肢を表示するので不要
