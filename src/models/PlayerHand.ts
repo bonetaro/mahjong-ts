@@ -28,7 +28,7 @@ export class PlayerHand {
     } else if (something instanceof PlayerHand) {
       this._tiles = [...something.tiles];
       this.openMentsuList = [...something.openMentsuList];
-      // setter（drawingTile =）は手牌に牌を足すので使わない。ツモ牌は上で写した手牌にすでに入っている
+      // drawTile は手牌に牌を足すので使わない。ツモ牌は上で写した手牌にすでに入っている
       this._drawingTile = something.drawingTile;
     }
   }
@@ -55,7 +55,9 @@ export class PlayerHand {
     return this._drawingTile;
   }
 
-  set drawingTile(tile: DrawTile) {
+  // 牌をツモる。手牌に足し、ツモ牌として覚える
+  // 代入（setter）の形だと、手牌が増えることが読み取れないので、何をするかわかる名前のメソッドにする
+  drawTile(tile: DrawTile): void {
     this._drawingTile = tile;
     this.tiles.push(tile.tile);
   }

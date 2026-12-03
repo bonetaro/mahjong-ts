@@ -118,7 +118,7 @@ export class GameRoundHandPlayer {
   }
 
   drawTile(tile: DrawTile) {
-    this.hand.drawingTile = tile;
+    this.hand.drawTile(tile);
 
     logger.info(`${this.name}が${tile.kingsTile ? "王牌から" : ""}${Tile.toEmojiMoji(tile.tile)}をツモりました`, this.hand.debugStatus());
   }

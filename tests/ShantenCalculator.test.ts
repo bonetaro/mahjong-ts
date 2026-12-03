@@ -118,7 +118,7 @@ test(`シャンテン19`, () => {
 
   hand.removeTiles(["1m", "1m", "1m", "1m"]);
   hand.openMentsuList.push(new AnKanMentsu("1m"));
-  hand.drawingTile = new DrawTile("2m");
+  hand.drawTile(new DrawTile("2m"));
   expect(new SubShantenCalculator(hand).calculateShanten()).toBe(1);
 });
 
@@ -126,7 +126,7 @@ test(`シャンテン20`, () => {
   const hand = new PlayerHand("1m1m1m1m2m2m3m3m4m4m2s4s6s");
   hand.removeTiles(["1m", "1m", "1m", "1m"]);
   hand.openMentsuList.push(new AnKanMentsu("1m"));
-  hand.drawingTile = new DrawTile("2s");
+  hand.drawTile(new DrawTile("2s"));
   expect(new SubShantenCalculator(hand).calculateShanten()).toBe(0);
 });
 
@@ -179,7 +179,7 @@ test(`ランダムな1000手で、引き算方式と足し算方式が同じ値�
 test(`国士無双は、ツモ牌を除いた13枚で数える`, () => {
   // 么九牌12種と 2m（1シャンテン）。13種目の中をツモっても、ツモ牌を除いて数えるので1シャンテンのまま
   const hand = new PlayerHand("1m9m1p9p1s9sewswwwnwwdgd2m");
-  hand.drawingTile = new DrawTile("rd");
+  hand.drawTile(new DrawTile("rd"));
 
   expect(new TerminalsAndHonorsCalculator(hand).calculateShanten()).toBe(1);
 });

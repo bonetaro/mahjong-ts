@@ -8,7 +8,7 @@ import { TerminalsAndHonorsCalculator } from "../src/lib/calculator/TerminalsAnd
 
 test("手牌をコピーしても、ツモ牌は二重に入らない", () => {
   const hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
-  hand.drawingTile = new DrawTile("5p");
+  hand.drawTile(new DrawTile("5p"));
 
   const copy = new PlayerHand(hand);
 
@@ -21,7 +21,7 @@ const createAnKanHand = () => {
   const hand = new PlayerHand("1m1m1m1m2m3m3m4m4m9m1p2s4s");
   hand.removeTiles(["1m", "1m", "1m", "1m"]);
   hand.openMentsuList.push(new AnKanMentsu("1m"));
-  hand.drawingTile = new DrawTile("2m");
+  hand.drawTile(new DrawTile("2m"));
   return hand;
 };
 
@@ -54,21 +54,21 @@ test("前から手牌にある牌でも、加槓の候補になる", () => {
   const hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
   hand.removeTiles(["2m", "3m", "4m"]);
   hand.openMentsuList.push(new MinKouMentsu("1m", "toTheLeft"));
-  hand.drawingTile = new DrawTile("9p");
+  hand.drawTile(new DrawTile("9p"));
 
   expect(new CommandParser(hand).parseAsPlayerCommand().get("kan")).toEqual(["1m"]);
 });
 
 test("手牌の文字表記で、ツモ牌は | で区切る", () => {
   const hand = new PlayerHand("4m8m5p9p9p1s4s5s6s6swwnwnw");
-  hand.drawingTile = new DrawTile("9m");
+  hand.drawTile(new DrawTile("9m"));
 
   expect(hand.mojiStatus).toBe("48m 599p 14566s ww nw nw | 9m");
 });
 
 test("手牌の文字表記で、ツモ牌がなければ区切らない", () => {
   const hand = new PlayerHand("4m8m5p9p9p1s4s5s6s6swwnwnw");
-  hand.drawingTile = new DrawTile("9m");
+  hand.drawTile(new DrawTile("9m"));
   hand.discardTile("9m");
 
   expect(hand.mojiStatus).toBe("48m 599p 14566s ww nw nw");
