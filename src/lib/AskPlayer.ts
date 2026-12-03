@@ -152,7 +152,7 @@ export const askOtherPlayersWhatCommand = async (roundHand: GameRoundHand, disca
 
 const createChiCommand = async (who: GameRoundHandPlayer, playerDirection: PlayerDirection, tile: 牌, candidatesList: 牌[][]): Promise<Commands.ChiCommand> => {
   const tarts: 塔子like = await selectTarts();
-  const command = new Commands.ChiCommand(who, playerDirection, tile, tarts);
+  const command = new Commands.ChiCommand(who, playerDirection, Tile.toSuits(tile), tarts);
 
   return command;
 

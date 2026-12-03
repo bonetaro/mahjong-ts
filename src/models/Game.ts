@@ -135,8 +135,9 @@ export class Game {
   }
 
   createRoundHandPlayers(roundHandNumber: number): FourMembers<GameRoundHandPlayer> {
-    const players = this.players.map((_, index) => new GameRoundHandPlayer(this.players[(index + roundHandNumber - 1) % this.players.length], index));
-    return players as FourMembers<GameRoundHandPlayer>;
+    // map はタプルの長さを保てない（戻り値が配列になる）ので、4人分を並べてタプルを作る
+    const create = (index: number) => new GameRoundHandPlayer(this.players[(index + roundHandNumber - 1) % this.players.length], index);
+    return [create(0), create(1), create(2), create(3)];
   }
 
   status(option: { round: boolean; player: boolean; dora: boolean }): string {

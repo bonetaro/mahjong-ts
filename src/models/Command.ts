@@ -195,7 +195,10 @@ export class DaiMinKanCommand extends OtherPlayersCommand {
 export class ChiCommand extends OtherPlayersCommand {
   private _tiles: 塔子like; // 順子のもとになったターツ
 
-  constructor(who: GameRoundHandPlayer, direction: PlayerDirection = "toTheLeft", tile: 牌, tiles: 塔子like) {
+  // チーできるのは数牌だけなので、親の tile（牌）を 数牌 に絞って宣言しなおす（declare は値を作らず、型だけを変える）
+  declare readonly tile: 数牌;
+
+  constructor(who: GameRoundHandPlayer, direction: PlayerDirection, tile: 数牌, tiles: 塔子like) {
     super(who, direction, tile);
     this._tiles = tiles;
     this._type = "chi";
@@ -205,7 +208,7 @@ export class ChiCommand extends OtherPlayersCommand {
     // ポン・大明槓と同じく removeTiles を使う（手牌にない牌なら例外になり、手牌は変わらない）
     this.who.hand.removeTiles(this._tiles);
 
-    const chiMentsu = new ChiMentsu(this.tile as 数牌, this._tiles as 塔子like);
+    const chiMentsu = new ChiMentsu(this.tile, this._tiles);
     this.who.hand.openMentsuList.push(chiMentsu);
 
     // 牌を捨てた人の捨て牌から取り除く（実際はflagをたてるだけ）

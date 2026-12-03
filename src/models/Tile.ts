@@ -246,8 +246,9 @@ export class Tile {
     const manzuList = ["🀇", "🀈", "🀉", "🀊", "🀋", "🀌", "🀍", "🀎", "🀏"];
     const pinzuList = ["🀙", "🀚", "🀛", "🀜", "🀝", "🀞", "🀟", "🀠", "🀡"];
     const souzuList = ["🀐", "🀑", "🀒", "🀓", "🀔", "🀕", "🀖", "🀗", "🀘"];
-    const kazehaiList = { e: "🀀", s: "🀁", w: "🀂", n: "🀃" };
-    const sangenpaiList = { w: "🀆", g: "🀅", r: "🀄" };
+    // satisfies は値の型を変えずに「この形を満たしているか」だけを確かめる。文字が1つ欠けていればコンパイルエラーになる
+    const kazehaiList = { e: "🀀", s: "🀁", w: "🀂", n: "🀃" } satisfies Record<(typeof Constants.WindChars)[number], string>;
+    const sangenpaiList = { w: "🀆", g: "🀅", r: "🀄" } satisfies Record<(typeof Constants.DragonChars)[number], string>;
     const hideTile = "🀫";
 
     if (hide) {
@@ -261,9 +262,9 @@ export class Tile {
     } else if (Tile.isSouzu(value)) {
       return souzuList[Number(value[0]) - 1];
     } else if (Tile.isKazehai(value)) {
-      return kazehaiList[value[0] as keyof typeof kazehaiList];
+      return kazehaiList[new Tile(value).toWindTile().value];
     } else if (Tile.isSangenpai(value)) {
-      return sangenpaiList[value[0] as keyof typeof sangenpaiList];
+      return sangenpaiList[new Tile(value).toDragonTile().value];
     } else {
       return "?";
     }

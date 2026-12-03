@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { AnKanCommand, ChiCommand, DaiMinKanCommand, DrawTile, Game, GameOption, KaKanCommand, MinKanMentsu, MinKouMentsu, Player, PlayerHand, Tile } from "../src/models/index.js";
+import { AnKanCommand, ChiCommand, ChiMentsu, DaiMinKanCommand, DrawTile, Game, GameOption, KaKanCommand, MinKanMentsu, MinKouMentsu, Player, PlayerHand, Tile } from "../src/models/index.js";
 import type { FourMembers } from "../src/types/index.js";
 
 const createRoundHand = () => {
@@ -47,6 +47,27 @@ test("チーに使う牌が手牌になければ例外になり、手牌は変�
   expect(() => new ChiCommand(playerB, "toTheLeft", "1m", ["2m", "3m"]).execute(roundHand)).toThrow();
   expect(playerB.hand.tiles).toHaveLength(13);
   expect(playerB.hand.openMentsuList).toHaveLength(0);
+});
+
+test("チーすると、鳴いた牌を左端にしたチー面子をさらす", () => {
+  const roundHand = createRoundHand();
+  const [playerA, playerB] = roundHand.players;
+
+  // Aさん（Bさんの上家）が 1m を捨て、2m・3m を持つBさんがチーする
+  playerA.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
+  playerA.discardTile("1m");
+  playerB.hand = new PlayerHand("2m3m6m7m8m9m1p2p3p4p5p6p7p");
+
+  const command = new ChiCommand(playerB, "toTheLeft", "1m", ["2m", "3m"]);
+  // declare で型だけ絞ったフィールドは、親のコンストラクタが入れた値のまま残る
+  expect(command.tile).toBe("1m");
+
+  command.execute(roundHand);
+
+  expect(playerB.hand.tiles).toHaveLength(11);
+  expect(playerB.hand.openMentsuList).toHaveLength(1);
+  expect(playerB.hand.openMentsuList[0]).toBeInstanceOf(ChiMentsu);
+  expect(playerB.hand.openMentsuList[0].tiles).toEqual(["1m", "2m", "3m"]);
 });
 
 // 末尾の嶺上牌（ツモ牌）を除いた手牌が並んでいて、末尾が嶺上牌であることを確かめる
