@@ -24,6 +24,7 @@ npm start
 npm test            # テスト（Vitest）
 npm run typecheck   # 型チェック（tsc）
 npm run lint        # Lint（ESLint）
+npm run circular    # 循環参照の検出（dpdm。型だけの import は数えない）
 ```
 
 Vitest は型チェックをしないので、テストと型チェックは別々に実行してください。
