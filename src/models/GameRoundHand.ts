@@ -63,10 +63,10 @@ export class GameRoundHand {
 
     // どの牌を捨てるか
     const commandText = new CommandTextCreator(["discard"]).createPlayerCommandText(player);
-    const num = await selectDicardTile(commandText, player.hand);
+    const index = await selectDicardTile(commandText, player.hand);
 
     // 牌を捨てる
-    const discardCommand = new Commands.DiscardCommand(player, player.hand.tiles[Number(num)]);
+    const discardCommand = new Commands.DiscardCommand(player, player.hand.tiles[index]);
     this.executeCommand(discardCommand);
 
     return discardCommand.tile;

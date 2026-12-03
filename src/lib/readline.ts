@@ -4,7 +4,6 @@ import { logger } from "./index.js";
 import { type PlayerHand, Tile } from "../models/index.js";
 import { type CommandType, isCommandType } from "../types/index.js";
 import { CommandTypeNames } from "../constants.js";
-import { Helper } from "./helper.js";
 import { CustomError } from "./CustomError.js";
 
 // 1行の文字入力を受け取る。readline/promises の question は Promise を返すので、そのまま await できる
@@ -36,15 +35,18 @@ export const readCommand = async (message: string, condition?: (input: string) =
 
 export const selectDicardTile = async (message: string, hand: PlayerHand): Promise<number> => {
   const answer = await selectCommand(message, hand, ["discard"]);
-  if (Helper.isInt(answer)) {
-    return Number(answer);
+  if (answer.kind === "tile") {
+    return answer.index;
   }
 
-  throw new CustomError(answer);
+  throw new CustomError({ message: "捨てる牌が選ばれなかった", answer });
 };
 
-// todo コマンドによって戻り値の型を変える
-export const selectCommand = async (message: string, hand: PlayerHand, commandTypeList: CommandType[]): Promise<CommandType | number> => {
+// 選んだもの。コマンドを選んだか、捨てる牌（手牌の番号）を選んだかを kind で見分ける
+export type SelectedChoice = { kind: "command"; type: CommandType } | { kind: "tile"; index: number };
+
+// 牌を選ぶ選択肢（discard）を出さないときは、hand に null を渡す
+export const selectCommand = async (message: string, hand: PlayerHand | null, commandTypeList: CommandType[]): Promise<SelectedChoice> => {
   // todo 食い替えを禁止する対応
 
   const tileChoices = commandTypeList.includes("discard")
@@ -68,12 +70,13 @@ export const selectCommand = async (message: string, hand: PlayerHand, commandTy
   const choice = await selectChoices(message, commandChoices.concat(tileChoices));
 
   if (isCommandType(choice)) {
-    return choice;
+    return { kind: "command", type: choice };
   }
 
-  const num = Number(choice);
-  if (Helper.isRangeNumber(num, hand.tiles.length)) {
-    return num;
+  // 手牌の番号は 0 〜 枚数-1。枚数と同じ番号は範囲の外
+  const index = Number(choice);
+  if (hand !== null && Number.isInteger(index) && 0 <= index && index < hand.tiles.length) {
+    return { kind: "tile", index };
   }
 
   throw new CustomError({ message: "選んだ値がコマンドでも牌の番号でもない", choice });

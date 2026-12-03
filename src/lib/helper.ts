@@ -7,10 +7,6 @@ export class Helper {
     throw new CustomError({ message: "想定していない値", value });
   }
 
-  static isRangeNumber = (input: string | number, max: number, min = 0) => min <= Number(input) && Number(input) <= max;
-
-  static isInt = (x: unknown): boolean => !isNaN(Number(x)) && Number(x) % 1 === 0;
-
   static includes<T extends U, U>(arr: ReadonlyArray<T>, el: U): el is T {
     return arr.includes(el as T);
   }

@@ -1,6 +1,6 @@
 /* eslint-disable no-case-declarations */
 import { CommandParser, CommandTextCreator, CustomError, Helper, logger, readCommand, selectCommand } from "./index.js";
-import { type GameRoundHand, type GameRoundHandPlayer, Tile } from "../models/index.js";
+import { type GameRoundHand, type GameRoundHandPlayer, Mentsu, Tile } from "../models/index.js";
 import * as Commands from "../models/Command.js";
 import { type OtherPlayersCommandType, type PlayerDirection, isMeldCommandType, type 塔子like, type 牌 } from "../types/index.js";
 import { KanCalculator } from "./calculator/index.js";
@@ -50,16 +50,18 @@ export const askPlayerWhatCommand = async (player: GameRoundHandPlayer): Promise
   const commandText = new CommandTextCreator(playerCommandTypeList).createPlayerCommandText(player);
 
   const answer = await selectCommand(commandText, player.hand, playerCommandTypeList);
-  switch (answer) {
+
+  // 牌を選んだら、その牌を捨てる
+  if (answer.kind === "tile") {
+    return new Commands.DiscardCommand(player, player.hand.tiles[answer.index]);
+  }
+
+  switch (answer.type) {
     case "tsumo":
       return new Commands.TsumoCommand(player);
     case "kan":
       // 暗カン or 加カン。暗槓できる状態で、加槓できる牌を持ってくる場合もあるため
       return await askPlayerWhatTileOnKanCommand(player, playerCommandMap.get("kan"));
-    default:
-      if (Helper.isRangeNumber(answer, player.hand.tiles.length - 1)) {
-        return new Commands.DiscardCommand(player, player.hand.tiles[Number(answer)]);
-      }
   }
 
   throw new CustomError(answer);
@@ -87,8 +89,8 @@ export const askOtherPlayersWhatCommand = async (roundHand: GameRoundHand, disca
   // 実行したいコマンドを選ぶ
   const answer = await selectCommand(commandText, null, commandTypeList);
 
-  if (Helper.includes(commandTypeList, answer)) {
-    return await makeOtherPlayersCommand(answer, possiblePlayerCommandMap, currentPlayer, discardTile);
+  if (answer.kind === "command" && Helper.includes(commandTypeList, answer.type)) {
+    return await makeOtherPlayersCommand(answer.type, possiblePlayerCommandMap, currentPlayer, discardTile);
   }
 
   throw new CustomError({ message: "選んだ値が選択肢にない", answer, commandTypeList });
@@ -151,23 +153,25 @@ export const askOtherPlayersWhatCommand = async (roundHand: GameRoundHand, disca
 };
 
 const createChiCommand = async (who: GameRoundHandPlayer, playerDirection: PlayerDirection, tile: 牌, candidatesList: 牌[][]): Promise<Commands.ChiCommand> => {
+  // 候補は鳴きの種類ごとに 牌[][] で持っている（Map の値の型はキーによって変えられない）。型ガードで 塔子like に絞る
+  const tatsuList = candidatesList.filter((tiles) => Mentsu.isTatsu(tiles));
   const tarts: 塔子like = await selectTarts();
   const command = new Commands.ChiCommand(who, playerDirection, Tile.toSuits(tile), tarts);
 
   return command;
 
   async function selectTarts(): Promise<塔子like> {
-    if (candidatesList.length > 1) {
+    if (tatsuList.length > 1) {
       const index = await selectChoices(
         "どの塔子でチーしますか",
-        candidatesList.map((values, index) => {
+        tatsuList.map((values, index) => {
           return { name: Tile.toEmojiArray(values), value: index.toString() };
         })
       );
 
-      return candidatesList[Number(index)] as 塔子like;
+      return tatsuList[Number(index)];
     } else {
-      return candidatesList[0] as 塔子like;
+      return tatsuList[0];
     }
   }
 };
