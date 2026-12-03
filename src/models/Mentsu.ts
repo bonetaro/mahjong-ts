@@ -45,8 +45,8 @@ export abstract class Mentsu<T extends 面子like> implements IMentsu {
     }
 
     const sortedTiles = Tile.sortTiles(tiles);
-    const firstTileNum = Number(new Tile(sortedTiles[0]).toSuitsTile().value);
-    const secondTileNum = Number(new Tile(sortedTiles[1]).toSuitsTile().value);
+    const firstTileNum = new Tile(sortedTiles[0]).toSuitsTile().value;
+    const secondTileNum = new Tile(sortedTiles[1]).toSuitsTile().value;
 
     // todo 実装不十分
     return secondTileNum == firstTileNum + 1 || secondTileNum == firstTileNum + 2;

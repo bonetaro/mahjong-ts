@@ -51,3 +51,14 @@ describe("Tile.joinEmojis", () => {
     expect(Tile.joinEmojis([Tile.toCalledEmoji("rd"), Tile.toCalledEmoji("1m")])).toBe("(🀄) (🀇 )");
   });
 });
+
+describe("Tile.toSuitsTile", () => {
+  test("数牌の数は、文字ではなく数になる", () => {
+    // toBe は === で比べるので、文字の "5" では通らない
+    expect(new Tile("5m").toSuitsTile().value).toBe(5);
+  });
+
+  test("字牌で呼ぶと例外になる", () => {
+    expect(() => new Tile("ew").toSuitsTile()).toThrow("数牌ではない");
+  });
+});

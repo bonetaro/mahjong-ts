@@ -1,6 +1,6 @@
 import * as Constants from "../constants.js";
 import type { 牌種, 牌, 四風牌, 白, 發, 中, 三元牌, 字牌, 数牌の数, 東, 南, 西, 北, 萬子牌, 筒子牌, 索子牌, 数牌, 数牌の色 } from "../types/index.js";
-import { CustomError } from "../lib/index.js";
+import { CustomError, Helper } from "../lib/index.js";
 
 export class Tile {
   type: 牌種;
@@ -29,25 +29,38 @@ export class Tile {
     throw new Error(`${value} NOT 風牌`);
   }
 
-
-
-
   static toSangenpai(value: unknown): 三元牌 {
     if (this.isSangenpai(value)) return value;
     throw new Error(`${value} NOT 三元牌`);
   }
 
-
+  // 1文字目を、型ガードで確かめてから取り出す（as unknown as で型をごまかさない）
+  // 数牌の数は "1"〜"9" の文字なので、数に直してから確かめる
   toSuitsTile(): SuitsTile {
-    return new SuitsTile(this, this.tile[0] as unknown as 数牌の数);
+    const value = Number(this.tile[0]);
+    if (Tile.isSuits(this.tile) && Helper.includes(Constants.Digits, value)) {
+      return new SuitsTile(this, value);
+    }
+
+    throw new CustomError({ message: "数牌ではない", tile: this.tile });
   }
 
   toDragonTile(): DragonTile {
-    return new DragonTile(this, this.tile[0] as unknown as (typeof Constants.DragonChars)[number]);
+    const value = this.tile[0];
+    if (Tile.isSangenpai(this.tile) && Helper.includes(Constants.DragonChars, value)) {
+      return new DragonTile(this, value);
+    }
+
+    throw new CustomError({ message: "三元牌ではない", tile: this.tile });
   }
 
   toWindTile(): WindTile {
-    return new WindTile(this, this.tile[0] as unknown as (typeof Constants.WindChars)[number]);
+    const value = this.tile[0];
+    if (Tile.isKazehai(this.tile) && Helper.includes(Constants.WindChars, value)) {
+      return new WindTile(this, value);
+    }
+
+    throw new CustomError({ message: "風牌ではない", tile: this.tile });
   }
 
 
@@ -143,7 +156,7 @@ export class Tile {
     if (this.isTile(value)) {
       if (Tile.isSuits(value)) {
         const suits = new Tile(value).toSuitsTile();
-        return suits.value == 1 || suits.value == 9;
+        return suits.value === 1 || suits.value === 9;
       } else {
         return Tile.isHonours(value);
       }
@@ -162,8 +175,8 @@ export class Tile {
   static nextTile(pai: 牌): 牌 {
     if (Tile.isSuits(pai)) {
       const tile = new Tile(pai).toSuitsTile();
-      const nextNumber = Number(tile.value) + 1;
-      return Tile.toSuits(`${nextNumber == 10 ? 1 : nextNumber}${tile.color}`);
+      const nextNumber = tile.value + 1;
+      return Tile.toSuits(`${nextNumber === 10 ? 1 : nextNumber}${tile.color}`);
     } else if (Tile.isKazehai(pai)) {
       const value = new Tile(pai).toWindTile().value;
       const nextIndex = (Constants.WindChars.indexOf(value) + 1) % Constants.WindChars.length;
@@ -186,7 +199,7 @@ export class Tile {
     const valueOrder = (x: 牌): number => {
       const tile = new Tile(x);
 
-      if (Tile.isSuits(x)) return Number(tile.toSuitsTile().value); // 数字は "1"〜"9" の文字なので数にする
+      if (Tile.isSuits(x)) return tile.toSuitsTile().value;
       if (Tile.isKazehai(x)) return Constants.WindChars.indexOf(tile.toWindTile().value);
       if (Tile.isSangenpai(x)) return Constants.DragonChars.indexOf(tile.toDragonTile().value);
       throw new Error(x);
