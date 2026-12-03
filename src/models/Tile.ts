@@ -1,12 +1,19 @@
 import * as Constants from "../constants.js";
 import type { 牌種, 牌, 四風牌, 白, 發, 中, 三元牌, 字牌, 数牌の数, 東, 南, 西, 北, 萬子牌, 筒子牌, 索子牌, 数牌, 数牌の色 } from "../types/index.js";
 import { CustomError, Helper } from "../lib/index.js";
+import { TileType } from "./TileType.js";
 
 export class Tile {
   type: 牌種;
 
   constructor(public readonly tile: 牌) {
-    this.type = tile[1] as 牌種;
+    // 2文字目が牌種の文字か、型ガードで確かめてから入れる
+    const type = tile[1];
+    if (!Helper.includes(Constants.TileTypeSort, type)) {
+      throw new CustomError({ message: "牌種の文字ではない", tile });
+    }
+
+    this.type = type;
   }
 
   static parse(tilesString: string): 牌[] {
@@ -310,7 +317,11 @@ export class SuitsTile extends Tile {
   }
 
   get color(): 数牌の色 {
-    return this.type as 数牌の色;
+    if (TileType.isSuitsType(this.type)) {
+      return this.type;
+    }
+
+    throw new CustomError({ message: "数牌ではない", tile: this.tile });
   }
 }
 

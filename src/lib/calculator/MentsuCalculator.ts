@@ -1,6 +1,6 @@
 import { type PlayerHand, Mentsu, MinKouMentsu, Tile } from "../../models/index.js";
 import { Helper } from "../helper.js";
-import type { 牌, 塔子like, 面子like, 順子like } from "../../types/index.js";
+import type { 牌, 塔子like } from "../../types/index.js";
 
 abstract class MentsuCalculator {
   constructor(protected readonly hand: PlayerHand) {}
@@ -44,29 +44,10 @@ export class ChiCalculator extends MentsuCalculator {
       return [];
     }
 
-    const tile = new Tile(pai).toSuitsTile();
+    // 同じ色の数牌2枚の組み合わせのうち、塔子で、鳴く牌を足すと順子になるもの
+    // 条件が2つあるので型の絞り込みは推論されない。戻り値に「pair is 塔子like」と書き、isTatsu で確かめたことを型にする
+    const sameColorSuitTiles = this.hand.tiles.filter((t) => Tile.isSuits(t) && Tile.isSameColor(pai, t));
 
-    const sameColorSuitTiles = this.hand.tiles.filter((t) => Tile.isSuits(t) && t[1] == tile.color);
-    if (sameColorSuitTiles.length < 2) {
-      return [];
-    }
-
-    // 同じ色の数牌２つの組み合わせを取得
-    const combinationArray = Helper.combination(
-      sameColorSuitTiles.map((t) => new Tile(t).toSuitsTile().value),
-      2
-    );
-
-    const matchTartsNumList = combinationArray
-      .map((tartsNums) => {
-        const nums = [...tartsNums];
-        // ターツに鳴く牌を追加して面子にする
-        nums.push(tile.value);
-        return { tartsNums, mentsu: nums.map((num) => `${num}${tile.color}`) as 面子like };
-      })
-      .filter((obj) => Mentsu.isRunMentsu(obj.mentsu as 順子like))
-      .map((obj) => obj.tartsNums);
-
-    return matchTartsNumList.map((tartsNums) => tartsNums.map((num) => `${num}${tile.color}`) as 塔子like);
+    return Helper.combination(sameColorSuitTiles, 2).filter((pair): pair is 塔子like => Mentsu.isTatsu(pair) && Mentsu.isRunMentsu([...pair, pai]));
   }
 }

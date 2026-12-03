@@ -1,4 +1,4 @@
-import type { 牌, 面子like, 槓子like, 刻子like, 数牌の色, 順子like, 順子, PlayerDirection, 数牌, 塔子like, 塔子 } from "../types/index.js";
+import type { 牌, 面子like, 槓子like, 刻子like, 順子like, PlayerDirection, 数牌, 塔子like } from "../types/index.js";
 import { CustomError } from "../lib/index.js";
 import { Tile } from "./index.js";
 import { logger } from "../lib/logging.js";
@@ -39,29 +39,33 @@ export abstract class Mentsu<T extends 面子like> implements IMentsu {
     return values.length === 3 && values.every((v) => Tile.isTile(v)) && values.every((v) => v == values[0]);
   }
 
-  static isTatsu<T extends 数牌の色>(tiles: 塔子like): tiles is 塔子<T> {
-    if (!tiles.every((tile) => Tile.isSameColor(tiles[0], tile))) {
-      return false;
-    }
-
-    const sortedTiles = Tile.sortTiles(tiles);
-    const firstTileNum = new Tile(sortedTiles[0]).toSuitsTile().value;
-    const secondTileNum = new Tile(sortedTiles[1]).toSuitsTile().value;
-
-    // todo 実装不十分
-    return secondTileNum == firstTileNum + 1 || secondTileNum == firstTileNum + 2;
+  // 同じ色の数牌がすべてか（配列の長さは見ない）
+  private static isSameColorSuits(tiles: readonly 牌[]): tiles is readonly 数牌[] {
+    const [first] = tiles;
+    return Tile.isSuits(first) && tiles.every((tile) => Tile.isSuits(tile) && Tile.isSameColor(first, tile));
   }
 
-  // 順子のメンツか。順子は英語でRun
-  static isRunMentsu<T extends 数牌の色>(tiles: 牌[]): tiles is 順子<T> {
-    if (!tiles.every((tile) => Tile.isSuits(tile) && Tile.isSameColor(tiles[0] as 数牌, tile))) {
+  // 塔子（両面・辺張・嵌張）か。長さと中身を確かめてから、2枚のタプル型に絞る
+  static isTatsu(tiles: readonly 牌[]): tiles is 塔子like {
+    if (tiles.length !== 2 || !Mentsu.isSameColorSuits(tiles)) {
       return false;
     }
 
-    const sortedTiles = Tile.sortTiles(tiles);
-    const firstTileNum = Number(sortedTiles[0][0]);
+    const [first, second] = Tile.sortTiles([...tiles]).map((tile) => new Tile(tile).toSuitsTile().value);
 
-    return Number(sortedTiles[1][0]) == firstTileNum + 1 && Number(sortedTiles[2][0]) == firstTileNum + 2;
+    // todo 実装不十分
+    return second === first + 1 || second === first + 2;
+  }
+
+  // 順子のメンツか。順子は英語でRun。長さと中身を確かめてから、3枚のタプル型に絞る
+  static isRunMentsu(tiles: readonly 牌[]): tiles is 順子like {
+    if (tiles.length !== 3 || !Mentsu.isSameColorSuits(tiles)) {
+      return false;
+    }
+
+    const [first, second, third] = Tile.sortTiles([...tiles]).map((tile) => new Tile(tile).toSuitsTile().value);
+
+    return second === first + 1 && third === first + 2;
   }
 }
 
@@ -127,7 +131,8 @@ export class AnKouMentsu extends KoutsuMentsu {
 // 鳴き順子（チー面子）。上家からしか鳴けないので、fromDirectionは上家固定
 export class ChiMentsu extends Mentsu<順子like> implements OpenMentsu {
   constructor(public readonly calledTile: 数牌, tartsTiles: 塔子like) {
-    super([calledTile].concat(tartsTiles) as 順子like);
+    // タプルを展開して配列リテラルを作ると、[数牌, 数牌, 数牌] のタプル型になる
+    super([calledTile, ...tartsTiles]);
   }
 
   get fromPlayerDirection(): PlayerDirection {

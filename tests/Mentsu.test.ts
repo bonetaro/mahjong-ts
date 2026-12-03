@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ChiMentsu, MinKouMentsu, PlayerHand, Tile } from "../src/models/index.js";
+import { ChiMentsu, Mentsu, MinKouMentsu, PlayerHand, Tile } from "../src/models/index.js";
 
 // 鳴いた牌は横向きにする代わりに「( )」で囲む。位置は、上家から → 左端、対面から → 真ん中、下家から → 右端
 const e = Tile.toEmoji("1m");
@@ -29,4 +29,22 @@ test("チー面子は、シャンテン数を計算しても牌の順番（鳴�
 
 test("🀄 をポンしたときは、🀄 の後ろにスペースを入れない", () => {
   expect(new MinKouMentsu("rd", "toTheLeft").emojiStatus()).toBe("(🀄) 🀄🀄");
+});
+
+test("isRunMentsu は、同じ色の連続した数牌3枚のときだけ true", () => {
+  expect(Mentsu.isRunMentsu(["3m", "1m", "2m"])).toBe(true);
+  expect(Mentsu.isRunMentsu(["1m", "2m", "3p"])).toBe(false); // 色が違う
+  expect(Mentsu.isRunMentsu(["ew", "sw", "ww"])).toBe(false); // 字牌
+  expect(Mentsu.isRunMentsu(["1m", "2m", "3m", "4m"])).toBe(false); // 4枚
+  expect(Mentsu.isRunMentsu(["1m", "2m"])).toBe(false); // 2枚
+});
+
+test("isTatsu は、同じ色の数牌2枚で、両面・辺張・嵌張のときだけ true", () => {
+  expect(Mentsu.isTatsu(["2m", "3m"])).toBe(true);
+  expect(Mentsu.isTatsu(["3m", "1m"])).toBe(true);
+  expect(Mentsu.isTatsu(["1m", "1m"])).toBe(false); // 対子
+  expect(Mentsu.isTatsu(["1m", "4m"])).toBe(false); // 離れている
+  expect(Mentsu.isTatsu(["1m", "2p"])).toBe(false); // 色が違う
+  expect(Mentsu.isTatsu(["ew", "sw"])).toBe(false); // 字牌
+  expect(Mentsu.isTatsu(["1m", "2m", "3m"])).toBe(false); // 3枚
 });
