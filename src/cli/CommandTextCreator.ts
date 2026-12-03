@@ -1,5 +1,5 @@
-import type { CommandType } from "../types/index.js";
-import type { GameRoundHandPlayer } from "../models/index.js";
+import type { CommandType } from "../types/MahjongTypes.js";
+import type { GameRoundHandPlayer } from "../models/GameRoundHandPlayer.js";
 import { CommandTypeNames } from "../constants.js";
 
 export class CommandTextCreator {

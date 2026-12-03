@@ -1,4 +1,4 @@
-import { Tile } from "../../models/index.js";
+import { Tile } from "../../models/Tile.js";
 import { BaseShantenCalculator } from "./IShantenCalculator.js";
 
 // 国士無双のシャンテン数計算

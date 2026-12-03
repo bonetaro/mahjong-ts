@@ -1,4 +1,4 @@
-import type { PlayerHand } from "../../models/index.js";
+import type { PlayerHand } from "../../models/PlayerHand.js";
 import type { HandTilesParser } from "./HandTilesParser.js";
 
 export interface IShantenCalculator {

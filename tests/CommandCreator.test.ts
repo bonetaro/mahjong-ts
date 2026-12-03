@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
-import { CommandTextCreator } from "../src/lib/index.js";
-import { PlayerHand, Tile } from "../src/models/index.js";
-import type { CommandType } from "../src/types/index.js";
+import { CommandTextCreator } from "../src/cli/CommandTextCreator.js";
+import { PlayerHand } from "../src/models/PlayerHand.js";
+import { Tile } from "../src/models/Tile.js";
+import type { CommandType } from "../src/types/MahjongTypes.js";
 
 const commandList: CommandType[] = ["discard"];
 

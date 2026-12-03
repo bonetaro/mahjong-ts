@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { Tile } from "../src/models/index.js";
+import { Tile } from "../src/models/Tile.js";
 
 describe("Tile.toMojiArray", () => {
   test("続いている同じ種類の数牌をまとめる", () => {

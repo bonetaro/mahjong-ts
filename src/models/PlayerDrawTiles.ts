@@ -1,6 +1,6 @@
-import { PlayerHand } from "./index.js";
-import { CustomError } from "../lib/index.js";
-import type { 牌 } from "../types/index.js";
+import { PlayerHand } from "./PlayerHand.js";
+import { CustomError } from "../lib/CustomError.js";
+import type { 牌 } from "../types/MahjongTypes.js";
 
 export class PlayerDrawTiles {
   constructor(public hand = new PlayerHand(), public drawTiles: 牌[] = []) {

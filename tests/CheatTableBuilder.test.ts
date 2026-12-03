@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import { CheatTableBuilder } from "../src/lib/CheatTableBuilder.js";
-import { PlayerDrawTiles, PlayerHand, Tile } from "../src/models/index.js";
+import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
+import { PlayerHand } from "../src/models/PlayerHand.js";
+import { Tile } from "../src/models/Tile.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 
 const playerDrawTilesList: FourMembers<PlayerDrawTiles> = [

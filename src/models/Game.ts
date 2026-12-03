@@ -1,18 +1,32 @@
 /* eslsnt-disable no-constant-condition */
-import { Dice, type GameOption, GameRound, GameRoundHand, type Player, GameRoundHandPlayer, GameTable, Tile } from "./index.js";
-import { CheatTableBuilder, CustomError, askAnyKey, logger } from "../lib/index.js";
-import type { FourMembers } from "../types/index.js";
+import { Dice } from "./Dice.js";
+import type { GameOption } from "./GameOption.js";
+import { GameRound } from "./GameRound.js";
+import { GameRoundHand } from "./GameRoundHand.js";
+import { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
+import type { Person } from "./Person.js";
+import { GameTable } from "./GameTable.js";
+import { Tile } from "./Tile.js";
+import { CheatTableBuilder } from "../lib/CheatTableBuilder.js";
+import { CustomError } from "../lib/CustomError.js";
+import { logger } from "../lib/logging.js";
+import type { PlayerInput } from "./PlayerInput.js";
+import type { FourMembers } from "../types/MahjongTypes.js";
 import { WindNameList } from "../constants.js";
 
 export class Game {
   private _dices = [new Dice(), new Dice()];
   private _rounds: GameRound[] = [];
 
-  constructor(public readonly gameOption: GameOption) {
+  // 入力は外から受け取る（app.ts ではコンソール、テストでは決めた答えを返すもの）
+  constructor(
+    public readonly gameOption: GameOption,
+    private readonly input: PlayerInput
+  ) {
     logger.debug(`game create`);
   }
 
-  get players(): FourMembers<Player> {
+  get players(): FourMembers<Person> {
     return this.gameOption.players;
   }
 
@@ -94,7 +108,7 @@ export class Game {
       return false;
     }
 
-    await askAnyKey("次の局に進みます...");
+    await this.input.confirmNextHand();
 
     // todo 連荘未実装
     this.createRoundHand();
@@ -112,7 +126,7 @@ export class Game {
     const isFirstRoundHand = this.roundCount == 1 && this.currentRound.hands.length == 0;
 
     const players = this.createRoundHandPlayers(this.currentRound.hands.length + 1);
-    this.currentRound.hands.push(new GameRoundHand(players, this.createGameTable(isFirstRoundHand)));
+    this.currentRound.hands.push(new GameRoundHand(players, this.input, this.createGameTable(isFirstRoundHand)));
   }
 
   isLastRoundHand(): boolean {

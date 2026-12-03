@@ -1,17 +1,28 @@
 /* eslint-disable no-constant-condition */
-import { type FourMembers, type PlayerDirection, type PlayerIndex, isPlayerIndex, type 牌 } from "../types/index.js";
-import { DrawTile, type Game, type GameRoundHandPlayer, GameTable, Tile, Turn, type TurnResult } from "./index.js";
-import { CommandTextCreator, CustomError, logger } from "../lib/index.js";
+import type { FourMembers, PlayerDirection, PlayerIndex, 牌 } from "../types/MahjongTypes.js";
+import { isPlayerIndex } from "../types/MahjongTypeGuards.js";
+import { DrawTile, Tile } from "./Tile.js";
+import type { Game } from "./Game.js";
+import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
+import { GameTable } from "./GameTable.js";
+import { Turn } from "./Turn.js";
+import type { TurnResult } from "./TurnResult.js";
+import { CustomError } from "../lib/CustomError.js";
+import { logger } from "../lib/logging.js";
 import * as Commands from "./Command.js";
 import { WindNameList } from "../constants.js";
-import { selectDicardTile } from "../lib/readline.js";
+import type { PlayerInput } from "./PlayerInput.js";
 
 // 局
 export class GameRoundHand {
   private _isDraw = false; // 流局
   private _playerIndex: PlayerIndex = 0;
 
-  constructor(public players: FourMembers<GameRoundHandPlayer>, public readonly table = new GameTable()) {
+  constructor(
+    public players: FourMembers<GameRoundHandPlayer>,
+    private readonly input: PlayerInput,
+    public readonly table = new GameTable()
+  ) {
     logger.debug("gameRoundHand create");
   }
 
@@ -61,12 +72,14 @@ export class GameRoundHand {
   executeMeldCommand = async (command: Commands.MeldCommand, player: GameRoundHandPlayer): Promise<牌> => {
     this.executeCommand(command);
 
-    // どの牌を捨てるか
-    const commandText = new CommandTextCreator(["discard"]).createPlayerCommandText(player);
-    const index = await selectDicardTile(commandText, player.hand);
+    // どの牌を捨てるか。選んだ牌が手牌にあるかを確かめる
+    const tile = await this.input.chooseDiscardTile(this, player);
+    if (!player.hand.tiles.includes(tile)) {
+      throw new CustomError({ message: "手牌にない牌が選ばれた", tile });
+    }
 
     // 牌を捨てる
-    const discardCommand = new Commands.DiscardCommand(player, player.hand.tiles[index]);
+    const discardCommand = new Commands.DiscardCommand(player, tile);
     this.executeCommand(discardCommand);
 
     return discardCommand.tile;
@@ -87,7 +100,7 @@ export class GameRoundHand {
   // 局のループ
   mainLoop = async () => {
     do {
-      const turnResult = await new Turn(this).run();
+      const turnResult = await new Turn(this, this.input).run();
 
       if (turnResult.playerWin) {
         this.playerWinEnd(turnResult);

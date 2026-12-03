@@ -1,5 +1,5 @@
-import type { 牌 } from "../types/index.js";
-import { CustomError } from "../lib/index.js";
+import type { 牌 } from "../types/MahjongTypes.js";
+import { CustomError } from "../lib/CustomError.js";
 
 export class Wall {
   private _tiles: 牌[];

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import * as Constants from "../src/constants.js";
-import { Tile } from "../src/models/index.js";
+import { Tile } from "../src/models/Tile.js";
 import type { 対子like, 牌, 刻子like, 槓子like } from "../src/types/MahjongTypes.js";
 
 test("1m is Suits", () => {

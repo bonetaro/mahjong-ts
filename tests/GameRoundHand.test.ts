@@ -1,20 +1,17 @@
 import { expect, test } from "vitest";
-import {
-  DiscardCommand,
-  Game,
-  GameOption,
-  OtherPlayersTurnResult,
-  Player,
-  PlayerTurnResult,
-  RonCommand,
-  Tile,
-  TsumoCommand,
-} from "../src/models/index.js";
-import type { FourMembers } from "../src/types/index.js";
+import { DiscardCommand, RonCommand, TsumoCommand } from "../src/models/Command.js";
+import { Game } from "../src/models/Game.js";
+import { GameOption } from "../src/models/GameOption.js";
+import { OtherPlayersTurnResult, PlayerTurnResult } from "../src/models/TurnResult.js";
+import { Person } from "../src/models/Person.js";
+import { Tile } from "../src/models/Tile.js";
+import type { FourMembers } from "../src/types/MahjongTypes.js";
+import { ScriptedInput } from "./helpers/ScriptedInput.js";
+import { TsumogiriInput } from "./helpers/TsumogiriInput.js";
 
 const createRoundHand = () => {
-  const players: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];
-  const game = new Game(new GameOption(players));
+  const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
+  const game = new Game(new GameOption(players), new ScriptedInput());
   game.init();
   game.startRoundHand();
 
@@ -65,4 +62,23 @@ test("局の進み具合に、残りの山の枚数とドラを出す", () => {
   const doras = roundHand.table.kingsWall.doras.map((dora) => Tile.toEmojiMoji(dora)).join(" ");
 
   expect(roundHand.progressStatus).toBe(`残り：${roundHand.table.restTilesCount}牌 ドラ: ${doras}`);
+});
+
+test("全員がツモ切りすると、山が尽きて流局する", async () => {
+  const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
+  const game = new Game(new GameOption(players), new TsumogiriInput());
+  game.init();
+  game.startRoundHand();
+  const roundHand = game.currentRoundHand;
+  const restTilesCount = roundHand.table.restTilesCount;
+
+  await game.roundHandLoop();
+
+  expect(roundHand.isDraw).toBe(true);
+  expect(roundHand.table.restTilesCount).toBe(0);
+  // 山の牌を1枚ずつツモって捨てたので、河の牌の合計は最初の山の枚数と同じ
+  const discardCount = roundHand.players.reduce((sum, player) => sum + player.discardTiles.length, 0);
+  expect(discardCount).toBe(restTilesCount);
+  // 手牌は13枚に戻っている
+  roundHand.players.forEach((player) => expect(player.hand.tiles).toHaveLength(13));
 });

@@ -1,11 +1,17 @@
 import { expect, test } from "vitest";
-import { CheatOption, Game, GameOption, Player, PlayerDrawTiles, PlayerHand, Tile } from "../src/models/index.js";
+import { CheatOption, GameOption } from "../src/models/GameOption.js";
+import { Game } from "../src/models/Game.js";
+import { Person } from "../src/models/Person.js";
+import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
+import { PlayerHand } from "../src/models/PlayerHand.js";
+import { Tile } from "../src/models/Tile.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
+import { ScriptedInput } from "./helpers/ScriptedInput.js";
 
-const players = [new Player("player1"), new Player("player2"), new Player("player3"), new Player("player4")];
-const option = new GameOption(players as FourMembers<Player>);
+const players = [new Person("player1"), new Person("player2"), new Person("player3"), new Person("player4")];
+const option = new GameOption(players as FourMembers<Person>);
 
-const game = new Game(option);
+const game = new Game(option, new ScriptedInput());
 game.init();
 game.startRoundHand();
 
@@ -29,17 +35,17 @@ const createCheatOption = () =>
 
 const sorted = (tiles: 牌[]) => Tile.sortTiles([...tiles]);
 
-test("チートの配牌になるのは最初の局だけで、2局目は通常の配牌になる", () => {
+test("チートの配牌になるのは最初の局だけで、2局目は通常の配牌になる", async () => {
   const cheatOption = createCheatOption();
   const cheatHand = sorted(cheatOption.playerDrawTilesList[0].hand.tiles);
 
-  const cheatGame = new Game(new GameOption(players as FourMembers<Player>, cheatOption));
+  const cheatGame = new Game(new GameOption(players as FourMembers<Person>, cheatOption), new ScriptedInput());
   cheatGame.init();
   cheatGame.startRoundHand();
   expect(sorted(cheatGame.currentRoundHand.players[0].hand.tiles)).toEqual(cheatHand);
 
-  // 2局目（nextRoundHand はキー入力を待つので、局を直接作る）
-  cheatGame.createRoundHand();
+  // 2局目。ScriptedInput の confirmNextHand はすぐ返るので、キー入力を待たずに次の局に進める
+  expect(await cheatGame.nextRoundHand()).toBe(true);
   cheatGame.startRoundHand();
   expect(sorted(cheatGame.currentRoundHand.players[0].hand.tiles)).not.toEqual(cheatHand);
 });
@@ -47,7 +53,7 @@ test("チートの配牌になるのは最初の局だけで、2局目は通常�
 test("チートの山を作っても、設定（PlayerDrawTiles）の中身は書き換わらない", () => {
   const cheatOption = createCheatOption();
 
-  const cheatGame = new Game(new GameOption(players as FourMembers<Player>, cheatOption));
+  const cheatGame = new Game(new GameOption(players as FourMembers<Person>, cheatOption), new ScriptedInput());
   cheatGame.init();
 
   const [first, second, third] = cheatOption.playerDrawTilesList;

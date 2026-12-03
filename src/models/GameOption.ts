@@ -1,8 +1,9 @@
-import type { FourMembers } from "../types/index.js";
-import type { Player, PlayerDrawTiles } from "./index.js";
+import type { FourMembers } from "../types/MahjongTypes.js";
+import type { Person } from "./Person.js";
+import type { PlayerDrawTiles } from "./PlayerDrawTiles.js";
 
 export class GameOption {
-  constructor(public players: FourMembers<Player>, public cheatOption?: CheatOption) {}
+  constructor(public players: FourMembers<Person>, public cheatOption?: CheatOption) {}
 }
 
 export class CheatOption {

@@ -1,6 +1,6 @@
-import type { PlayerDrawTiles } from "../models/index.js";
-import type { 牌 } from "../types/index.js";
-import { logger } from "./index.js";
+import type { PlayerDrawTiles } from "../models/PlayerDrawTiles.js";
+import type { 牌 } from "../types/MahjongTypes.js";
+import { logger } from "./logging.js";
 import { CustomError } from "./CustomError.js";
 
 export class Validator {

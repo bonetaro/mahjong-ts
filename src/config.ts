@@ -1,7 +1,10 @@
-import { CheatOption, GameOption, PlayerHand, Player, PlayerDrawTiles } from "./models/index.js";
-import type { FourMembers } from "./types/index.js";
+import { CheatOption, GameOption } from "./models/GameOption.js";
+import { PlayerHand } from "./models/PlayerHand.js";
+import { Person } from "./models/Person.js";
+import { PlayerDrawTiles } from "./models/PlayerDrawTiles.js";
+import type { FourMembers } from "./types/MahjongTypes.js";
 
-const players: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];
+const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
 
 // 東1局の配牌とツモる牌をイカサマ可能(鳴きが入った場合は、ツモる牌は保証されない)
 const playerDrawTilesList: FourMembers<PlayerDrawTiles> = [

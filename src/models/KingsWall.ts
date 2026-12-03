@@ -1,6 +1,8 @@
-import { Tile, type Wall } from "./index.js";
-import { CustomError, logger } from "../lib/index.js";
-import type { 牌 } from "../types/index.js";
+import { Tile } from "./Tile.js";
+import type { Wall } from "./Wall.js";
+import { CustomError } from "../lib/CustomError.js";
+import { logger } from "../lib/logging.js";
+import type { 牌 } from "../types/MahjongTypes.js";
 
 export class KingsWall {
   private _wall: Wall;

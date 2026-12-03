@@ -1,28 +1,30 @@
-import { DiscardTile, type DrawTile, PlayerHand, Tile } from "./index.js";
-import { CustomError, logger } from "../lib/index.js";
-import { type PlayerDirection, type PlayerIndex, isPlayerIndex, type 牌 } from "../types/index.js";
+import { DiscardTile, type DrawTile, Tile } from "./Tile.js";
+import { PlayerHand } from "./PlayerHand.js";
+import { CustomError } from "../lib/CustomError.js";
+import { logger } from "../lib/logging.js";
+import type { PlayerDirection, PlayerIndex, 牌 } from "../types/MahjongTypes.js";
+import { isPlayerIndex } from "../types/MahjongTypeGuards.js";
 import { PlayerDirectionList, WindNameList } from "../constants.js";
+import type { Person } from "./Person.js";
 
-export class Player {
-  private _id: string;
-
-  // id を省略すると新しく作る（Web 標準の crypto.randomUUID() で UUID v4 を作る）。局の中のプレイヤー（GameRoundHandPlayer）は、元のプレイヤーの id を引き継ぐ
-  constructor(public readonly name: string, id: string = crypto.randomUUID()) {
-    this._id = id;
-  }
-
-  get id() {
-    return this._id;
-  }
-}
-
-export class GameRoundHandPlayer extends Player {
+// 局の中のプレイヤー（ある人が、この局のこの席に座っている状態）
+// 人（Person）を継承せずに持つ。局が変わっても同じ人は同じ Person を指すので、id を写す必要がない
+export class GameRoundHandPlayer {
   private _discardTiles: DiscardTile[] = [];
 
-  constructor(player: Player, public index: number, public hand = new PlayerHand()) {
-    // 同じ人だと判別できるように、元のプレイヤーの id を引き継ぐ
-    // todo 継承をやめ、元の Player を持つ形（コンポジション）にする（段階4の候補）
-    super(player.name, player.id);
+  constructor(
+    public readonly person: Person,
+    public index: number,
+    public hand = new PlayerHand()
+  ) {}
+
+  // id と name は、持っている Person に任せる（委譲）。呼び出し側は player.id・player.name のまま使える
+  get id(): string {
+    return this.person.id;
+  }
+
+  get name(): string {
+    return this.person.name;
   }
 
   get status(): string {
@@ -116,7 +118,7 @@ export class GameRoundHandPlayer extends Player {
   }
 
   drawTile(tile: DrawTile) {
-    this.hand.drawingTile = tile;
+    this.hand.drawTile(tile);
 
     logger.info(`${this.name}が${tile.kingsTile ? "王牌から" : ""}${Tile.toEmojiMoji(tile.tile)}をツモりました`, this.hand.debugStatus());
   }

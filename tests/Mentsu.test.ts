@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
-import { ChiMentsu, Mentsu, MinKouMentsu, PlayerHand, Tile } from "../src/models/index.js";
+import { ChiMentsu, Mentsu, MinKouMentsu } from "../src/models/Mentsu.js";
+import { PlayerHand } from "../src/models/PlayerHand.js";
+import { Tile } from "../src/models/Tile.js";
 
 // 鳴いた牌は横向きにする代わりに「( )」で囲む。位置は、上家から → 左端、対面から → 真ん中、下家から → 右端
 const e = Tile.toEmoji("1m");
