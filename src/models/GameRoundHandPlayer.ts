@@ -17,7 +17,7 @@ export class Player {
 }
 
 export class GameRoundHandPlayer extends Player {
-  private _discardTiles: DiscardTile[];
+  private _discardTiles: DiscardTile[] = [];
 
   constructor(player: Player, public index: number, public hand = new PlayerHand()) {
     // 同じ人だと判別できるように、元のプレイヤーの id を引き継ぐ

@@ -5,7 +5,7 @@ import type { 数牌の色, 牌 } from "../types/index.js";
 
 export class GameTable {
   private _walls: Wall[] = []; //牌の山
-  private _kingsWall: KingsWall; // 王牌
+  private _kingsWall: KingsWall | undefined; // 王牌。山を分けるときに作るので、それまでは undefined
   protected _washedTiles: 牌[] = [];
 
   constructor(washedTiles?: 牌[]) {
@@ -38,6 +38,10 @@ export class GameTable {
   }
 
   get kingsWall(): KingsWall {
+    if (this._kingsWall === undefined) {
+      throw new CustomError("王牌がまだない");
+    }
+
     return this._kingsWall;
   }
 

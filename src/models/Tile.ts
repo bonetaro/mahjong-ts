@@ -17,7 +17,8 @@ export class Tile {
   }
 
   static parse(tilesString: string): 牌[] {
-    const strArray = tilesString.match(/.{2}/g);
+    // match は一致しないと（空文字など）null を返すので、空の配列にする
+    const strArray = tilesString.match(/.{2}/g) ?? [];
 
     if (!strArray.every((x) => Tile.isTile(x))) {
       throw new CustomError({ tilesString, strArray });
@@ -99,15 +100,15 @@ export class Tile {
   }
 
   static isManzu(value: unknown): value is 萬子牌 {
-    return new RegExp(`^[1-9]${Constants.ManduChar}$`, "g").test(value.toString());
+    return typeof value === "string" && new RegExp(`^[1-9]${Constants.ManduChar}$`, "g").test(value);
   }
 
   static isPinzu(value: unknown): value is 筒子牌 {
-    return new RegExp(`^[1-9]${Constants.PinduChar}$`, "g").test(value.toString());
+    return typeof value === "string" && new RegExp(`^[1-9]${Constants.PinduChar}$`, "g").test(value);
   }
 
   static isSouzu(value: unknown): value is 索子牌 {
-    return new RegExp(`^[1-9]${Constants.SouduChar}$`, "g").test(value.toString());
+    return typeof value === "string" && new RegExp(`^[1-9]${Constants.SouduChar}$`, "g").test(value);
   }
 
   /**
@@ -120,19 +121,19 @@ export class Tile {
   }
 
   static isEast(value: unknown): value is 東 {
-    return value.toString() === `${Constants.EastWindChar}${Constants.WindChar}`;
+    return value === `${Constants.EastWindChar}${Constants.WindChar}`;
   }
 
   static isSouth(value: unknown): value is 南 {
-    return value.toString() === `${Constants.SouthWindChar}${Constants.WindChar}`;
+    return value === `${Constants.SouthWindChar}${Constants.WindChar}`;
   }
 
   static isWest(value: unknown): value is 西 {
-    return value.toString() === `${Constants.WestWindChar}${Constants.WindChar}`;
+    return value === `${Constants.WestWindChar}${Constants.WindChar}`;
   }
 
   static isNorth(value: unknown): value is 北 {
-    return value.toString() === `${Constants.NorthWindChar}${Constants.WindChar}`;
+    return value === `${Constants.NorthWindChar}${Constants.WindChar}`;
   }
 
   static isKazehai(value: unknown): value is 四風牌 {
@@ -140,15 +141,15 @@ export class Tile {
   }
 
   static isHaku(value: unknown): value is 白 {
-    return value.toString() === `${Constants.WhiteDragonChar}${Constants.DragonChar}`;
+    return value === `${Constants.WhiteDragonChar}${Constants.DragonChar}`;
   }
 
   static isHatsu(value: unknown): value is 發 {
-    return value.toString() === `${Constants.GreenDragonChar}${Constants.DragonChar}`;
+    return value === `${Constants.GreenDragonChar}${Constants.DragonChar}`;
   }
 
   static isChun(value: unknown): value is 中 {
-    return value.toString() === `${Constants.RedDragonChar}${Constants.DragonChar}`;
+    return value === `${Constants.RedDragonChar}${Constants.DragonChar}`;
   }
 
   static isSangenpai(value: unknown): value is 三元牌 {
@@ -169,7 +170,7 @@ export class Tile {
       }
     }
 
-    throw new Error(value.toString());
+    throw new CustomError({ message: "牌ではない", value });
   }
 
   static isSameColor(tile: 数牌, tile2: 数牌): boolean {
@@ -273,15 +274,15 @@ export class Tile {
   // 並びを保ったまま、続いている同じ種類の数牌をまとめて書く（例: "11112233449m 24s 7p"）。字牌は1枚ずつ書く
   static toMojiArray(values: Array<牌>): string {
     const groups: string[] = [];
-    let previous: 牌 = null;
+    let previous: 牌 | null = null;
 
     for (const value of values) {
       const continues = previous !== null && Tile.isSuits(previous) && Tile.isSuits(value) && Tile.isSameColor(previous, value);
+      const last = groups.at(-1);
 
-      if (continues) {
+      if (continues && last !== undefined) {
         // 直前のまとまりの種類の文字（末尾）の前に数字を差し込む
-        const last = groups.pop();
-        groups.push(`${last.slice(0, -1)}${value[0]}${value[1]}`);
+        groups[groups.length - 1] = `${last.slice(0, -1)}${value[0]}${value[1]}`;
       } else {
         groups.push(Tile.toMoji(value));
       }

@@ -1,6 +1,6 @@
 /* eslsnt-disable no-constant-condition */
 import { Dice, type GameOption, GameRound, GameRoundHand, type Player, GameRoundHandPlayer, GameTable, Tile } from "./index.js";
-import { CheatTableBuilder, askAnyKey, logger } from "../lib/index.js";
+import { CheatTableBuilder, CustomError, askAnyKey, logger } from "../lib/index.js";
 import type { FourMembers } from "../types/index.js";
 import { WindNameList } from "../constants.js";
 
@@ -16,12 +16,18 @@ export class Game {
     return this.gameOption.players;
   }
 
+  // at(-1) は配列が空なら undefined を返す。場を作る前に呼ぶことは起きないはずなので、例外にする
   get currentRound(): GameRound {
-    return this._rounds.at(-1);
+    const round = this._rounds.at(-1);
+    if (round === undefined) {
+      throw new CustomError("場がまだない");
+    }
+
+    return round;
   }
 
   get currentRoundHand(): GameRoundHand {
-    return this.currentRound.hands.at(-1);
+    return this.currentRound.currentHand;
   }
 
   get roundCount(): number {

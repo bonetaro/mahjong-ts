@@ -82,3 +82,10 @@ test(`dora tiles after do kan from ${deadWallTile} deadWall is 6m8m`, () => {
   deadWall.pickTile("1s");
   expect(deadWall.doras.join("")).toBe("6m8m");
 });
+
+test("山が空なのに牌を取ると、undefined ではなく例外になる", () => {
+  const wall = new Wall([]);
+
+  expect(() => wall.pickTile()).toThrow("山に牌が残っていない");
+  expect(() => wall.popTile()).toThrow("山に牌が残っていない");
+});

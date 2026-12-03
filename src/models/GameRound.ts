@@ -1,5 +1,5 @@
 import { WindNameList } from "../constants.js";
-import { logger } from "../lib/index.js";
+import { CustomError, logger } from "../lib/index.js";
 import type { Game, GameRoundHand } from "./index.js";
 
 // 場（東場、南場）
@@ -15,7 +15,12 @@ export class GameRound {
   }
 
   get currentHand(): GameRoundHand {
-    return this._hands.at(-1);
+    const hand = this._hands.at(-1);
+    if (hand === undefined) {
+      throw new CustomError("局がまだない");
+    }
+
+    return hand;
   }
 
   name(game: Game): string {

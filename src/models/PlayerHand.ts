@@ -6,7 +6,7 @@ import type { 牌 } from "../types/index.js";
 export class PlayerHand {
   private _tiles: 牌[];
   private _openMentsuList: IMentsu[] = [];
-  private _drawingTile: DrawTile | null;
+  private _drawingTile: DrawTile | null = null;
 
   constructor(hand: PlayerHand);
   constructor(tile?: string);
@@ -97,8 +97,7 @@ export class PlayerHand {
   // 手牌の文字表記。ツモ牌があれば " | " で区切る（例: "48m 599p 14566s ww nw nw | 9m"）
   // ツモ牌は手牌の最後にある。rawTiles は枚数で判断するので、ポンのあと（ツモ牌なし）でも1枚除いてしまうため使わない
   get mojiStatus(): string {
-    // _drawingTile は初期値がないので、undefined のこともある
-    if (!this.drawingTile) {
+    if (this.drawingTile === null) {
       return Tile.toMojiArray(this.tiles);
     }
 
@@ -106,7 +105,8 @@ export class PlayerHand {
   }
 
   static parse(tilesString: string): 牌[] {
-    const strArray = tilesString.match(/.{2}/g);
+    // match は一致しないと（空文字など）null を返すので、空の配列にする
+    const strArray = tilesString.match(/.{2}/g) ?? [];
 
     if (!strArray.every((x) => Tile.isTile(x))) {
       throw new CustomError({ tilesString, strArray });

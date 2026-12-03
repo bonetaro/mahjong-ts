@@ -1,4 +1,5 @@
 import type { 牌 } from "../types/index.js";
+import { CustomError } from "../lib/index.js";
 
 export class Wall {
   private _tiles: 牌[];
@@ -31,13 +32,22 @@ export class Wall {
     return Array.from({ length: num }, () => this.pickTile());
   }
 
+  // shift・pop は配列が空なら undefined を返す。山が空なのに取ることは起きないはずなので、例外にする
   pickTile(): 牌 {
     const tile = this._tiles.shift();
+    if (tile === undefined) {
+      throw new CustomError("山に牌が残っていない");
+    }
+
     return tile;
   }
 
   popTile(): 牌 {
     const tile = this._tiles.pop();
+    if (tile === undefined) {
+      throw new CustomError("山に牌が残っていない");
+    }
+
     return tile;
   }
 
