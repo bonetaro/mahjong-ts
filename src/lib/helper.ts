@@ -8,33 +8,6 @@ export class Helper {
     return arr.includes(el as T);
   }
 
-  // 順列
-  static permutation = (arr: unknown[], k: number): unknown[][] => {
-    if (arr.length < k) {
-      throw new Error();
-    }
-
-    const returnArray: unknown[][] = [];
-
-    if (k === 1) {
-      for (let i = 0; i < arr.length; i++) {
-        returnArray[i] = [arr[i]];
-      }
-    } else {
-      for (let i = 0; i < arr.length; i++) {
-        const parts = arr.slice(0);
-        parts.splice(i, 1)[0];
-
-        const row = Helper.permutation(parts, k - 1);
-        for (let j = 0; j < row.length; j++) {
-          returnArray.push([arr[i]].concat(row[j]));
-        }
-      }
-    }
-
-    return returnArray;
-  };
-
   // 組み合わせ
   static combination = (arr: unknown[], k: number): unknown[][] => {
     if (arr.length < k) {

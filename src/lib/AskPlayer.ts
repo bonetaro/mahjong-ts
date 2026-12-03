@@ -91,6 +91,8 @@ export const askOtherPlayersWhatCommand = async (roundHand: GameRoundHand, disca
     return await makeOtherPlayersCommand(answer, possiblePlayerCommandMap, currentPlayer, discardTile);
   }
 
+  throw new CustomError({ message: "選んだ値が選択肢にない", answer, commandTypeList });
+
   function calculatePossibleOtherPlayersCommandMap(otherPlayers: GameRoundHandPlayer[], currentPlayer: GameRoundHandPlayer) {
     const otherPlayersCommandMap = new Map<GameRoundHandPlayer, Map<OtherPlayersCommandType, 牌[][]>>();
     otherPlayers.forEach((player) => {

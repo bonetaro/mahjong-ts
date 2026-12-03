@@ -75,6 +75,8 @@ export const selectCommand = async (message: string, hand: PlayerHand, commandTy
   if (Helper.isRangeNumber(num, hand.tiles.length)) {
     return num;
   }
+
+  throw new CustomError({ message: "選んだ値がコマンドでも牌の番号でもない", choice });
 };
 
 // 一覧から矢印キーで1つ選ぶ。選んだ選択肢の value がそのまま戻り値になる

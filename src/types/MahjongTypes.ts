@@ -24,7 +24,6 @@ export type 中張牌 = `${中張牌の数}${数牌の色}`;
 
 export type 数牌 = 萬子牌 | 筒子牌 | 索子牌; // Suits
 
-export type typeof数牌の色<T extends 数牌> = T extends 萬子牌 ? 萬子 : T extends 筒子牌 ? 筒子 : T extends 索子牌 ? 索子 : never;
 
 export type 東 = `${typeof Constants.EastWindChar}${風}`; // EastWind
 export type 南 = `${typeof Constants.SouthWindChar}${風}`; // SouthWind
@@ -98,10 +97,6 @@ export type OtherPlayersCommandType = CommandType & ("pon" | "kan" | "chi" | "ro
 
 // 鳴きのコマンド
 export type MeldCommandType = (typeof Constants.MeldCommandTypeList)[number];
-
-export type RoundIndex = (typeof Constants.RoundIndexList)[number];
-
-export type RoundHandIndex = (typeof Constants.RoundHandIndexList)[number];
 
 export type FourMembers<T> = FixedLengthArray<T, 4>;
 

@@ -62,6 +62,8 @@ export class GameRoundHandPlayer extends Player {
     if (isPlayerIndex(index)) {
       return index;
     }
+
+    throw new CustomError({ message: "席の番号が0〜3にならない", index: this.index, direction });
   }
 
   // (thisがwhomの)下家

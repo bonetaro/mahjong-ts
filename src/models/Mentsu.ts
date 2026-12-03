@@ -80,10 +80,6 @@ abstract class KanMentsu extends Mentsu<槓子like> {
       throw new CustomError(tiles);
     }
   }
-
-  abstract emojiStatus(): string;
-
-  abstract mojiStatus(): string;
 }
 
 abstract class KoutsuMentsu extends Mentsu<刻子like> {
@@ -96,9 +92,6 @@ abstract class KoutsuMentsu extends Mentsu<刻子like> {
       throw new CustomError(tiles);
     }
   }
-
-  abstract emojiStatus(): string;
-  abstract mojiStatus(): string;
 }
 
 // 暗槓

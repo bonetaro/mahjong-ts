@@ -144,7 +144,7 @@ export class ChankanRonCommand extends RonCommand {
     super(who, direction, tile);
   }
 
-  execute(roundHand: GameRoundHand): void {}
+  override execute(roundHand: GameRoundHand): void {}
 }
 
 export class PonCommand extends OtherPlayersCommand {

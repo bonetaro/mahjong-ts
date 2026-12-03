@@ -26,8 +26,6 @@ export const DragonChars = [WhiteDragonChar, GreenDragonChar, RedDragonChar] as 
 // 手牌を並び替えするときの牌種順
 export const TileTypeSort = [ManduChar, PinduChar, SouduChar, WindChar, DragonChar] as const;
 
-export const RoundIndexList = [0, 1] as const;
-export const RoundHandIndexList = [0, 1, 2, 3] as const;
 export const PlayerIndexList = [0, 1, 2, 3] as const;
 export const PlayerDirectionList = ["self", "toTheRight", "opposite", "toTheLeft"] as const;
 

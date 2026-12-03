@@ -21,6 +21,7 @@ export class Tile {
 
   static toTile(value: unknown): 牌 {
     if (Tile.isTile(value)) return value;
+    throw new Error(`${value} NOT 牌`);
   }
 
   static toKazehai(value: unknown): 四風牌 {
@@ -28,30 +29,14 @@ export class Tile {
     throw new Error(`${value} NOT 風牌`);
   }
 
-  static toHaku(value: unknown): 白 {
-    if (this.isHaku(value)) return value;
-    throw new Error(`${value} NOT 白`);
-  }
 
-  static toHatsu(value: unknown): 發 {
-    if (this.isHatsu(value)) return value;
-    throw new Error(`${value} NOT 發`);
-  }
 
-  static toChun(value: unknown): 中 {
-    if (this.isChun(value)) return value;
-    throw new Error(`${value} NOT 中`);
-  }
 
   static toSangenpai(value: unknown): 三元牌 {
     if (this.isSangenpai(value)) return value;
     throw new Error(`${value} NOT 三元牌`);
   }
 
-  static toHonours(value: unknown): 字牌 {
-    if (this.isHonours(value)) return value;
-    throw new Error(`${value} NOT 字牌`);
-  }
 
   toSuitsTile(): SuitsTile {
     return new SuitsTile(this, this.tile[0] as unknown as 数牌の数);
@@ -65,25 +50,9 @@ export class Tile {
     return new WindTile(this, this.tile[0] as unknown as (typeof Constants.WindChars)[number]);
   }
 
-  static toEast(value: unknown): 東 {
-    if (this.isEast(value)) return value;
-    throw new Error(`${value} NOT 東`);
-  }
 
-  static toSouth(value: unknown): 南 {
-    if (this.isSouth(value)) return value;
-    throw new Error(`${value} NOT 南`);
-  }
 
-  static toWest(value: unknown): 西 {
-    if (this.isWest(value)) return value;
-    throw new Error(`${value} NOT 西`);
-  }
 
-  static toNorth(value: unknown): 北 {
-    if (this.isNorth(value)) return value;
-    throw new Error(`${value} NOT 北`);
-  }
 
   static toManzu(value: unknown): 萬子牌 {
     if (this.isManzu(value)) return value;
