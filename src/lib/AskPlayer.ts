@@ -1,7 +1,6 @@
 /* eslint-disable no-case-declarations */
-import type { FourMembers } from "../types/MahjongTypes.js";
 import { CommandParser, CommandTextCreator, CustomError, Helper, logger, readCommand, selectCommand } from "./index.js";
-import { type GameRoundHandPlayer, Tile } from "../models/index.js";
+import { type GameRoundHand, type GameRoundHandPlayer, Tile } from "../models/index.js";
 import * as Commands from "../models/Command.js";
 import { type OtherPlayersCommandType, type PlayerDirection, isMeldCommandType, type 塔子like, type 牌 } from "../types/index.js";
 import { KanCalculator } from "./calculator/index.js";
@@ -66,18 +65,23 @@ export const askPlayerWhatCommand = async (player: GameRoundHandPlayer): Promise
   throw new CustomError(answer);
 };
 
-export const askOtherPlayersWhatCommand = async (
-  players: FourMembers<GameRoundHandPlayer>,
-  discardTile: 牌,
-  currentPlayer: GameRoundHandPlayer
-): Promise<Commands.OtherPlayersCommand> => {
-  const otherPlayers = players.filter((player) => player.id != currentPlayer.id);
+export const askOtherPlayersWhatCommand = async (roundHand: GameRoundHand, discardTile: 牌): Promise<Commands.OtherPlayersCommand> => {
+  const currentPlayer = roundHand.currentPlayer;
+  const otherPlayers = roundHand.players.filter((player) => player.id != currentPlayer.id);
   const possiblePlayerCommandMap = calculatePossibleOtherPlayersCommandMap(otherPlayers, currentPlayer);
 
   // 各プレイヤーが選べるコマンドを、重複を除いて1つの一覧にする
   const commandTypeList = [...new Set(Array.from(possiblePlayerCommandMap.values()).flatMap((value) => Array.from(value.keys())))];
+
+  // 「何もしない」しか選べないなら、聞かずに進める（河やほかのプレイヤーの表示も出さない）
+  if (commandTypeList.length === 1 && commandTypeList[0] === "nothing") {
+    logger.debug(`${Tile.toEmojiMoji(discardTile)}に対して、誰もアクションできないので次へ進みます`);
+    return new Commands.NothingCommand();
+  }
+
   const commandText = new CommandTextCreator(commandTypeList).createOtherPlayersCommandText();
 
+  logger.info(roundHand.riverStatus);
   logger.info("ほかのプレイヤー\n" + otherPlayers.map((player) => `${player.windName}(${player.index}) ${player.status}`).join("\n"));
 
   // 実行したいコマンドを選ぶ

@@ -59,3 +59,10 @@ test("河は東家から順に4人分を並べ、手番のプレイヤーの行�
   expect(lines[3]).toBe(`  西家 ${west.name}: []`);
   expect(lines[4]).toBe(`  北家 ${north.name}: []`);
 });
+
+test("局の進み具合に、残りの山の枚数とドラを出す", () => {
+  const roundHand = createRoundHand();
+  const doras = roundHand.table.kingsWall.doras.map((dora) => Tile.toEmojiMoji(dora)).join(" ");
+
+  expect(roundHand.progressStatus).toBe(`残り：${roundHand.table.restTilesCount}牌 ドラ: ${doras}`);
+});

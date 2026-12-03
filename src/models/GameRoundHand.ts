@@ -29,6 +29,14 @@ export class GameRoundHand {
     return ["河", ...lines].join("\n");
   }
 
+  // 局の進み具合。例: "残り：40牌 ドラ: 🀇 (1m)"
+  // 巡目は、ポンやチーで手番が飛ぶと意味がなくなるので出さない
+  get progressStatus(): string {
+    const doras = this.table.kingsWall.doras.map((dora) => Tile.toEmojiMoji(dora)).join(" ");
+
+    return `残り：${this.table.restTilesCount}牌 ドラ: ${doras}`;
+  }
+
   name(game: Game): string {
     return `${WindNameList[game.roundCount - 1]}${game.currentRound.hands.length}局`;
   }
@@ -128,8 +136,6 @@ export class GameRoundHand {
   }
 
   hasRestTiles(): boolean {
-    logger.info(`残りの山の牌：${this.table.restTilesCount}枚`);
-
     return this.table.restTilesCount > 0;
   }
 

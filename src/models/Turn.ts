@@ -33,6 +33,7 @@ export class Turn {
   // 牌をツモったプレイヤーのターン（槍槓も含まれる）
   playerTurn = async (): Promise<TurnResult> => {
     while (true) {
+      logger.info(this.roundHand.progressStatus);
       logger.info(this.roundHand.riverStatus);
       const playerCommand = await askPlayerWhatCommand(this.roundHand.currentPlayer);
 
@@ -64,8 +65,8 @@ export class Turn {
     let discardTile = playerDiscardTile;
 
     while (true) {
-      logger.info(this.roundHand.riverStatus);
-      const otherPlayerCommand = await askOtherPlayersWhatCommand(this.roundHand.players, discardTile, this.roundHand.currentPlayer);
+      // 河は、選択肢を出すときだけ askOtherPlayersWhatCommand の中で表示する
+      const otherPlayerCommand = await askOtherPlayersWhatCommand(this.roundHand, discardTile);
 
       // 鳴きよりもロンが最優先で処理される
       // 誰も反応しなかったら、次のプレイヤーのツモ番（ターンが終わる）
