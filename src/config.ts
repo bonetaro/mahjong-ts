@@ -1,5 +1,8 @@
-import { CheatOption, GameOption, PlayerHand, Player, PlayerDrawTiles } from "./models/index.js";
-import type { FourMembers } from "./types/index.js";
+import { CheatOption, GameOption } from "./models/GameOption.js";
+import { PlayerHand } from "./models/PlayerHand.js";
+import { Player } from "./models/GameRoundHandPlayer.js";
+import { PlayerDrawTiles } from "./models/PlayerDrawTiles.js";
+import type { FourMembers } from "./types/MahjongTypes.js";
 
 const players: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];
 

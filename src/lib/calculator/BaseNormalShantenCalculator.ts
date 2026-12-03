@@ -1,4 +1,4 @@
-import type { 牌 } from "../../types/index.js";
+import type { 牌 } from "../../types/MahjongTypes.js";
 import { HandTilesParser } from "./HandTilesParser.js";
 import { SevenPairsCalculator } from "./SevenPairsCalculator.js";
 import { TerminalsAndHonorsCalculator } from "./TerminalsAndHonorsCalculator.js";

@@ -1,6 +1,10 @@
-import { AnKanMentsu, ChiMentsu, type GameRoundHand, type IMentsu, MinKanMentsu, MinKouMentsu, type GameRoundHandPlayer, Tile } from "./index.js";
-import { CustomError, logger } from "../lib/index.js";
-import type { PlayerDirection, 塔子like, 数牌, 牌 } from "../types/index.js";
+import { AnKanMentsu, ChiMentsu, type IMentsu, MinKanMentsu, MinKouMentsu } from "./Mentsu.js";
+import type { GameRoundHand } from "./GameRoundHand.js";
+import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
+import { Tile } from "./Tile.js";
+import { CustomError } from "../lib/CustomError.js";
+import { logger } from "../lib/logging.js";
+import type { PlayerDirection, 塔子like, 数牌, 牌 } from "../types/MahjongTypes.js";
 
 // コマンドの種類は、各クラスの kind（リテラル型）で見分ける。kind はクラスごとに一意
 // メニューで選ぶ選択肢（CommandType：ポン・カン…）とは別。たとえばメニューの「カン」は、暗槓・加槓・大明槓の3種類のコマンドになる

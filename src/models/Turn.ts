@@ -1,8 +1,12 @@
 /* eslint-disable no-case-declarations */
 /* eslint-disable no-constant-condition */
-import { CustomError, Helper, askOtherPlayersWhatCommand, askOtherPlayersWhetherDoChankanIfPossible, askPlayerWhatCommand, logger } from "../lib/index.js";
-import { type GameRoundHand, OtherPlayersTurnResult, PlayerTurnResult, type TurnResult } from "./index.js";
-import type { 牌 } from "../types/index.js";
+import { CustomError } from "../lib/CustomError.js";
+import { Helper } from "../lib/helper.js";
+import { askOtherPlayersWhatCommand, askOtherPlayersWhetherDoChankanIfPossible, askPlayerWhatCommand } from "../lib/AskPlayer.js";
+import { logger } from "../lib/logging.js";
+import type { GameRoundHand } from "./GameRoundHand.js";
+import { OtherPlayersTurnResult, PlayerTurnResult, type TurnResult } from "./TurnResult.js";
+import type { 牌 } from "../types/MahjongTypes.js";
 
 /**
  * プレイヤーが牌を積もって、捨てる => ほかのプレイヤーがアクションするまでの一連の流れ

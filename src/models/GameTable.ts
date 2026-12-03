@@ -1,7 +1,11 @@
-import { KingsWall, Tile, Wall } from "./index.js";
+import { KingsWall } from "./KingsWall.js";
+import { Tile } from "./Tile.js";
+import { Wall } from "./Wall.js";
 import { DragonChars, WindChar, ManduChar, PinduChar, DragonChar, SouduChar, WindChars } from "../constants.js";
-import { CustomError, Validator, logger } from "../lib/index.js";
-import type { 数牌の色, 牌 } from "../types/index.js";
+import { CustomError } from "../lib/CustomError.js";
+import { Validator } from "../lib/Validator.js";
+import { logger } from "../lib/logging.js";
+import type { 数牌の色, 牌 } from "../types/MahjongTypes.js";
 
 export class GameTable {
   private _walls: Wall[] = []; //牌の山

@@ -1,4 +1,4 @@
-import type { FixedLengthArray } from "./index.js";
+import type { FixedLengthArray } from "./UtilityTypes.js";
 import type * as Constants from "../constants.js";
 
 export type 萬子 = `${typeof Constants.ManduChar}`; // 英語はCharacters

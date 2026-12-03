@@ -1,6 +1,9 @@
-import { DiscardTile, type DrawTile, PlayerHand, Tile } from "./index.js";
-import { CustomError, logger } from "../lib/index.js";
-import { type PlayerDirection, type PlayerIndex, isPlayerIndex, type 牌 } from "../types/index.js";
+import { DiscardTile, type DrawTile, Tile } from "./Tile.js";
+import { PlayerHand } from "./PlayerHand.js";
+import { CustomError } from "../lib/CustomError.js";
+import { logger } from "../lib/logging.js";
+import type { PlayerDirection, PlayerIndex, 牌 } from "../types/MahjongTypes.js";
+import { isPlayerIndex } from "../types/MahjongTypeGuards.js";
 import { PlayerDirectionList, WindNameList } from "../constants.js";
 
 export class Player {

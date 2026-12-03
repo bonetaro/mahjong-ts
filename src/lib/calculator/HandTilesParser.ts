@@ -1,4 +1,6 @@
-import { Mentsu, type PlayerHand, Tile } from "../../models/index.js";
+import { Mentsu } from "../../models/Mentsu.js";
+import type { PlayerHand } from "../../models/PlayerHand.js";
+import { Tile } from "../../models/Tile.js";
 import type { 刻子like, 塔子like, 対子like, 牌, 牌種, 順子like } from "../../types/MahjongTypes.js";
 import { Helper } from "../helper.js";
 import { TileType } from "../../models/TileType.js";

@@ -1,10 +1,18 @@
 /* eslint-disable no-case-declarations */
-import { CommandParser, CommandTextCreator, CustomError, Helper, logger, readCommand, selectCommand } from "./index.js";
-import { type GameRoundHand, type GameRoundHandPlayer, Mentsu, Tile } from "../models/index.js";
+import { CommandParser } from "./CommandParser.js";
+import { CommandTextCreator } from "./CommandTextCreator.js";
+import { CustomError } from "./CustomError.js";
+import { Helper } from "./helper.js";
+import { logger } from "./logging.js";
+import selectChoices, { readCommand, selectCommand } from "./readline.js";
+import type { GameRoundHand } from "../models/GameRoundHand.js";
+import type { GameRoundHandPlayer } from "../models/GameRoundHandPlayer.js";
+import { Mentsu } from "../models/Mentsu.js";
+import { Tile } from "../models/Tile.js";
 import * as Commands from "../models/Command.js";
-import { type OtherPlayersCommandType, type PlayerDirection, isMeldCommandType, type 塔子like, type 牌 } from "../types/index.js";
-import { KanCalculator } from "./calculator/index.js";
-import selectChoices from "./readline.js";
+import type { OtherPlayersCommandType, PlayerDirection, 塔子like, 牌 } from "../types/MahjongTypes.js";
+import { isMeldCommandType } from "../types/MahjongTypeGuards.js";
+import { KanCalculator } from "./calculator/MentsuCalculator.js";
 
 export const askAnyKey = async (msg: string): Promise<string> => {
   return readCommand(`${msg} [press any key]`);

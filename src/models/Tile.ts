@@ -1,6 +1,7 @@
 import * as Constants from "../constants.js";
-import type { 牌種, 牌, 四風牌, 白, 發, 中, 三元牌, 字牌, 数牌の数, 東, 南, 西, 北, 萬子牌, 筒子牌, 索子牌, 数牌, 数牌の色 } from "../types/index.js";
-import { CustomError, Helper } from "../lib/index.js";
+import type { 牌種, 牌, 四風牌, 白, 發, 中, 三元牌, 字牌, 数牌の数, 東, 南, 西, 北, 萬子牌, 筒子牌, 索子牌, 数牌, 数牌の色 } from "../types/MahjongTypes.js";
+import { CustomError } from "../lib/CustomError.js";
+import { Helper } from "../lib/helper.js";
 import { TileType } from "./TileType.js";
 
 export class Tile {

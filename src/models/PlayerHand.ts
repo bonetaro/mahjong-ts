@@ -1,7 +1,8 @@
-import { AnKanMentsu, type DrawTile, type IMentsu, Tile } from "./index.js";
-import { CustomError } from "../lib/index.js";
-import { SubShantenCalculator } from "../lib/calculator/index.js";
-import type { 牌 } from "../types/index.js";
+import { AnKanMentsu, type IMentsu } from "./Mentsu.js";
+import { type DrawTile, Tile } from "./Tile.js";
+import { CustomError } from "../lib/CustomError.js";
+import { SubShantenCalculator } from "../lib/calculator/ShantenCalculator.js";
+import type { 牌 } from "../types/MahjongTypes.js";
 
 export class PlayerHand {
   private _tiles: 牌[];

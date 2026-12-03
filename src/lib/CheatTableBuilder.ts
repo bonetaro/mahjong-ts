@@ -1,6 +1,10 @@
-import { CheatTable, PlayerHand, PlayerDrawTiles, GameTable, Tile } from "../models/index.js";
-import type { FourMembers, 牌 } from "../types/index.js";
-import { CustomError, Validator } from "./index.js";
+import { CheatTable, GameTable } from "../models/GameTable.js";
+import { PlayerHand } from "../models/PlayerHand.js";
+import { PlayerDrawTiles } from "../models/PlayerDrawTiles.js";
+import { Tile } from "../models/Tile.js";
+import type { FourMembers, 牌 } from "../types/MahjongTypes.js";
+import { CustomError } from "./CustomError.js";
+import { Validator } from "./Validator.js";
 
 export class CheatTableBuilder {
   public _baseCheatTable: CheatTable;

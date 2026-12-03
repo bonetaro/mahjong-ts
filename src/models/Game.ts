@@ -1,7 +1,16 @@
 /* eslsnt-disable no-constant-condition */
-import { Dice, type GameOption, GameRound, GameRoundHand, type Player, GameRoundHandPlayer, GameTable, Tile } from "./index.js";
-import { CheatTableBuilder, CustomError, askAnyKey, logger } from "../lib/index.js";
-import type { FourMembers } from "../types/index.js";
+import { Dice } from "./Dice.js";
+import type { GameOption } from "./GameOption.js";
+import { GameRound } from "./GameRound.js";
+import { GameRoundHand } from "./GameRoundHand.js";
+import { type Player, GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
+import { GameTable } from "./GameTable.js";
+import { Tile } from "./Tile.js";
+import { CheatTableBuilder } from "../lib/CheatTableBuilder.js";
+import { CustomError } from "../lib/CustomError.js";
+import { askAnyKey } from "../lib/AskPlayer.js";
+import { logger } from "../lib/logging.js";
+import type { FourMembers } from "../types/MahjongTypes.js";
 import { WindNameList } from "../constants.js";
 
 export class Game {

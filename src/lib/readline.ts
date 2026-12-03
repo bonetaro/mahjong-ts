@@ -1,8 +1,10 @@
 import { select } from "@inquirer/prompts";
 import * as readline from "node:readline/promises";
-import { logger } from "./index.js";
-import { type PlayerHand, Tile } from "../models/index.js";
-import { type CommandType, isCommandType } from "../types/index.js";
+import { logger } from "./logging.js";
+import type { PlayerHand } from "../models/PlayerHand.js";
+import { Tile } from "../models/Tile.js";
+import type { CommandType } from "../types/MahjongTypes.js";
+import { isCommandType } from "../types/MahjongTypeGuards.js";
 import { CommandTypeNames } from "../constants.js";
 import { CustomError } from "./CustomError.js";
 

@@ -1,4 +1,4 @@
-import type { PlayerHand } from "../../models/index.js";
+import type { PlayerHand } from "../../models/PlayerHand.js";
 import type { IShantenCalculator } from "./IShantenCalculator.js";
 import { BaseNormalShantenCalculator } from "./BaseNormalShantenCalculator.js";
 

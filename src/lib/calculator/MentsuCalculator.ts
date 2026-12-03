@@ -1,6 +1,8 @@
-import { type PlayerHand, Mentsu, MinKouMentsu, Tile } from "../../models/index.js";
+import type { PlayerHand } from "../../models/PlayerHand.js";
+import { Mentsu, MinKouMentsu } from "../../models/Mentsu.js";
+import { Tile } from "../../models/Tile.js";
 import { Helper } from "../helper.js";
-import type { 牌, 塔子like } from "../../types/index.js";
+import type { 牌, 塔子like } from "../../types/MahjongTypes.js";
 
 abstract class MentsuCalculator {
   constructor(protected readonly hand: PlayerHand) {}

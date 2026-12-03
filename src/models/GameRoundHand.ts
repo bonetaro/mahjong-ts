@@ -1,7 +1,15 @@
 /* eslint-disable no-constant-condition */
-import { type FourMembers, type PlayerDirection, type PlayerIndex, isPlayerIndex, type 牌 } from "../types/index.js";
-import { DrawTile, type Game, type GameRoundHandPlayer, GameTable, Tile, Turn, type TurnResult } from "./index.js";
-import { CommandTextCreator, CustomError, logger } from "../lib/index.js";
+import type { FourMembers, PlayerDirection, PlayerIndex, 牌 } from "../types/MahjongTypes.js";
+import { isPlayerIndex } from "../types/MahjongTypeGuards.js";
+import { DrawTile, Tile } from "./Tile.js";
+import type { Game } from "./Game.js";
+import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
+import { GameTable } from "./GameTable.js";
+import { Turn } from "./Turn.js";
+import type { TurnResult } from "./TurnResult.js";
+import { CommandTextCreator } from "../lib/CommandTextCreator.js";
+import { CustomError } from "../lib/CustomError.js";
+import { logger } from "../lib/logging.js";
 import * as Commands from "./Command.js";
 import { WindNameList } from "../constants.js";
 import { selectDicardTile } from "../lib/readline.js";

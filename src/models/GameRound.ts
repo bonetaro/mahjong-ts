@@ -1,6 +1,8 @@
 import { WindNameList } from "../constants.js";
-import { CustomError, logger } from "../lib/index.js";
-import type { Game, GameRoundHand } from "./index.js";
+import { CustomError } from "../lib/CustomError.js";
+import { logger } from "../lib/logging.js";
+import type { Game } from "./Game.js";
+import type { GameRoundHand } from "./GameRoundHand.js";
 
 // 場（東場、南場）
 export class GameRound {
