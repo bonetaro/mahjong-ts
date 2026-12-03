@@ -6,11 +6,12 @@ import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import { Tile } from "../src/models/Tile.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
+import { ScriptedInput } from "./helpers/ScriptedInput.js";
 
 const players = [new Player("player1"), new Player("player2"), new Player("player3"), new Player("player4")];
 const option = new GameOption(players as FourMembers<Player>);
 
-const game = new Game(option);
+const game = new Game(option, new ScriptedInput());
 game.init();
 game.startRoundHand();
 
@@ -38,7 +39,7 @@ test("チートの配牌になるのは最初の局だけで、2局目は通常�
   const cheatOption = createCheatOption();
   const cheatHand = sorted(cheatOption.playerDrawTilesList[0].hand.tiles);
 
-  const cheatGame = new Game(new GameOption(players as FourMembers<Player>, cheatOption));
+  const cheatGame = new Game(new GameOption(players as FourMembers<Player>, cheatOption), new ScriptedInput());
   cheatGame.init();
   cheatGame.startRoundHand();
   expect(sorted(cheatGame.currentRoundHand.players[0].hand.tiles)).toEqual(cheatHand);
@@ -52,7 +53,7 @@ test("チートの配牌になるのは最初の局だけで、2局目は通常�
 test("チートの山を作っても、設定（PlayerDrawTiles）の中身は書き換わらない", () => {
   const cheatOption = createCheatOption();
 
-  const cheatGame = new Game(new GameOption(players as FourMembers<Player>, cheatOption));
+  const cheatGame = new Game(new GameOption(players as FourMembers<Player>, cheatOption), new ScriptedInput());
   cheatGame.init();
 
   const [first, second, third] = cheatOption.playerDrawTilesList;

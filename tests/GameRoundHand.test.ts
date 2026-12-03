@@ -6,10 +6,11 @@ import { OtherPlayersTurnResult, PlayerTurnResult } from "../src/models/TurnResu
 import { Player } from "../src/models/GameRoundHandPlayer.js";
 import { Tile } from "../src/models/Tile.js";
 import type { FourMembers } from "../src/types/MahjongTypes.js";
+import { ScriptedInput } from "./helpers/ScriptedInput.js";
 
 const createRoundHand = () => {
   const players: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];
-  const game = new Game(new GameOption(players));
+  const game = new Game(new GameOption(players), new ScriptedInput());
   game.init();
   game.startRoundHand();
 

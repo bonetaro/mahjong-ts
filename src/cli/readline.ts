@@ -1,12 +1,12 @@
 import { select } from "@inquirer/prompts";
 import * as readline from "node:readline/promises";
-import { logger } from "./logging.js";
+import { logger } from "../lib/logging.js";
 import type { PlayerHand } from "../models/PlayerHand.js";
 import { Tile } from "../models/Tile.js";
 import type { CommandType } from "../types/MahjongTypes.js";
 import { isCommandType } from "../types/MahjongTypeGuards.js";
 import { CommandTypeNames } from "../constants.js";
-import { CustomError } from "./CustomError.js";
+import { CustomError } from "../lib/CustomError.js";
 
 // 1行の文字入力を受け取る。readline/promises の question は Promise を返すので、そのまま await できる
 const readInput = async (message: string): Promise<string> => {
@@ -90,8 +90,6 @@ export const selectCommand = async (message: string, hand: PlayerHand | null, co
 };
 
 // 一覧から矢印キーで1つ選ぶ。選んだ選択肢の value がそのまま戻り値になる
-const selectChoices = async (message: string, choices: Array<{ name: string; value: string }>): Promise<string> => {
+export const selectChoices = async (message: string, choices: Array<{ name: string; value: string }>): Promise<string> => {
   return select({ message, choices, pageSize: choices.length });
 };
-
-export default selectChoices;

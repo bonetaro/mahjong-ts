@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { CommandTextCreator } from "../src/lib/CommandTextCreator.js";
+import { CommandTextCreator } from "../src/cli/CommandTextCreator.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import { Tile } from "../src/models/Tile.js";
 import type { CommandType } from "../src/types/MahjongTypes.js";
