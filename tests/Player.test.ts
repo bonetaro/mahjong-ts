@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
-import { Game, GameOption, GameRoundHandPlayer, Player } from "../src/models/index.js";
-import type { FourMembers } from "../src/types/index.js";
+import { Game } from "../src/models/Game.js";
+import { GameOption } from "../src/models/GameOption.js";
+import { GameRoundHandPlayer, Player } from "../src/models/GameRoundHandPlayer.js";
+import type { FourMembers } from "../src/types/MahjongTypes.js";
 import { GameRoundHand } from "../src/models/GameRoundHand.js";
 
 const players: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];

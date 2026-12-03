@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
-import { CheatOption, Game, GameOption, Player, PlayerDrawTiles, PlayerHand, Tile } from "../src/models/index.js";
+import { CheatOption, GameOption } from "../src/models/GameOption.js";
+import { Game } from "../src/models/Game.js";
+import { Player } from "../src/models/GameRoundHandPlayer.js";
+import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
+import { PlayerHand } from "../src/models/PlayerHand.js";
+import { Tile } from "../src/models/Tile.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 
 const players = [new Player("player1"), new Player("player2"), new Player("player3"), new Player("player4")];

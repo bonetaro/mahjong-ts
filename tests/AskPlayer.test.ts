@@ -1,7 +1,11 @@
 import { expect, test } from "vitest";
-import { Game, GameOption, NothingCommand, Player, PlayerHand } from "../src/models/index.js";
+import { Game } from "../src/models/Game.js";
+import { GameOption } from "../src/models/GameOption.js";
+import { NothingCommand } from "../src/models/Command.js";
+import { Player } from "../src/models/GameRoundHandPlayer.js";
+import { PlayerHand } from "../src/models/PlayerHand.js";
 import { askOtherPlayersWhatCommand } from "../src/lib/AskPlayer.js";
-import type { FourMembers } from "../src/types/index.js";
+import type { FourMembers } from "../src/types/MahjongTypes.js";
 
 test("他家が誰もアクションできないときは、聞かずに「何もしない」を返す", async () => {
   const players: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];

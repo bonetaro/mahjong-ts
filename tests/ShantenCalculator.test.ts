@@ -1,7 +1,12 @@
 import { expect, test } from "vitest";
-import { type CalculatorType, type IShantenCalculator, ReadyCalculatorFactory, SevenPairsCalculator, TerminalsAndHonorsCalculator } from "../src/lib/calculator/index.js";
-import { AnKanMentsu, DrawTile, GameTable, PlayerHand, Tile } from "../src/models/index.js";
-import { AddShantenCalculator, SubShantenCalculator } from "../src/lib/calculator/index.js";
+import { AddShantenCalculator, type CalculatorType, ReadyCalculatorFactory, SubShantenCalculator } from "../src/lib/calculator/ShantenCalculator.js";
+import type { IShantenCalculator } from "../src/lib/calculator/IShantenCalculator.js";
+import { SevenPairsCalculator } from "../src/lib/calculator/SevenPairsCalculator.js";
+import { TerminalsAndHonorsCalculator } from "../src/lib/calculator/TerminalsAndHonorsCalculator.js";
+import { AnKanMentsu } from "../src/models/Mentsu.js";
+import { DrawTile, Tile } from "../src/models/Tile.js";
+import { GameTable } from "../src/models/GameTable.js";
+import { PlayerHand } from "../src/models/PlayerHand.js";
 
 const calculator = (key: CalculatorType, tiles: string): IShantenCalculator => {
   return ReadyCalculatorFactory.factory(key, new PlayerHand(tiles));

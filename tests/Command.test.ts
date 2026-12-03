@@ -1,6 +1,12 @@
 import { expect, test } from "vitest";
-import { AnKanCommand, ChiCommand, ChiMentsu, DaiMinKanCommand, DrawTile, Game, GameOption, KaKanCommand, MinKanMentsu, MinKouMentsu, Player, PlayerHand, Tile } from "../src/models/index.js";
-import type { FourMembers } from "../src/types/index.js";
+import { AnKanCommand, ChiCommand, DaiMinKanCommand, KaKanCommand } from "../src/models/Command.js";
+import { ChiMentsu, MinKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
+import { DrawTile, Tile } from "../src/models/Tile.js";
+import { Game } from "../src/models/Game.js";
+import { GameOption } from "../src/models/GameOption.js";
+import { Player } from "../src/models/GameRoundHandPlayer.js";
+import { PlayerHand } from "../src/models/PlayerHand.js";
+import type { FourMembers } from "../src/types/MahjongTypes.js";
 
 const createRoundHand = () => {
   const players: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];

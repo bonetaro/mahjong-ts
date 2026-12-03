@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
-import { KanCalculator } from "../src/lib/calculator/index.js";
-import { PlayerHand, Tile } from "../src/models/index.js";
+import { KanCalculator } from "../src/lib/calculator/MentsuCalculator.js";
+import { PlayerHand } from "../src/models/PlayerHand.js";
+import { Tile } from "../src/models/Tile.js";
 
 test("canAnkan is 1", () => {
   const tiles: string[] = [];

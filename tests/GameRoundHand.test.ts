@@ -1,16 +1,11 @@
 import { expect, test } from "vitest";
-import {
-  DiscardCommand,
-  Game,
-  GameOption,
-  OtherPlayersTurnResult,
-  Player,
-  PlayerTurnResult,
-  RonCommand,
-  Tile,
-  TsumoCommand,
-} from "../src/models/index.js";
-import type { FourMembers } from "../src/types/index.js";
+import { DiscardCommand, RonCommand, TsumoCommand } from "../src/models/Command.js";
+import { Game } from "../src/models/Game.js";
+import { GameOption } from "../src/models/GameOption.js";
+import { OtherPlayersTurnResult, PlayerTurnResult } from "../src/models/TurnResult.js";
+import { Player } from "../src/models/GameRoundHandPlayer.js";
+import { Tile } from "../src/models/Tile.js";
+import type { FourMembers } from "../src/types/MahjongTypes.js";
 
 const createRoundHand = () => {
   const players: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];

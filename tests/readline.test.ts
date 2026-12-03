@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { select } from "@inquirer/prompts";
-import { PlayerHand } from "../src/models/index.js";
+import { PlayerHand } from "../src/models/PlayerHand.js";
 import { selectCommand } from "../src/lib/readline.js";
 
 // 対話入力の select を差し替える。テストごとに「選ばれた値」を決めて返す

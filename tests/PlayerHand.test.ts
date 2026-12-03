@@ -1,7 +1,10 @@
 import { expect, test } from "vitest";
-import { AnKanMentsu, DrawTile, MinKouMentsu, PlayerHand } from "../src/models/index.js";
+import { AnKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
+import { DrawTile } from "../src/models/Tile.js";
+import { PlayerHand } from "../src/models/PlayerHand.js";
 import { CommandParser } from "../src/lib/CommandParser.js";
-import { SevenPairsCalculator, TerminalsAndHonorsCalculator } from "../src/lib/calculator/index.js";
+import { SevenPairsCalculator } from "../src/lib/calculator/SevenPairsCalculator.js";
+import { TerminalsAndHonorsCalculator } from "../src/lib/calculator/TerminalsAndHonorsCalculator.js";
 
 test("手牌をコピーしても、ツモ牌は二重に入らない", () => {
   const hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
