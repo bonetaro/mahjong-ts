@@ -2,25 +2,119 @@ import { expect, test } from "vitest";
 import { Game } from "../src/models/Game.js";
 import { GameOption } from "../src/models/GameOption.js";
 import { Player } from "../src/models/GameRoundHandPlayer.js";
+import { AnKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
+import { DrawTile } from "../src/models/Tile.js";
 import { Turn } from "../src/models/Turn.js";
-import type { FourMembers } from "../src/types/MahjongTypes.js";
+import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 
-test("他家が誰もアクションできないときは、聞かずに「何もしない」を返す", async () => {
+// 局を作り、東家（手番）の手牌とツモ牌、他家の手牌を決める
+// Turn.run は山から（どの牌かわからない）ツモるので、ツモはテストの中で行い、playerTurn から始める
+const setup = (hands: { east: string; draw: 牌; south: string; west: string; north: string }) => {
   const players: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];
-  // 答えを1つも用意しないので、聞かれたら例外になる
   const input = new ScriptedInput();
   const game = new Game(new GameOption(players), input);
   game.init();
   game.startRoundHand();
+
   const roundHand = game.currentRoundHand;
+  const [east, south, west, north] = roundHand.players;
+  east.hand = new PlayerHand(hands.east);
+  south.hand = new PlayerHand(hands.south);
+  west.hand = new PlayerHand(hands.west);
+  north.hand = new PlayerHand(hands.north);
+  east.drawTile(new DrawTile(hands.draw));
 
-  // 他家3人とも東を持っていないので、東家が捨てた東にポン・チー・カンできない
-  const [, south, west, north] = roundHand.players;
-  [south, west, north].forEach((player) => (player.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p")));
+  return { input, roundHand, turn: new Turn(roundHand, input), east, south, west, north };
+};
 
-  const result = await new Turn(roundHand, input).otherPlayersTurn("ew");
+// 他家3人とも東を持っていないので、東家が捨てた東にポン・チー・カンできない
+const noReactionHands = {
+  east: "1m2m3m4m5m6m7m8m9m1p2p3p4p",
+  draw: "ew",
+  south: "1m2m3m4m5m6m7m8m9m1p2p3p4p",
+  west: "1m2m3m4m5m6m7m8m9m1p2p3p4p",
+  north: "1m2m3m4m5m6m7m8m9m1p2p3p4p",
+} as const;
+
+// 南家だけが 5p をポンできる。南家がポンして 9s を捨てても、誰も反応できない
+const ponHands = {
+  east: "1m2m3m4m5m6m7m8m9m1s2s3s5p",
+  draw: "ew",
+  south: "5p5p1m2m3m4m5m6m7m8m9m9s9s",
+  west: "1m2m3m4m5m6m7m8m9m1p1p9p9p",
+  north: "1m2m3m4m5m6m7m8m9m1p1p9p9p",
+} as const;
+
+test("他家が誰もアクションできないときは、聞かずに「何もしない」を返す", async () => {
+  // 答えを1つも用意しないので、聞かれたら例外になる
+  const { turn } = setup(noReactionHands);
+
+  const result = await turn.otherPlayersTurn("ew");
 
   expect(result.command.kind).toBe("nothing");
+});
+
+test("打牌を選ぶと、その牌が河に入り、手牌から消える", async () => {
+  const { input, turn, east } = setup(noReactionHands);
+  input.playerActions.push({ kind: "discard", tile: "ew" });
+
+  const result = await turn.playerTurn();
+
+  expect(result.command.kind).toBe("discard");
+  expect(east.discardTiles.map((t) => t.tile)).toEqual(["ew"]);
+  expect(east.hand.tiles).toHaveLength(13);
+  expect(east.hand.tiles).not.toContain("ew");
+  expect(input.isFinished).toBe(true);
+});
+
+test("暗槓を選ぶと面子をさらし、嶺上牌をツモってから、もう一度行動を選ばせる", async () => {
+  const { input, turn, east } = setup({ ...noReactionHands, east: "1m1m1m2m3m4m5m6m7m8m9m1p2p", draw: "1m" });
+  input.playerActions.push({ kind: "kan", tile: "1m" }, { kind: "discard", tile: "9m" });
+
+  const result = await turn.playerTurn();
+
+  expect(east.hand.openMentsuList).toHaveLength(1);
+  expect(east.hand.openMentsuList[0]).toBeInstanceOf(AnKanMentsu);
+  expect(result.command.kind).toBe("discard");
+  expect(east.discardTiles.map((t) => t.tile)).toEqual(["9m"]);
+  // 14枚 - 暗槓4枚 + 嶺上牌1枚 - 打牌1枚
+  expect(east.hand.tiles).toHaveLength(10);
+  expect(input.isFinished).toBe(true);
+});
+
+test("他家がポンを選ぶと、手番がその人に移り、鳴いたあとの打牌を聞く", async () => {
+  const { input, roundHand, turn, south } = setup(ponHands);
+  input.playerActions.push({ kind: "discard", tile: "5p" });
+  input.otherPlayersActions.push({ kind: "pon", who: south });
+  input.discardTiles.push("9s");
+
+  await turn.playerTurn();
+  const result = await turn.otherPlayersTurn("5p");
+
+  // 南家の 9s には誰も反応できないので、聞かずに終わる
+  expect(result.command.kind).toBe("nothing");
+  expect(roundHand.currentPlayer.id).toBe(south.id);
+  expect(south.hand.openMentsuList).toHaveLength(1);
+  expect(south.hand.openMentsuList[0]).toBeInstanceOf(MinKouMentsu);
+  expect(south.discardTiles.map((t) => t.tile)).toEqual(["9s"]);
+  expect(input.isFinished).toBe(true);
+});
+
+test("手牌にない牌を捨てようとすると、例外になる", async () => {
+  const { input, turn } = setup(noReactionHands);
+  input.playerActions.push({ kind: "discard", tile: "9s" });
+
+  await expect(turn.playerTurn()).rejects.toThrow("捨てられない牌が選ばれた");
+});
+
+test("ポンできない人をポンの主体にすると、例外になる", async () => {
+  const { input, turn, west } = setup(ponHands);
+  input.playerActions.push({ kind: "discard", tile: "5p" });
+  input.otherPlayersActions.push({ kind: "pon", who: west });
+
+  await turn.playerTurn();
+
+  await expect(turn.otherPlayersTurn("5p")).rejects.toThrow("ポンできないのに選ばれた");
 });

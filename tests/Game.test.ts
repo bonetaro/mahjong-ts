@@ -35,7 +35,7 @@ const createCheatOption = () =>
 
 const sorted = (tiles: 牌[]) => Tile.sortTiles([...tiles]);
 
-test("チートの配牌になるのは最初の局だけで、2局目は通常の配牌になる", () => {
+test("チートの配牌になるのは最初の局だけで、2局目は通常の配牌になる", async () => {
   const cheatOption = createCheatOption();
   const cheatHand = sorted(cheatOption.playerDrawTilesList[0].hand.tiles);
 
@@ -44,8 +44,8 @@ test("チートの配牌になるのは最初の局だけで、2局目は通常�
   cheatGame.startRoundHand();
   expect(sorted(cheatGame.currentRoundHand.players[0].hand.tiles)).toEqual(cheatHand);
 
-  // 2局目（nextRoundHand はキー入力を待つので、局を直接作る）
-  cheatGame.createRoundHand();
+  // 2局目。ScriptedInput の confirmNextHand はすぐ返るので、キー入力を待たずに次の局に進める
+  expect(await cheatGame.nextRoundHand()).toBe(true);
   cheatGame.startRoundHand();
   expect(sorted(cheatGame.currentRoundHand.players[0].hand.tiles)).not.toEqual(cheatHand);
 });
