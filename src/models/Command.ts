@@ -4,10 +4,9 @@ import type { PlayerDirection, 塔子like, 数牌, 牌 } from "../types/index.js
 
 // コマンドの種類は、各クラスの kind（リテラル型）で見分ける。kind はクラスごとに一意
 // メニューで選ぶ選択肢（CommandType：ポン・カン…）とは別。たとえばメニューの「カン」は、暗槓・加槓・大明槓の3種類のコマンドになる
+// 「誰が」（who）は、それを持つコマンドの基底クラス（BasePlayerCommand・BaseOtherPlayersCommand）で持つ。何もしない（NothingCommand）は持たない
 export abstract class BaseCommand {
   abstract readonly kind: string;
-
-  constructor(public readonly who: GameRoundHandPlayer) {}
 
   abstract execute(roundHand: GameRoundHand): void;
 }
@@ -16,8 +15,8 @@ export abstract class BaseCommand {
 
 // ツモ番のプレイヤーのコマンド
 export abstract class BasePlayerCommand extends BaseCommand {
-  constructor(who: GameRoundHandPlayer) {
-    super(who);
+  constructor(public readonly who: GameRoundHandPlayer) {
+    super();
   }
 }
 
@@ -109,8 +108,8 @@ export class KaKanCommand extends BasePlayerCommand {
 
 // ツモ番以外のプレイヤーのコマンド
 export abstract class BaseOtherPlayersCommand extends BaseCommand {
-  constructor(who: GameRoundHandPlayer, public readonly direction: PlayerDirection, public readonly tile: 牌) {
-    super(who);
+  constructor(public readonly who: GameRoundHandPlayer, public readonly direction: PlayerDirection, public readonly tile: 牌) {
+    super();
   }
 
   whomPlayer(roundHand: GameRoundHand): GameRoundHandPlayer {
@@ -118,13 +117,9 @@ export abstract class BaseOtherPlayersCommand extends BaseCommand {
   }
 }
 
-// 何もしない
-export class NothingCommand extends BaseOtherPlayersCommand {
+// 何もしない。誰が・どの牌に、を持たないので、BaseOtherPlayersCommand ではなく BaseCommand を直接継承する
+export class NothingCommand extends BaseCommand {
   readonly kind = "nothing";
-
-  constructor() {
-    super(null, null, null);
-  }
 
   execute(): void {
     // do nothing
