@@ -1,21 +1,15 @@
-import * as Commands from "./Command.js";
+import type * as Commands from "./Command.js";
 
-export abstract class TurnResult {
-  constructor(public command: Commands.BaseCommand) {}
+// C は結果に入るコマンドの型。PlayerTurnResult なら command は PlayerCommand に絞られる
+export abstract class TurnResult<C extends Commands.Command = Commands.Command> {
+  constructor(public readonly command: C) {}
 
   get playerWin(): boolean {
-    return this.command instanceof Commands.TsumoCommand || this.command instanceof Commands.RonCommand;
+    const kind = this.command.kind;
+    return kind === "tsumo" || kind === "ron" || kind === "chankan";
   }
 }
 
-export class PlayerTurnResult extends TurnResult {
-  constructor(command: Commands.PlayerCommand) {
-    super(command);
-  }
-}
+export class PlayerTurnResult extends TurnResult<Commands.PlayerCommand> {}
 
-export class OtherPlayersTurnResult extends TurnResult {
-  constructor(command: Commands.OtherPlayersCommand) {
-    super(command);
-  }
-}
+export class OtherPlayersTurnResult extends TurnResult<Commands.OtherPlayersCommand> {}

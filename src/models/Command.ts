@@ -1,15 +1,13 @@
 import { AnKanMentsu, ChiMentsu, type GameRoundHand, type IMentsu, MinKanMentsu, MinKouMentsu, type GameRoundHandPlayer, Tile } from "./index.js";
 import { CustomError, logger } from "../lib/index.js";
-import type { CommandType, PlayerDirection, 塔子like, 数牌, 牌 } from "../types/index.js";
+import type { PlayerDirection, 塔子like, 数牌, 牌 } from "../types/index.js";
 
+// コマンドの種類は、各クラスの kind（リテラル型）で見分ける。kind はクラスごとに一意
+// メニューで選ぶ選択肢（CommandType：ポン・カン…）とは別。たとえばメニューの「カン」は、暗槓・加槓・大明槓の3種類のコマンドになる
 export abstract class BaseCommand {
-  protected _type: CommandType;
+  abstract readonly kind: string;
 
   constructor(public readonly who: GameRoundHandPlayer) {}
-
-  get type(): CommandType {
-    return this._type;
-  }
 
   abstract execute(roundHand: GameRoundHand): void;
 }
@@ -17,17 +15,18 @@ export abstract class BaseCommand {
 //-----------------------------
 
 // ツモ番のプレイヤーのコマンド
-export abstract class PlayerCommand extends BaseCommand {
+export abstract class BasePlayerCommand extends BaseCommand {
   constructor(who: GameRoundHandPlayer) {
     super(who);
   }
 }
 
 // 牌を捨てる
-export class DiscardCommand extends PlayerCommand {
+export class DiscardCommand extends BasePlayerCommand {
+  readonly kind = "discard";
+
   constructor(who: GameRoundHandPlayer, public readonly tile: 牌) {
     super(who);
-    this._type = "discard";
   }
 
   execute(roundHand: GameRoundHand): void {
@@ -37,20 +36,22 @@ export class DiscardCommand extends PlayerCommand {
 }
 
 // ツモ
-export class TsumoCommand extends PlayerCommand {
+export class TsumoCommand extends BasePlayerCommand {
+  readonly kind = "tsumo";
+
   constructor(who: GameRoundHandPlayer) {
     super(who);
-    this._type = "tsumo";
   }
 
   execute(roundHand: GameRoundHand): void {}
 }
 
 // 暗槓
-export class AnKanCommand extends PlayerCommand {
+export class AnKanCommand extends BasePlayerCommand {
+  readonly kind = "ankan";
+
   constructor(who: GameRoundHandPlayer, public readonly tile: 牌) {
     super(who);
-    this._type = "kan";
   }
 
   furo(): void {
@@ -69,10 +70,11 @@ export class AnKanCommand extends PlayerCommand {
 }
 
 // 加槓
-export class KaKanCommand extends PlayerCommand {
+export class KaKanCommand extends BasePlayerCommand {
+  readonly kind = "kakan";
+
   constructor(who: GameRoundHandPlayer, public readonly tile: 牌) {
     super(who);
-    this._type = "kan";
   }
 
   furo(): void {
@@ -106,7 +108,7 @@ export class KaKanCommand extends PlayerCommand {
 // ---------------------------------------
 
 // ツモ番以外のプレイヤーのコマンド
-export abstract class OtherPlayersCommand extends BaseCommand {
+export abstract class BaseOtherPlayersCommand extends BaseCommand {
   constructor(who: GameRoundHandPlayer, public readonly direction: PlayerDirection, public readonly tile: 牌) {
     super(who);
   }
@@ -117,10 +119,11 @@ export abstract class OtherPlayersCommand extends BaseCommand {
 }
 
 // 何もしない
-export class NothingCommand extends OtherPlayersCommand {
+export class NothingCommand extends BaseOtherPlayersCommand {
+  readonly kind = "nothing";
+
   constructor() {
     super(null, null, null);
-    this._type = "nothing";
   }
 
   execute(): void {
@@ -129,28 +132,33 @@ export class NothingCommand extends OtherPlayersCommand {
 }
 
 // ロン
-export class RonCommand extends OtherPlayersCommand {
+export class RonCommand extends BaseOtherPlayersCommand {
+  readonly kind = "ron";
+
   constructor(who: GameRoundHandPlayer, direction: PlayerDirection, tile: 牌) {
     super(who, direction, tile);
-    this._type = "ron";
   }
 
   execute(roundHand: GameRoundHand): void {}
 }
 
 // 槍槓
-export class ChankanRonCommand extends RonCommand {
+// 親の kind（"ron"）と子の kind（"chankan"）はリテラル型として両立しないので、RonCommand は継承しない
+export class ChankanRonCommand extends BaseOtherPlayersCommand {
+  readonly kind = "chankan";
+
   constructor(who: GameRoundHandPlayer, direction: PlayerDirection, tile: 牌) {
     super(who, direction, tile);
   }
 
-  override execute(roundHand: GameRoundHand): void {}
+  execute(roundHand: GameRoundHand): void {}
 }
 
-export class PonCommand extends OtherPlayersCommand {
+export class PonCommand extends BaseOtherPlayersCommand {
+  readonly kind = "pon";
+
   constructor(who: GameRoundHandPlayer, direction: PlayerDirection, tile: 牌) {
     super(who, direction, tile);
-    this._type = "pon";
   }
 
   execute(roundHand: GameRoundHand): void {
@@ -169,10 +177,11 @@ export class PonCommand extends OtherPlayersCommand {
 }
 
 // 大明槓
-export class DaiMinKanCommand extends OtherPlayersCommand {
+export class DaiMinKanCommand extends BaseOtherPlayersCommand {
+  readonly kind = "daiminkan";
+
   constructor(who: GameRoundHandPlayer, direction: PlayerDirection, tile: 牌) {
     super(who, direction, tile);
-    this._type = "kan";
   }
 
   execute(roundHand: GameRoundHand): void {
@@ -192,7 +201,9 @@ export class DaiMinKanCommand extends OtherPlayersCommand {
 }
 
 // チー
-export class ChiCommand extends OtherPlayersCommand {
+export class ChiCommand extends BaseOtherPlayersCommand {
+  readonly kind = "chi";
+
   private _tiles: 塔子like; // 順子のもとになったターツ
 
   // チーできるのは数牌だけなので、親の tile（牌）を 数牌 に絞って宣言しなおす（declare は値を作らず、型だけを変える）
@@ -201,7 +212,6 @@ export class ChiCommand extends OtherPlayersCommand {
   constructor(who: GameRoundHandPlayer, direction: PlayerDirection, tile: 数牌, tiles: 塔子like) {
     super(who, direction, tile);
     this._tiles = tiles;
-    this._type = "chi";
   }
 
   execute(roundHand: GameRoundHand): void {
@@ -220,3 +230,17 @@ export class ChiCommand extends OtherPlayersCommand {
     });
   }
 }
+
+// ---------------------------------------
+// 判別可能なユニオン。kind で switch すると、各 case の中で型が絞られる
+
+// ツモ番のプレイヤーのコマンド
+export type PlayerCommand = DiscardCommand | TsumoCommand | AnKanCommand | KaKanCommand;
+
+// 鳴きのコマンド
+export type MeldCommand = PonCommand | ChiCommand | DaiMinKanCommand;
+
+// ツモ番以外のプレイヤーのコマンド
+export type OtherPlayersCommand = MeldCommand | RonCommand | ChankanRonCommand | NothingCommand;
+
+export type Command = PlayerCommand | OtherPlayersCommand;

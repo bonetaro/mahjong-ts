@@ -1,8 +1,7 @@
 /* eslint-disable no-case-declarations */
 /* eslint-disable no-constant-condition */
-import { CustomError, askOtherPlayersWhatCommand, askOtherPlayersWhetherDoChankanIfPossible, askPlayerWhatCommand, logger } from "../lib/index.js";
+import { CustomError, Helper, askOtherPlayersWhatCommand, askOtherPlayersWhetherDoChankanIfPossible, askPlayerWhatCommand, logger } from "../lib/index.js";
 import { type GameRoundHand, OtherPlayersTurnResult, PlayerTurnResult, type TurnResult } from "./index.js";
-import * as Commands from "./Command.js";
 import type { 牌 } from "../types/index.js";
 
 /**
@@ -22,41 +21,47 @@ export class Turn {
       return playerTurnResult;
     }
 
-    if (playerTurnResult.command instanceof Commands.DiscardCommand) {
+    const command = playerTurnResult.command;
+    if (command.kind === "discard") {
       // 牌をツモったプレイヤー以外のプレイヤーのターン(プレイヤーが捨てた牌へのアクション。鳴いた後に捨てた牌をさらに鳴く処理も含まれる)
-      return await this.otherPlayersTurn(playerTurnResult.command.tile);
+      // kind で絞られているので、command は DiscardCommand 型になり、tile が使える
+      return await this.otherPlayersTurn(command.tile);
     }
 
     throw new CustomError(playerTurnResult);
   };
 
   // 牌をツモったプレイヤーのターン（槍槓も含まれる）
-  playerTurn = async (): Promise<TurnResult> => {
+  playerTurn = async (): Promise<PlayerTurnResult | OtherPlayersTurnResult> => {
     while (true) {
       logger.info(this.roundHand.progressStatus);
       logger.info(this.roundHand.riverStatus);
       const playerCommand = await askPlayerWhatCommand(this.roundHand.currentPlayer);
 
-      if ([Commands.TsumoCommand, Commands.DiscardCommand].some((command) => playerCommand instanceof command)) {
-        this.roundHand.executeCommand(playerCommand);
-        return new PlayerTurnResult(playerCommand);
-      }
+      switch (playerCommand.kind) {
+        case "tsumo":
+        case "discard":
+          this.roundHand.executeCommand(playerCommand);
+          return new PlayerTurnResult(playerCommand);
 
-      if (playerCommand.type == "kan") {
-        // todo 槍槓の場合は、カン自体は成立しないらしいので、このタイミング(kanCommandの実行前に)で実行
-        const chankanCommand = askOtherPlayersWhetherDoChankanIfPossible(playerCommand);
-        if (chankanCommand) {
-          return new OtherPlayersTurnResult(chankanCommand);
+        case "ankan":
+        case "kakan": {
+          // todo 槍槓の場合は、カン自体は成立しないらしいので、このタイミング(kanCommandの実行前に)で実行
+          const chankanCommand = askOtherPlayersWhetherDoChankanIfPossible(playerCommand);
+          if (chankanCommand) {
+            return new OtherPlayersTurnResult(chankanCommand);
+          }
+
+          // カン（暗槓 or 加槓）を実行
+          this.roundHand.executeCommand(playerCommand);
+
+          // カンした場合は、PlayerTurnを繰り返す
+          continue;
         }
 
-        // カン（暗槓 or 加槓）を実行
-        this.roundHand.executeCommand(playerCommand);
-
-        // カンした場合は、PlayerTurnを繰り返す
-        continue;
+        default:
+          return Helper.assertNever(playerCommand);
       }
-
-      throw new CustomError(playerCommand);
     }
   };
 
@@ -70,21 +75,26 @@ export class Turn {
 
       // 鳴きよりもロンが最優先で処理される
       // 誰も反応しなかったら、次のプレイヤーのツモ番（ターンが終わる）
-      if ([Commands.NothingCommand, Commands.RonCommand].some((command) => otherPlayerCommand instanceof command)) {
-        return new OtherPlayersTurnResult(otherPlayerCommand);
+      switch (otherPlayerCommand.kind) {
+        case "nothing":
+        case "ron":
+        case "chankan":
+          return new OtherPlayersTurnResult(otherPlayerCommand);
+
+        case "pon":
+        case "chi":
+        case "daiminkan":
+          // 鳴いた人に手番を変更する
+          this.roundHand.setCurrentPlayer(otherPlayerCommand.who);
+          // 鳴きを実行
+          discardTile = await this.roundHand.executeMeldCommand(otherPlayerCommand, otherPlayerCommand.who);
+
+          // 捨てた牌に対し、ほかのプレイヤーにアクションをさせるために、whileループを繰り返す
+          continue;
+
+        default:
+          return Helper.assertNever(otherPlayerCommand);
       }
-
-      if ([Commands.PonCommand, Commands.ChiCommand, Commands.DaiMinKanCommand].some((command) => otherPlayerCommand instanceof command)) {
-        // 鳴いた人に手番を変更する
-        this.roundHand.setCurrentPlayer(otherPlayerCommand.who);
-        // 鳴きを実行
-        discardTile = await this.roundHand.executeMeldCommand(otherPlayerCommand, otherPlayerCommand.who);
-
-        // 捨てた牌に対し、ほかのプレイヤーにアクションをさせるために、whileループを繰り返す
-        continue;
-      }
-
-      throw new CustomError(otherPlayerCommand);
     }
   };
 }

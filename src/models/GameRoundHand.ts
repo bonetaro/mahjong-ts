@@ -57,11 +57,8 @@ export class GameRoundHand {
   }
 
   // ポン、チー、カン(大明槓)を実行
-  executeMeldCommand = async (command: Commands.BaseCommand, player: GameRoundHandPlayer): Promise<牌> => {
-    if ([Commands.PonCommand, Commands.ChiCommand, Commands.DaiMinKanCommand].every((c) => !(command instanceof c))) {
-      throw new Error(command.type);
-    }
-
+  // 引数の型が MeldCommand なので、ポン・チー・大明槓以外は渡せない（実行時に確かめなくてよい）
+  executeMeldCommand = async (command: Commands.MeldCommand, player: GameRoundHandPlayer): Promise<牌> => {
     this.executeCommand(command);
 
     // どの牌を捨てるか
@@ -140,25 +137,27 @@ export class GameRoundHand {
   }
 
   playerWinEnd(turnResult: TurnResult) {
-    if (turnResult.command instanceof Commands.TsumoCommand) {
-      this.tsumoEnd(turnResult.command);
-      return;
-    }
+    const command = turnResult.command;
 
-    if (turnResult.command instanceof Commands.RonCommand) {
-      this.ronEnd(turnResult.command);
-      return;
+    switch (command.kind) {
+      case "tsumo":
+        this.tsumoEnd(command);
+        return;
+      case "ron":
+      case "chankan":
+        this.ronEnd(command);
+        return;
+      default:
+        // ツモでもロンでもない結果は想定外
+        throw new CustomError(turnResult);
     }
-
-    // ツモでもロンでもない結果は想定外
-    throw new CustomError(turnResult);
   }
 
   tsumoEnd(command: Commands.TsumoCommand): void {
     logger.info(`${command.who.name}がツモ和了しました`);
   }
 
-  ronEnd(command: Commands.RonCommand): void {
+  ronEnd(command: Commands.RonCommand | Commands.ChankanRonCommand): void {
     logger.info(`${command.who.name}が${command.whomPlayer(this).name}に${Tile.toEmojiMoji(command.tile)}で振り込みました`);
   }
 

@@ -1,5 +1,12 @@
+import { CustomError } from "./CustomError.js";
 
 export class Helper {
+  // switch の default に置く。すべての case を書けば、ここに来る値の型は never になる
+  // case を書き忘れると、残った型を never に渡すことになり、コンパイルエラーになる（網羅性チェック）
+  static assertNever(value: never): never {
+    throw new CustomError({ message: "想定していない値", value });
+  }
+
   static isRangeNumber = (input: string | number, max: number, min = 0) => min <= Number(input) && Number(input) <= max;
 
   static isInt = (x: unknown): boolean => !isNaN(Number(x)) && Number(x) % 1 === 0;
