@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { Game } from "../src/models/Game.js";
 import { GameOption } from "../src/models/GameOption.js";
-import { Player } from "../src/models/GameRoundHandPlayer.js";
+import { Person } from "../src/models/Person.js";
 import { AnKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import { DrawTile } from "../src/models/Tile.js";
@@ -12,7 +12,7 @@ import { ScriptedInput } from "./helpers/ScriptedInput.js";
 // 局を作り、東家（手番）の手牌とツモ牌、他家の手牌を決める
 // Turn.run は山から（どの牌かわからない）ツモるので、ツモはテストの中で行い、playerTurn から始める
 const setup = (hands: { east: string; draw: 牌; south: string; west: string; north: string }) => {
-  const players: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];
+  const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
   const input = new ScriptedInput();
   const game = new Game(new GameOption(players), input);
   game.init();

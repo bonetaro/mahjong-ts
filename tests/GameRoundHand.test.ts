@@ -3,14 +3,14 @@ import { DiscardCommand, RonCommand, TsumoCommand } from "../src/models/Command.
 import { Game } from "../src/models/Game.js";
 import { GameOption } from "../src/models/GameOption.js";
 import { OtherPlayersTurnResult, PlayerTurnResult } from "../src/models/TurnResult.js";
-import { Player } from "../src/models/GameRoundHandPlayer.js";
+import { Person } from "../src/models/Person.js";
 import { Tile } from "../src/models/Tile.js";
 import type { FourMembers } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { TsumogiriInput } from "./helpers/TsumogiriInput.js";
 
 const createRoundHand = () => {
-  const players: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];
+  const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
   const game = new Game(new GameOption(players), new ScriptedInput());
   game.init();
   game.startRoundHand();
@@ -65,7 +65,7 @@ test("局の進み具合に、残りの山の枚数とドラを出す", () => {
 });
 
 test("全員がツモ切りすると、山が尽きて流局する", async () => {
-  const players: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];
+  const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
   const game = new Game(new GameOption(players), new TsumogiriInput());
   game.init();
   game.startRoundHand();

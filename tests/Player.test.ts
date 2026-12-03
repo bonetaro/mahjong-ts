@@ -1,12 +1,13 @@
 import { expect, test } from "vitest";
 import { Game } from "../src/models/Game.js";
 import { GameOption } from "../src/models/GameOption.js";
-import { GameRoundHandPlayer, Player } from "../src/models/GameRoundHandPlayer.js";
+import { GameRoundHandPlayer } from "../src/models/GameRoundHandPlayer.js";
+import { Person } from "../src/models/Person.js";
 import type { FourMembers } from "../src/types/MahjongTypes.js";
 import { GameRoundHand } from "../src/models/GameRoundHand.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 
-const players: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];
+const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
 
 const roundHandPlayers = players.map((player, index) => new GameRoundHandPlayer(player, index)) as FourMembers<GameRoundHandPlayer>;
 const roundHand = new GameRoundHand(roundHandPlayers, new ScriptedInput());
@@ -43,8 +44,8 @@ test("Bさんの対面はDさん", () => {
   expect(oppositePlayer.id).toEqual(roundHand.players[3].id);
 });
 
-test("局のプレイヤーは元のプレイヤーの ID を引き継ぎ、局が変わっても同じ人は同じ ID になる", () => {
-  const originalPlayers: FourMembers<Player> = [new Player("Aさん"), new Player("Bさん"), new Player("Cさん"), new Player("Dさん")];
+test("局のプレイヤーは元の人（Person）を指し、局が変わっても同じ人は同じ ID になる", () => {
+  const originalPlayers: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
   const originalIds = originalPlayers.map((player) => player.id).sort();
 
   const game = new Game(new GameOption(originalPlayers), new ScriptedInput());
@@ -57,16 +58,18 @@ test("局のプレイヤーは元のプレイヤーの ID を引き継ぎ、局�
   const secondHandPlayers = game.currentRoundHand.players;
   expect(secondHandPlayers.map((player) => player.id).sort()).toEqual(originalIds);
 
-  // 同じ名前の人は、1局目と2局目で同じ ID
+  // 同じ名前の人は、1局目と2局目で同じ ID で、元の Person そのもの（同じオブジェクト）を指す
   originalPlayers.forEach((player) => {
-    expect(secondHandPlayers.find((p) => p.name == player.name)?.id).toBe(player.id);
+    const roundHandPlayer = secondHandPlayers.find((p) => p.name == player.name);
+    expect(roundHandPlayer?.id).toBe(player.id);
+    expect(roundHandPlayer?.person).toBe(player);
   });
 });
 
-test("プレイヤーの ID は UUID（v4）の形で、プレイヤーごとに違う", () => {
+test("人（Person）の ID は UUID（v4）の形で、人ごとに違う", () => {
   const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-  const playerA = new Player("Aさん");
-  const playerB = new Player("Bさん");
+  const playerA = new Person("Aさん");
+  const playerB = new Person("Bさん");
 
   expect(playerA.id).toMatch(uuidV4);
   expect(playerB.id).toMatch(uuidV4);

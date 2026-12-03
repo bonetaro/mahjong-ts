@@ -3,7 +3,8 @@ import { Dice } from "./Dice.js";
 import type { GameOption } from "./GameOption.js";
 import { GameRound } from "./GameRound.js";
 import { GameRoundHand } from "./GameRoundHand.js";
-import { type Player, GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
+import { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
+import type { Person } from "./Person.js";
 import { GameTable } from "./GameTable.js";
 import { Tile } from "./Tile.js";
 import { CheatTableBuilder } from "../lib/CheatTableBuilder.js";
@@ -25,7 +26,7 @@ export class Game {
     logger.debug(`game create`);
   }
 
-  get players(): FourMembers<Player> {
+  get players(): FourMembers<Person> {
     return this.gameOption.players;
   }
 
