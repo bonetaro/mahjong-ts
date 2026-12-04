@@ -188,6 +188,13 @@ export class Turn {
     const direction = currentPlayer.getDirectionOf(choice.who);
 
     switch (choice.kind) {
+      case "ron":
+        if (!whoCandidates.has("ron")) {
+          throw new CustomError({ message: "ロンできないのに選ばれた", who: choice.who.name });
+        }
+
+        return new Commands.RonCommand(choice.who, direction, discardTile);
+
       case "pon":
         if (!whoCandidates.has("pon")) {
           throw new CustomError({ message: "ポンできないのに選ばれた", who: choice.who.name });

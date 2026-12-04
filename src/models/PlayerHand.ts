@@ -161,4 +161,16 @@ export class PlayerHand {
     const shanten = new SubShantenCalculator(this).calculateShanten();
     return shanten;
   }
+
+  // この牌を足した手牌を、新しく作って返す（この手牌は変わらない）。ロンの判定と、ロンしたときの表示に使う
+  withTile(tile: 牌): PlayerHand {
+    const copy = new PlayerHand(this);
+    copy.tiles = [...copy.tiles, tile];
+    return copy;
+  }
+
+  // この牌を足すと和了形になるか
+  canWinWith(tile: 牌): boolean {
+    return this.withTile(tile).calculateShanten() === -1;
+  }
 }

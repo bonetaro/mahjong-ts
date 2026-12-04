@@ -122,3 +122,32 @@ test("東家が1巡目にツモ和了すると、局が終わる", async () => {
   expect(east.hand.drawingTile?.tile).toBe("ew");
   expect(input.isFinished).toBe(true);
 });
+
+test("東家の1打目で南家がロン和了すると、局が終わる", async () => {
+  // チートの配牌：南家は東の単騎待ちのテンパイ。起家（東家）は最初に東をツモって、それを捨てる
+  const cheatOption = new CheatOption([
+    new PlayerDrawTiles(new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p"), ["ew"]),
+    new PlayerDrawTiles(new PlayerHand("1s2s3s4s5s6s7s8s9s5p6p7pew"), []),
+    new PlayerDrawTiles(new PlayerHand(), []),
+    new PlayerDrawTiles(new PlayerHand(), []),
+  ]);
+  const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
+  const input = new ScriptedInput();
+
+  const game = new Game(new GameOption(players, cheatOption), input);
+  game.init();
+  game.startRoundHand();
+  const roundHand = game.currentRoundHand;
+  const [east, south] = roundHand.players;
+  // 鳴く人などは局を作ってから決まるので、答えはここで並べる
+  input.playerActions.push({ kind: "discard", tile: "ew" });
+  input.otherPlayersActions.push({ kind: "ron", who: south });
+
+  await game.roundHandLoop();
+
+  // 流局ではなく、東家の1打目で局が終わる。用意した答えはすべて使い、ほかには何も聞かれていない
+  expect(roundHand.isDraw).toBe(false);
+  expect(east.discardTiles.map((t) => t.tile)).toEqual(["ew"]);
+  expect(south.discardTiles).toHaveLength(0);
+  expect(input.isFinished).toBe(true);
+});

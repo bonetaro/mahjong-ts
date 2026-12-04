@@ -183,8 +183,12 @@ export class GameRoundHand {
     logger.info(command.who.status);
   }
 
+  // ロンした人（who）・振り込んだ人（whomPlayer）・和了牌と、ロンした人の手牌を表示する。点数計算と連荘はまだない
   ronEnd(command: Commands.RonCommand | Commands.ChankanRonCommand): void {
-    logger.info(`${command.who.name}が${command.whomPlayer(this).name}に${Tile.toEmojiMoji(command.tile)}で振り込みました`);
+    const winner = command.who;
+    logger.info(`${winner.fullName}が${command.whomPlayer(this).fullName}から${Tile.toEmojiMoji(command.tile)}でロン和了しました`);
+    // 和了牌は手牌に入れていないので、足した手牌を作って表示する
+    logger.info(`${winner.name}の手牌 ${winner.hand.withTile(command.tile).status}`);
   }
 
   drawEnd(): void {

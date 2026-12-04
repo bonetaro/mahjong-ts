@@ -6,8 +6,18 @@ import { AnKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import { DrawTile } from "../src/models/Tile.js";
 import { Turn } from "../src/models/Turn.js";
+import type { TurnResult } from "../src/models/TurnResult.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
+
+// 結果のコマンドがロンであることを確かめ、ロンの型に絞って返す（kind で判別できるので、型が RonCommand に絞られる）
+const expectRon = (result: TurnResult) => {
+  const command = result.command;
+  if (command.kind !== "ron") {
+    throw new Error(`ロンではない: ${command.kind}`);
+  }
+  return command;
+};
 
 // 局を作り、東家（手番）の手牌とツモ牌、他家の手牌を決める
 // Turn.run は山から（どの牌かわからない）ツモるので、ツモはテストの中で行い、playerTurn から始める
@@ -155,4 +165,50 @@ test("暗槓のあとの嶺上牌で和了できる（嶺上開花）", async ()
   expect(east.hand.openMentsuList[0]).toBeInstanceOf(AnKanMentsu);
   expect(east.hand.drawingTile?.kingsTile).toBe(true);
   expect(input.isFinished).toBe(true);
+});
+
+// 東家が東を捨てる。南家と西家は東の単騎待ちのテンパイで、北家は東に何もできない
+const ronHands = {
+  east: "1m2m3m4m5m6m7m8m9m1p2p3p4p",
+  draw: "ew",
+  south: "1s2s3s4s5s6s7s8s9s5p6p7pew",
+  west: "1s2s3s4s5s6s7s8s9s5p6p7pew",
+  north: "1m2m3m4m5m6m7m8m9m1p2p3p4p",
+} as const;
+
+test("他家がロンを選ぶと、和了の結果を返す。振り込んだのは捨てた人", async () => {
+  const { input, roundHand, turn, east, south } = setup(ronHands);
+  input.playerActions.push({ kind: "discard", tile: "ew" });
+  input.otherPlayersActions.push({ kind: "ron", who: south });
+
+  await turn.playerTurn();
+  const result = await turn.otherPlayersTurn("ew");
+
+  expect(result.playerWin).toBe(true);
+  const ron = expectRon(result);
+  expect(ron.who.id).toBe(south.id);
+  expect(ron.whomPlayer(roundHand).id).toBe(east.id);
+  expect(ron.tile).toBe("ew");
+  expect(input.isFinished).toBe(true);
+});
+
+test("2人がロンできるとき、打牌者から遠い人も選べる（近い人は見逃したことになる）", async () => {
+  const { input, turn, west } = setup(ronHands);
+  input.playerActions.push({ kind: "discard", tile: "ew" });
+  input.otherPlayersActions.push({ kind: "ron", who: west });
+
+  await turn.playerTurn();
+  const result = await turn.otherPlayersTurn("ew");
+
+  expect(expectRon(result).who.id).toBe(west.id);
+});
+
+test("ロンできない人をロンの主体にすると、例外になる", async () => {
+  const { input, turn, north } = setup(ronHands);
+  input.playerActions.push({ kind: "discard", tile: "ew" });
+  input.otherPlayersActions.push({ kind: "ron", who: north });
+
+  await turn.playerTurn();
+
+  await expect(turn.otherPlayersTurn("ew")).rejects.toThrow("ロンできないのに選ばれた");
 });

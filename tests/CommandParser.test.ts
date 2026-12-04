@@ -29,3 +29,24 @@ test("国士無双の和了牌をツモっても、ツモが候補に入る", ()
 test("和了牌でなければ、ツモは候補に入らない", () => {
   expect(playerCommands("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw").has("tsumo")).toBe(false);
 });
+
+// 捨てられた牌に対して、他家が選べるコマンド（上家の捨て牌ではないとする）
+const otherPlayersCommands = (tiles: string, discard: 牌) => new CommandParser(new PlayerHand(tiles)).parseAsOtherPlayersCommand(discard, false);
+
+test("待ち牌が捨てられると、ロンが候補に入る。何もしないも選べる（見逃せる）", () => {
+  const commands = otherPlayersCommands("1m2m3m4m5m6m7m8m9m1p2p3pew", "ew");
+
+  expect(commands.get("ron")).toEqual([["ew"]]);
+  expect(commands.has("nothing")).toBe(true);
+});
+
+test("七対子の待ち牌でも、ロンが候補に入る", () => {
+  expect(otherPlayersCommands("1m1m2m2m3m3m4m4m5m5m6m6m7m", "7m").has("ron")).toBe(true);
+});
+
+test("待ち牌でなければ、ロンは候補に入らない。判定しても手牌は変わらない", () => {
+  const hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3pew");
+
+  expect(new CommandParser(hand).parseAsOtherPlayersCommand("sw", false).has("ron")).toBe(false);
+  expect(hand.tiles).toHaveLength(13);
+});

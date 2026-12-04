@@ -8,7 +8,10 @@ import type { GameRoundHandPlayer } from "../models/GameRoundHandPlayer.js";
 import { Mentsu } from "../models/Mentsu.js";
 import type { OtherPlayersCandidates, OtherPlayersChoice, PlayerCandidates, PlayerChoice, PlayerInput } from "../models/PlayerInput.js";
 import { Tile } from "../models/Tile.js";
-import type { 塔子like, 牌 } from "../types/MahjongTypes.js";
+import type { OtherPlayersCommandType, 塔子like, 牌 } from "../types/MahjongTypes.js";
+
+// 他家のメニューに並べる順。ロンは鳴きより優先するので、「何もしない」のすぐ後に置く
+const OtherPlayersCommandOrder: readonly OtherPlayersCommandType[] = ["nothing", "ron", "pon", "kan", "chi"];
 
 /**
  * コンソールでの入力。選ぶ前に、判断に要る情報（河・残り枚数など）も表示する
@@ -47,7 +50,10 @@ export class ConsoleInput implements PlayerInput {
 
   async chooseOtherPlayersAction(roundHand: GameRoundHand, _discardTile: 牌, candidates: OtherPlayersCandidates): Promise<OtherPlayersChoice> {
     // 各プレイヤーが選べるコマンドを、重複を除いて1つの一覧にする
-    const commandTypeList = [...new Set(Array.from(candidates.values()).flatMap((value) => Array.from(value.keys())))];
+    // プレイヤーごとに並び順が違うので、決まった順（何もしない・ロン・ポン・カン・チー）に並べ替える
+    const commandTypeList = [...new Set(Array.from(candidates.values()).flatMap((value) => Array.from(value.keys())))].sort(
+      (a, b) => OtherPlayersCommandOrder.indexOf(a) - OtherPlayersCommandOrder.indexOf(b)
+    );
     const commandText = new CommandTextCreator(commandTypeList).createOtherPlayersCommandText();
 
     logger.info(roundHand.riverStatus);
@@ -77,8 +83,9 @@ export class ConsoleInput implements PlayerInput {
         return { kind: "chi", who, tatsu: await this.selectTatsu(candidates.get(who)?.get("chi") ?? []) };
       }
       case "ron":
-        // todo ダブロンの可能性があるので、誰がロンするかは自動判定できない
-        throw new CustomError("not implementation");
+        // ロンできる人は複数いることがある（ポン・チー・カンと違う）ので、2人以上なら選ばせる
+        // 和了するのは1人だけ。誰かを選べば、ほかの人は見逃したことになる
+        return { kind: "ron", who: await this.selectRonPlayer(candidates) };
       default:
         return Helper.assertNever(type);
     }
@@ -93,6 +100,25 @@ export class ConsoleInput implements PlayerInput {
 
   async confirmNextHand(): Promise<void> {
     await readCommand("次の局に進みます... [press any key]");
+  }
+
+  private async selectRonPlayer(candidates: OtherPlayersCandidates): Promise<GameRoundHandPlayer> {
+    const ronPlayers = Array.from(candidates.keys()).filter((player) => candidates.get(player)?.has("ron"));
+
+    if (ronPlayers.length === 0) {
+      throw new CustomError("ロンできるプレイヤーがいない");
+    }
+
+    if (ronPlayers.length === 1) {
+      return ronPlayers[0];
+    }
+
+    const index = await selectChoices(
+      "誰がロンしますか",
+      ronPlayers.map((player, index) => ({ name: player.fullName, value: index.toString() }))
+    );
+
+    return ronPlayers[Number(index)];
   }
 
   // 鳴ける人はちょうど1人のはず。linqts の Single と同じく、1人でなければ例外にする

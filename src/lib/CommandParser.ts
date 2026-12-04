@@ -50,6 +50,12 @@ export class CommandParser {
     // 何もしない。Map は入れた順を保つので、選択肢の先頭に表示される
     map.set("nothing", []);
 
+    // ロン。捨て牌を足して和了形になるなら（ツモと同じく、役がなくても和了でき、見逃すこともできる）
+    // todo フリテン（自分の河に待ち牌があるとロンできない）は未対応
+    if (this.hand.canWinWith(tile)) {
+      map.set("ron", [[tile]]);
+    }
+
     // ポン
     if (new PonCalculator(this.hand).canPon(tile)) {
       map.set("pon", [[tile]]);
