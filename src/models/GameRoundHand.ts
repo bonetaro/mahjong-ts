@@ -11,6 +11,7 @@ import { logger } from "../lib/logging.js";
 import * as Commands from "./Command.js";
 import { WindNameList } from "../constants.js";
 import type { PlayerInput } from "./PlayerInput.js";
+import { listDiscardTiles } from "./Choices.js";
 
 // 局
 export class GameRoundHand {
@@ -77,10 +78,11 @@ export class GameRoundHand {
   executeMeldCommand = async (command: Commands.MeldCommand, player: GameRoundHandPlayer): Promise<牌> => {
     this.executeCommand(command);
 
-    // どの牌を捨てるか。選んだ牌が手牌にあるかを確かめる
-    const tile = await this.input.chooseDiscardTile(this, player);
-    if (!player.hand.tiles.includes(tile)) {
-      throw new CustomError({ message: "手牌にない牌が選ばれた", tile });
+    // どの牌を捨てるか。捨てられる牌の一覧を渡して選ばせ、一覧にあるかを確かめる
+    const tiles = listDiscardTiles(player);
+    const tile = await this.input.chooseDiscardTile(this, player, tiles);
+    if (!tiles.includes(tile)) {
+      throw new CustomError({ message: "捨てられない牌が選ばれた", tile });
     }
 
     // 牌を捨てる

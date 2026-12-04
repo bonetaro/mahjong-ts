@@ -86,17 +86,6 @@ export type アガリ牌姿 = {
 };
 export type アガリ手牌 = アガリ牌姿 | 七対子like | 国士無双;
 
-export type CommandType = (typeof Constants.CommandTypeList)[number];
-
-// 牌をツモった人ができるコマンド
-export type PlayerCommandType = Extract<CommandType, "discard" | "kan" | "tsumo">;
-
-// 捨てられた牌に対してできるコマンド
-export type OtherPlayersCommandType = Extract<CommandType, "pon" | "kan" | "chi" | "ron" | "nothing">;
-
-// 鳴きのコマンド
-export type MeldCommandType = (typeof Constants.MeldCommandTypeList)[number];
-
 export type FourMembers<T> = FixedLengthArray<T, 4>;
 
 export type PlayerIndex = (typeof Constants.PlayerIndexList)[number];

@@ -1,17 +1,12 @@
 import type { GameRoundHand } from "./GameRoundHand.js";
 import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
-import type { OtherPlayersCommandType, PlayerCommandType, 塔子like, 牌 } from "../types/MahjongTypes.js";
+import type { 塔子like, 牌 } from "../types/MahjongTypes.js";
 
-// 手番のプレイヤーが選べるもの。コマンドの種類ごとに、対象の牌の候補を持つ
-export type PlayerCandidates = Map<PlayerCommandType, 牌[]>;
+// 手番のプレイヤーの選択。選べるものの一覧は、モデルが作る（Choices.ts の listPlayerChoices）
+export type PlayerChoice = { kind: "discard"; tile: 牌 } | { kind: "tsumo" } | { kind: "ankan"; tile: 牌 } | { kind: "kakan"; tile: 牌 };
 
-// 他家が選べるもの。プレイヤーごとに、コマンドの種類と対象の牌の候補を持つ
-export type OtherPlayersCandidates = Map<GameRoundHandPlayer, Map<OtherPlayersCommandType, 牌[][]>>;
-
-// 手番のプレイヤーが選んだもの。カンは牌だけを選び、暗槓か加槓かはゲームの側が決める
-export type PlayerChoice = { kind: "discard"; tile: 牌 } | { kind: "tsumo" } | { kind: "kan"; tile: 牌 };
-
-// 他家が選んだもの。1つのメニューで1つだけ選ぶので、誰かが選べば、ほかの人は何もしない（見逃す）ことになる
+// 他家の選択。選べるものの一覧は、モデルが作る（Choices.ts の listOtherPlayersChoices）
+// 1つのメニューで1つだけ選ぶので、誰かが選べば、ほかの人は何もしない（見逃す）ことになる
 export type OtherPlayersChoice =
   | { kind: "nothing" }
   | { kind: "ron"; who: GameRoundHandPlayer }
@@ -21,17 +16,18 @@ export type OtherPlayersChoice =
 
 /**
  * プレイヤーの入力。ゲームの側（models）が「何を聞きたいか」を決め、CLI やテストの側が実装する
- * 返すのはコマンドではなく「何を選んだか」というデータ。候補にあるかどうかは、ゲームの側が確かめる
+ * ゲームの側が「選べるものの一覧」を渡し、実装の側は一覧から1つ選んで返す（何が選べるかの判断はしない）
+ * 返すのはコマンドではなく「何を選んだか」というデータ。一覧にあるかどうかは、ゲームの側が確かめる
  */
 export interface PlayerInput {
-  // 牌をツモったあとの行動（打牌・ツモ和了・カン）
-  choosePlayerAction(roundHand: GameRoundHand, player: GameRoundHandPlayer, candidates: PlayerCandidates): Promise<PlayerChoice>;
+  // 牌をツモったあとの行動（ツモ和了・暗槓・加槓・打牌）
+  choosePlayerAction(roundHand: GameRoundHand, player: GameRoundHandPlayer, choices: PlayerChoice[]): Promise<PlayerChoice>;
 
   // 捨てられた牌に対する、他家の行動（何もしない・ロン・ポン・チー・大明槓）
-  chooseOtherPlayersAction(roundHand: GameRoundHand, discardTile: 牌, candidates: OtherPlayersCandidates): Promise<OtherPlayersChoice>;
+  chooseOtherPlayersAction(roundHand: GameRoundHand, discardTile: 牌, choices: OtherPlayersChoice[]): Promise<OtherPlayersChoice>;
 
-  // 鳴いたあとに捨てる牌
-  chooseDiscardTile(roundHand: GameRoundHand, player: GameRoundHandPlayer): Promise<牌>;
+  // 鳴いたあとに捨てる牌（tiles から選ぶ）
+  chooseDiscardTile(roundHand: GameRoundHand, player: GameRoundHandPlayer, tiles: 牌[]): Promise<牌>;
 
   // 局が終わり、次の局に進む前の確認
   confirmNextHand(): Promise<void>;

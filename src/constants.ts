@@ -1,5 +1,3 @@
-import type { CommandType } from "./types/MahjongTypes.js";
-
 export const ManduChar = "m"; // 萬子 Characters
 export const PinduChar = "p"; // 筒子 Wheels
 export const SouduChar = "s"; // 索子 Bamboos
@@ -28,16 +26,3 @@ export const TileTypeSort = [ManduChar, PinduChar, SouduChar, WindChar, DragonCh
 
 export const PlayerIndexList = [0, 1, 2, 3] as const;
 export const PlayerDirectionList = ["self", "toTheRight", "opposite", "toTheLeft"] as const;
-
-export const MeldCommandTypeList = ["pon", "kan", "chi"] as const;
-export const WinCommandTypeList = ["tsumo", "ron"] as const;
-export const CommandTypeList = [...MeldCommandTypeList, ...WinCommandTypeList, "discard", "nothing"] as const;
-export const CommandTypeNames: Record<CommandType, string> = {
-  pon: "ポン",
-  kan: "カン",
-  chi: "チー",
-  tsumo: "ツモ",
-  ron: "ロン",
-  discard: "牌を捨てる",
-  nothing: "何もしない",
-};

@@ -2,7 +2,6 @@ import { expect, test } from "vitest";
 import { AnKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { DrawTile } from "../src/models/Tile.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
-import { CommandParser } from "../src/lib/CommandParser.js";
 import { SevenPairsCalculator } from "../src/lib/calculator/SevenPairsCalculator.js";
 import { TerminalsAndHonorsCalculator } from "../src/lib/calculator/TerminalsAndHonorsCalculator.js";
 
@@ -47,16 +46,6 @@ test("取り除く牌が1枚でも足りなければ例外になり、手牌は�
   expect(() => hand.removeTiles(["1m", "9s"])).toThrow();
   expect(hand.tiles).toHaveLength(13);
   expect(hand.tiles).toContain("1m");
-});
-
-test("前から手牌にある牌でも、加槓の候補になる", () => {
-  // 1m をポンしたあと、手牌に残していた 1m で加槓する（ツモ牌は 9p）
-  const hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
-  hand.removeTiles(["2m", "3m", "4m"]);
-  hand.openMentsuList.push(new MinKouMentsu("1m", "toTheLeft"));
-  hand.drawTile(new DrawTile("9p"));
-
-  expect(new CommandParser(hand).parseAsPlayerCommand().get("kan")).toEqual(["1m"]);
 });
 
 test("手牌の文字表記で、ツモ牌は | で区切る", () => {

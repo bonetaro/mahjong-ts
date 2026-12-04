@@ -1,11 +1,10 @@
 import { CustomError } from "../lib/CustomError.js";
 import { Helper } from "../lib/helper.js";
 import { logger } from "../lib/logging.js";
-import { CommandParser } from "../lib/CommandParser.js";
-import { KanCalculator } from "../lib/calculator/MentsuCalculator.js";
 import * as Commands from "./Command.js";
 import type { GameRoundHand } from "./GameRoundHand.js";
-import type { OtherPlayersCandidates, PlayerInput } from "./PlayerInput.js";
+import { isSameChoice, listOtherPlayersChoices, listPlayerChoices } from "./Choices.js";
+import type { OtherPlayersChoice, PlayerChoice, PlayerInput } from "./PlayerInput.js";
 import { Tile } from "./Tile.js";
 import { OtherPlayersTurnResult, PlayerTurnResult, type TurnResult } from "./TurnResult.js";
 import type { 牌 } from "../types/MahjongTypes.js";
@@ -105,46 +104,23 @@ export class Turn {
     }
   };
 
-  // 手番のプレイヤーに選ばせ、選んだものが候補にあるかを確かめてからコマンドにする
+  // 手番のプレイヤーに選ばせ、選んだものが一覧にあるかを確かめてからコマンドにする
   private async decidePlayerCommand(): Promise<Commands.PlayerCommand> {
     const player = this.roundHand.currentPlayer;
-    const candidates = new CommandParser(player.hand).parseAsPlayerCommand();
+    const choices = listPlayerChoices(player);
 
-    const choice = await this.input.choosePlayerAction(this.roundHand, player, candidates);
+    const choice = await this.input.choosePlayerAction(this.roundHand, player, choices);
+    ensureInChoices(choices, choice);
 
     switch (choice.kind) {
       case "discard":
-        if (!candidates.get("discard")?.includes(choice.tile)) {
-          throw new CustomError({ message: "捨てられない牌が選ばれた", choice });
-        }
-
         return new Commands.DiscardCommand(player, choice.tile);
-
       case "tsumo":
-        if (!candidates.has("tsumo")) {
-          throw new CustomError({ message: "ツモ和了できないのに選ばれた", choice });
-        }
-
         return new Commands.TsumoCommand(player);
-
-      case "kan": {
-        if (!candidates.get("kan")?.includes(choice.tile)) {
-          throw new CustomError({ message: "カンできない牌が選ばれた", choice });
-        }
-
-        // 暗槓か加槓かは、牌と手牌から決まる
-        const calculator = new KanCalculator(player.hand);
-        if (calculator.canKakan(choice.tile)) {
-          return new Commands.KaKanCommand(player, choice.tile);
-        }
-
-        if (calculator.getAnkanCandidateTiles().includes(choice.tile)) {
-          return new Commands.AnKanCommand(player, choice.tile);
-        }
-
-        throw new CustomError({ message: "暗槓でも加槓でもない", choice });
-      }
-
+      case "ankan":
+        return new Commands.AnKanCommand(player, choice.tile);
+      case "kakan":
+        return new Commands.KaKanCommand(player, choice.tile);
       default:
         return Helper.assertNever(choice);
     }
@@ -157,31 +133,25 @@ export class Turn {
     return null;
   }
 
-  // 他家に選ばせ、選んだものが候補にあるかを確かめてからコマンドにする
+  // 他家に選ばせ、選んだものが一覧にあるかを確かめてからコマンドにする
   private async decideOtherPlayersCommand(discardTile: 牌): Promise<Commands.OtherPlayersCommand> {
     const currentPlayer = this.roundHand.currentPlayer;
     const otherPlayers = this.roundHand.players.filter((player) => player.id !== currentPlayer.id);
-
-    const candidates: OtherPlayersCandidates = new Map(
-      otherPlayers.map((player) => [
-        player,
-        new CommandParser(player.hand).parseAsOtherPlayersCommand(discardTile, currentPlayer.isLeftPlayerOf(player), player.isFuriten),
-      ])
-    );
+    const choices = listOtherPlayersChoices(currentPlayer, otherPlayers, discardTile);
 
     // 「何もしない」しか選べないなら、聞かずに進める（河やほかのプレイヤーの表示も出さない）
-    const canAct = Array.from(candidates.values()).some((commands) => Array.from(commands.keys()).some((type) => type !== "nothing"));
-    if (!canAct) {
+    if (choices.length === 1) {
       logger.debug(`${Tile.toEmojiMoji(discardTile)}に対して、誰もアクションできないので次へ進みます`);
       return new Commands.NothingCommand();
     }
 
-    const choice = await this.input.chooseOtherPlayersAction(this.roundHand, discardTile, candidates);
+    const choice = await this.input.chooseOtherPlayersAction(this.roundHand, discardTile, choices);
+    ensureInChoices(choices, choice);
 
     // ロンできたのに選ばなかった人は、同巡内フリテンになる（ほかの人のポンやロンが選ばれた場合も含む）
-    candidates.forEach((commands, player) => {
-      if (commands.has("ron") && !(choice.kind === "ron" && choice.who.id === player.id)) {
-        player.passRon();
+    choices.forEach((other) => {
+      if (other.kind === "ron" && !isSameChoice(other, choice)) {
+        other.who.passRon();
       }
     });
 
@@ -189,48 +159,27 @@ export class Turn {
       return new Commands.NothingCommand();
     }
 
-    // 鳴く人の候補
-    const whoCandidates = candidates.get(choice.who);
-    if (whoCandidates === undefined) {
-      throw new CustomError({ message: "鳴けるプレイヤーではない", who: choice.who.name });
-    }
-
+    // 牌を捨てた人（currentPlayer）が、鳴く人から見てどの方向にいるか
     const direction = currentPlayer.getDirectionOf(choice.who);
 
     switch (choice.kind) {
       case "ron":
-        if (!whoCandidates.has("ron")) {
-          throw new CustomError({ message: "ロンできないのに選ばれた", who: choice.who.name });
-        }
-
         return new Commands.RonCommand(choice.who, direction, discardTile);
-
       case "pon":
-        if (!whoCandidates.has("pon")) {
-          throw new CustomError({ message: "ポンできないのに選ばれた", who: choice.who.name });
-        }
-
         return new Commands.PonCommand(choice.who, direction, discardTile);
-
       case "daiminkan":
-        if (!whoCandidates.has("kan")) {
-          throw new CustomError({ message: "カンできないのに選ばれた", who: choice.who.name });
-        }
-
         return new Commands.DaiMinKanCommand(choice.who, direction, discardTile);
-
-      case "chi": {
-        const [first, second] = choice.tatsu;
-        const chiCandidates = whoCandidates.get("chi") ?? [];
-        if (!chiCandidates.some((tiles) => tiles[0] === first && tiles[1] === second)) {
-          throw new CustomError({ message: "チーできない塔子が選ばれた", who: choice.who.name, tatsu: choice.tatsu });
-        }
-
+      case "chi":
         return new Commands.ChiCommand(choice.who, direction, Tile.toSuits(discardTile), choice.tatsu);
-      }
-
       default:
         return Helper.assertNever(choice);
     }
   }
 }
+
+// 選んだものが一覧にあるかを確かめる（確かめるのはここだけ。種類ごとに確かめると書き漏らしやすい）
+const ensureInChoices = <T extends PlayerChoice | OtherPlayersChoice>(choices: T[], choice: T): void => {
+  if (!choices.some((c) => isSameChoice(c, choice))) {
+    throw new CustomError({ message: "選択肢にないものが選ばれた", choice });
+  }
+};

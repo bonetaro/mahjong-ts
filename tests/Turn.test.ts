@@ -81,7 +81,7 @@ test("打牌を選ぶと、その牌が河に入り、手牌から消える", as
 
 test("暗槓を選ぶと面子をさらし、嶺上牌をツモってから、もう一度行動を選ばせる", async () => {
   const { input, turn, east } = setup({ ...noReactionHands, east: "1m1m1m2m3m4m5m6m7m8m9m1p2p", draw: "1m" });
-  input.playerActions.push({ kind: "kan", tile: "1m" }, { kind: "discard", tile: "9m" });
+  input.playerActions.push({ kind: "ankan", tile: "1m" }, { kind: "discard", tile: "9m" });
 
   const result = await turn.playerTurn();
 
@@ -116,7 +116,7 @@ test("手牌にない牌を捨てようとすると、例外になる", async ()
   const { input, turn } = setup(noReactionHands);
   input.playerActions.push({ kind: "discard", tile: "9s" });
 
-  await expect(turn.playerTurn()).rejects.toThrow("捨てられない牌が選ばれた");
+  await expect(turn.playerTurn()).rejects.toThrow("選択肢にないものが選ばれた");
 });
 
 test("ポンできない人をポンの主体にすると、例外になる", async () => {
@@ -126,7 +126,7 @@ test("ポンできない人をポンの主体にすると、例外になる", as
 
   await turn.playerTurn();
 
-  await expect(turn.otherPlayersTurn("5p")).rejects.toThrow("ポンできないのに選ばれた");
+  await expect(turn.otherPlayersTurn("5p")).rejects.toThrow("選択肢にないものが選ばれた");
 });
 
 // 東家は東の単騎待ちのテンパイ
@@ -149,7 +149,7 @@ test("和了形でないのにツモを選ぶと、例外になる", async () =>
   const { input, turn } = setup({ ...tsumoHands, draw: "sw" });
   input.playerActions.push({ kind: "tsumo" });
 
-  await expect(turn.playerTurn()).rejects.toThrow("ツモ和了できないのに選ばれた");
+  await expect(turn.playerTurn()).rejects.toThrow("選択肢にないものが選ばれた");
 });
 
 test("暗槓のあとの嶺上牌で和了できる（嶺上開花）", async () => {
@@ -157,7 +157,7 @@ test("暗槓のあとの嶺上牌で和了できる（嶺上開花）", async ()
   const { input, roundHand, turn, east } = setup({ ...noReactionHands, east: "1m1m1m2m3m4m5m6m7m1p2p3pew", draw: "1m" });
   // 嶺上牌は山の作り方で決まるので、東が出るように差し替える（vi.spyOn はメソッドを見張り、戻り値を決められる）
   vi.spyOn(roundHand, "pickKingsTile").mockReturnValue(new DrawTile("ew", true));
-  input.playerActions.push({ kind: "kan", tile: "1m" }, { kind: "tsumo" });
+  input.playerActions.push({ kind: "ankan", tile: "1m" }, { kind: "tsumo" });
 
   const result = await turn.playerTurn();
 
@@ -210,7 +210,7 @@ test("ロンできない人をロンの主体にすると、例外になる", as
 
   await turn.playerTurn();
 
-  await expect(turn.otherPlayersTurn("ew")).rejects.toThrow("ロンできないのに選ばれた");
+  await expect(turn.otherPlayersTurn("ew")).rejects.toThrow("選択肢にないものが選ばれた");
 });
 
 test("捨て牌フリテン：待ち牌の1つが自分の河にあると、別の待ち牌でもロンできない", async () => {
