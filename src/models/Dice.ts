@@ -18,7 +18,7 @@ export class Dice {
     const str = this.emojiList[this.num - 1];
 
     if (withChar) {
-      return str + ` (${this.num})`;
+      return `${str} (${this.num})`;
     }
 
     return str;

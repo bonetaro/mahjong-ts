@@ -45,13 +45,13 @@ export class ConsoleInput implements PlayerInput {
     throw new CustomError(answer);
   }
 
-  async chooseOtherPlayersAction(roundHand: GameRoundHand, discardTile: 牌, candidates: OtherPlayersCandidates): Promise<OtherPlayersChoice> {
+  async chooseOtherPlayersAction(roundHand: GameRoundHand, _discardTile: 牌, candidates: OtherPlayersCandidates): Promise<OtherPlayersChoice> {
     // 各プレイヤーが選べるコマンドを、重複を除いて1つの一覧にする
     const commandTypeList = [...new Set(Array.from(candidates.values()).flatMap((value) => Array.from(value.keys())))];
     const commandText = new CommandTextCreator(commandTypeList).createOtherPlayersCommandText();
 
     logger.info(roundHand.riverStatus);
-    logger.info("ほかのプレイヤー\n" + Array.from(candidates.keys()).map((player) => `${player.windName}(${player.index}) ${player.status}`).join("\n"));
+    logger.info(`ほかのプレイヤー\n${Array.from(candidates.keys()).map((player) => `${player.windName}(${player.index}) ${player.status}`).join("\n")}`);
 
     // 実行したいコマンドを選ぶ
     const answer = await selectCommand(commandText, null, commandTypeList);
@@ -80,7 +80,7 @@ export class ConsoleInput implements PlayerInput {
     }
   }
 
-  async chooseDiscardTile(roundHand: GameRoundHand, player: GameRoundHandPlayer): Promise<牌> {
+  async chooseDiscardTile(_roundHand: GameRoundHand, player: GameRoundHandPlayer): Promise<牌> {
     const commandText = new CommandTextCreator(["discard"]).createPlayerCommandText(player);
     const index = await selectDicardTile(commandText, player.hand);
 

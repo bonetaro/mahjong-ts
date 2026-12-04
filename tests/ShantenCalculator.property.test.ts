@@ -54,7 +54,9 @@ const agariArb = fc
 
 // 萬子→筒子→索子→萬子 と色を入れ替える（字牌はそのまま）
 const rotateSuit = (tile: 牌): 牌 => {
-  const index = suitChars.findIndex((color) => tile[1] === color);
+  // suitChars は "m" | "p" | "s" の配列なので、そのままでは任意の文字を indexOf で探せない。string の配列として受け直す（広げる方向は安全）
+  const colors: readonly string[] = suitChars;
+  const index = colors.indexOf(tile[1]);
   return index < 0 ? tile : Tile.toTile(`${tile[0]}${suitChars[(index + 1) % 3]}`);
 };
 

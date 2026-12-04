@@ -152,7 +152,7 @@ export class PlayerHand {
     this.tiles.splice(index, 1);
   }
 
-  debugStatus(): any {
+  debugStatus() {
     return {
       tiles: this.tiles.join(""),
       length: this.tiles.length,

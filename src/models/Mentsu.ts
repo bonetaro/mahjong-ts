@@ -1,7 +1,6 @@
 import type { 牌, 面子like, 槓子like, 刻子like, 順子like, PlayerDirection, 数牌, 塔子like } from "../types/MahjongTypes.js";
 import { CustomError } from "../lib/CustomError.js";
 import { Tile } from "./Tile.js";
-import { logger } from "../lib/logging.js";
 
 export interface IMentsu {
   get tiles(): 牌[];

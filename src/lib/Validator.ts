@@ -33,8 +33,7 @@ export class Validator {
 
   static isValidPlayerDrawTilesList(playerDrawTilesList: PlayerDrawTiles[], kingsTiles: 牌[]): boolean {
     const tiles = playerDrawTilesList
-      .map((playerDrawTiles) => playerDrawTiles.hand.tiles.concat(playerDrawTiles.drawTiles))
-      .flatMap((x) => x)
+      .flatMap((playerDrawTiles) => playerDrawTiles.hand.tiles.concat(playerDrawTiles.drawTiles))
       .concat(kingsTiles);
 
     const group = Object.groupBy(tiles, (t) => t);

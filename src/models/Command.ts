@@ -32,7 +32,7 @@ export class DiscardCommand extends BasePlayerCommand {
     super(who);
   }
 
-  execute(roundHand: GameRoundHand): void {
+  execute(_roundHand: GameRoundHand): void {
     this.who.discardTile(this.tile);
     this.who.sortHandTiles();
   }
@@ -46,7 +46,7 @@ export class TsumoCommand extends BasePlayerCommand {
     super(who);
   }
 
-  execute(roundHand: GameRoundHand): void {}
+  execute(_roundHand: GameRoundHand): void {}
 }
 
 // 暗槓
@@ -138,7 +138,7 @@ export class RonCommand extends BaseOtherPlayersCommand {
     super(who, direction, tile);
   }
 
-  execute(roundHand: GameRoundHand): void {}
+  execute(_roundHand: GameRoundHand): void {}
 }
 
 // 槍槓
@@ -150,7 +150,7 @@ export class ChankanRonCommand extends BaseOtherPlayersCommand {
     super(who, direction, tile);
   }
 
-  execute(roundHand: GameRoundHand): void {}
+  execute(_roundHand: GameRoundHand): void {}
 }
 
 export class PonCommand extends BaseOtherPlayersCommand {

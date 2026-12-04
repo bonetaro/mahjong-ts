@@ -102,7 +102,7 @@ export class GameRoundHandPlayer {
     this._discardTiles = [];
   }
 
-  debugDiscardStatus(): any {
+  debugDiscardStatus() {
     return {
       tiles: this.discardStatus,
       length: this._discardTiles.length,
