@@ -36,7 +36,7 @@ export class GameRoundHand {
 
   // 河（4人分）。東家から順に並べ、手番のプレイヤーの行に ">" を付ける
   get riverStatus(): string {
-    const lines = this.players.map((player) => `${player.id == this.currentPlayer.id ? ">" : " "} ${player.riverStatus}`);
+    const lines = this.players.map((player) => `${player.id === this.currentPlayer.id ? ">" : " "} ${player.riverStatus}`);
     return ["河", ...lines].join("\n");
   }
 
@@ -117,7 +117,7 @@ export class GameRoundHand {
   };
 
   setCurrentPlayer(player: GameRoundHandPlayer): void {
-    const index = this.players.findIndex((p) => p.id == player.id);
+    const index = this.players.findIndex((p) => p.id === player.id);
     this.setPlayerIndex(index);
   }
 

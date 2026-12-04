@@ -67,7 +67,7 @@ export abstract class BaseNormalShantenCalculator extends BaseShantenCalculator 
   // 前の種類から順に、その種類の牌を「刻子・順子・対子・塔子・浮き牌」のどれとして取るかを試す
   private searchBlocks(counts: number[], index: number, blocks: Blocks, visit: (blocks: Blocks) => void): void {
     // 牌が残っている種類まで進める
-    while (index < counts.length && counts[index] == 0) {
+    while (index < counts.length && counts[index] === 0) {
       index++;
     }
 

@@ -17,7 +17,7 @@ test("table initialize tiles is 4 tiles each type ", () => {
   const tiles = GameTable.initializeTiles();
   const group = Object.groupBy(tiles, (t) => t);
 
-  expect(Object.values(group).every((sameTiles) => sameTiles.length == 4)).toBe(true);
+  expect(Object.values(group).every((sameTiles) => sameTiles.length === 4)).toBe(true);
 });
 
 // 洗牌（GameTable.shuffleTiles）

@@ -23,7 +23,7 @@ tiles.push("2s"); // 13
 
 test("コマンドが1つの時は空文字を返す", () => {
   const hand = new PlayerHand(tiles.map((s) => Tile.toTile(s)));
-  hand.tiles = hand.tiles.filter((tile, index) => index == 0); // 裸単騎
+  hand.tiles = hand.tiles.filter((tile, index) => index === 0); // 裸単騎
   const creator = new CommandTextCreator(commandList);
   const text = creator.createPlayerCommandText();
 

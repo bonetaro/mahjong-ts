@@ -178,7 +178,7 @@ export class Tile {
     const color = tile[1];
     const color2 = tile2[1];
 
-    return color == color2;
+    return color === color2;
   }
 
   static nextTile(pai: 牌): 牌 {
@@ -226,7 +226,7 @@ export class Tile {
 
   // 表示用の文字列を並べてつなぐ。間には、直前の文字列に応じたスペース（paddingAfter）を挟む
   static joinEmojis(parts: string[]): string {
-    return parts.map((part, index) => (index == 0 ? part : `${Tile.paddingAfter(parts[index - 1])}${part}`)).join("");
+    return parts.map((part, index) => (index === 0 ? part : `${Tile.paddingAfter(parts[index - 1])}${part}`)).join("");
   }
 
   // 絵文字のあとに、はみ出し用のスペース（paddingAfter）を付ける。例: "🀇 " "🀄"

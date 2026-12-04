@@ -28,7 +28,7 @@ class Logger {
   }
 
   private log = (level: string, message: any, meta?: any): void => {
-    if (typeof message == "object") {
+    if (typeof message === "object") {
       message = JSON.stringify(message);
     }
 
@@ -92,7 +92,7 @@ class Logger {
 
           return (
             `[${timestamp}] ${level}: ${message}` +
-            (level != "info" ? `${etc && Object.keys(etc).length ? "\n" + JSON.stringify(etc, null, 2) : ""}` : "")
+            (level !== "info" ? `${etc && Object.keys(etc).length ? "\n" + JSON.stringify(etc, null, 2) : ""}` : "")
           );
         })
       ),

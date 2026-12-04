@@ -118,12 +118,12 @@ export class Game {
 
   // 局生成
   createRoundHand() {
-    if (this.roundCount == 0 || this.currentRound.hands.length % 4 == 0) {
+    if (this.roundCount === 0 || this.currentRound.hands.length % 4 === 0) {
       this.createRound();
     }
 
     // 半荘の最初の局か（局を追加する前に判定する）
-    const isFirstRoundHand = this.roundCount == 1 && this.currentRound.hands.length == 0;
+    const isFirstRoundHand = this.roundCount === 1 && this.currentRound.hands.length === 0;
 
     const players = this.createRoundHandPlayers(this.currentRound.hands.length + 1);
     this.currentRound.hands.push(new GameRoundHand(players, this.input, this.createGameTable(isFirstRoundHand)));
@@ -131,7 +131,7 @@ export class Game {
 
   isLastRoundHand(): boolean {
     // 南4局で終わり
-    return this._rounds.length == 2 && this.currentRound.hands.length == 4;
+    return this._rounds.length === 2 && this.currentRound.hands.length === 4;
   }
 
   // チート（配牌固定）は、半荘の最初の局だけに使う

@@ -60,7 +60,7 @@ test("局のプレイヤーは元の人（Person）を指し、局が変わっ�
 
   // 同じ名前の人は、1局目と2局目で同じ ID で、元の Person そのもの（同じオブジェクト）を指す
   originalPlayers.forEach((player) => {
-    const roundHandPlayer = secondHandPlayers.find((p) => p.name == player.name);
+    const roundHandPlayer = secondHandPlayers.find((p) => p.name === player.name);
     expect(roundHandPlayer?.id).toBe(player.id);
     expect(roundHandPlayer?.person).toBe(player);
   });

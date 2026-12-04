@@ -66,7 +66,7 @@ export const selectCommand = async (message: string, hand: PlayerHand | null, co
   }
 
   const commandChoices = commandTypeList
-    .filter((type) => type != "discard") // 捨てるコマンドは、牌の選択肢を表示するので不要
+    .filter((type) => type !== "discard") // 捨てるコマンドは、牌の選択肢を表示するので不要
     .map((type) => {
       return {
         name: CommandTypeNames[type],

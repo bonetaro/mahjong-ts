@@ -30,13 +30,13 @@ export class KanCalculator extends MentsuCalculator {
   }
 
   canDaiminkan(tile: 牌): boolean {
-    return this.hand.tiles.filter((t) => t == tile).length == 3;
+    return this.hand.tiles.filter((t) => t === tile).length === 3;
   }
 }
 
 export class PonCalculator extends MentsuCalculator {
   canPon(tile: 牌): boolean {
-    return this.hand.tiles.filter((t) => t == tile).length >= 2;
+    return this.hand.tiles.filter((t) => t === tile).length >= 2;
   }
 }
 

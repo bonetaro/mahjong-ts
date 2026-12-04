@@ -13,7 +13,7 @@ export class Validator {
     const group = Object.groupBy(tiles, (t) => t);
     if (!Validator.isValidFourByTileType(group)) {
       const wrongs = Object.entries(group)
-        .filter(([, sameTiles]) => sameTiles.length != 4)
+        .filter(([, sameTiles]) => sameTiles.length !== 4)
         .map(([tile]) => tile);
       logger.error("count per tile type is NOT 4", wrongs);
       return false;
@@ -28,7 +28,7 @@ export class Validator {
   }
 
   static isValidFourByTileType(group: { [key: string]: 牌[] }) {
-    return Object.keys(group).every((key) => group[key].length == 4);
+    return Object.keys(group).every((key) => group[key].length === 4);
   }
 
   static isValidPlayerDrawTilesList(playerDrawTilesList: PlayerDrawTiles[], kingsTiles: 牌[]): boolean {
@@ -39,7 +39,7 @@ export class Validator {
 
     const group = Object.groupBy(tiles, (t) => t);
     const wrong = Object.entries(group)
-      .filter(([, sameTiles]) => sameTiles.length != 4)
+      .filter(([, sameTiles]) => sameTiles.length !== 4)
       .map(([tile]) => tile);
     if (wrong.length > 0) {
       throw new CustomError({
@@ -52,12 +52,12 @@ export class Validator {
   }
 
   static isValidPlayerDrawTiles(playerDrawTiles: PlayerDrawTiles, less: boolean): boolean {
-    if (playerDrawTiles.hand.tiles.length != 13) {
+    if (playerDrawTiles.hand.tiles.length !== 13) {
       throw new CustomError(playerDrawTiles.hand);
     }
 
     const drawTilesCount = less ? 17 : 18;
-    if (playerDrawTiles.drawTiles.length != drawTilesCount) {
+    if (playerDrawTiles.drawTiles.length !== drawTilesCount) {
       throw new CustomError(playerDrawTiles.drawTiles);
     }
 

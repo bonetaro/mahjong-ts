@@ -119,7 +119,7 @@ type funcReturnBoolean = is対子Func<["2m", "2m"]>;
 type funcReturnFalse = is対子Func<["2m", "1m"]>;
 
 // const isToitsu: is対子Func<["2m", "2m"]> = (tiles: ["2m", "2m"]): boolean => isToitsuTiles<["2m", "2m"]>(tiles);
-const isToitsuTiles = <T extends 牌[]>(tiles: string[]): tiles is 対子like => Tile.isSuits(tiles[0]) && tiles[0] == tiles[1];
+const isToitsuTiles = <T extends 牌[]>(tiles: string[]): tiles is 対子like => Tile.isSuits(tiles[0]) && tiles[0] === tiles[1];
 
 test("is対子", () => {
   const twoStrings = ["3m", "sz"];

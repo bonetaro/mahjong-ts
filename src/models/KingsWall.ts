@@ -9,7 +9,7 @@ export class KingsWall {
   private _doraTileIndexList: number[] = [4]; // 王牌の先頭からのindex
 
   constructor(wall: Wall) {
-    if (wall.tilesCount != 14) {
+    if (wall.tilesCount !== 14) {
       throw new CustomError(`Tiles count is ${wall.tilesCount}. 王牌 is 14 tiles.`);
     }
 
