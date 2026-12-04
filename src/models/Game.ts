@@ -49,7 +49,9 @@ export class Game {
   }
 
   rollDices(): number {
-    this._dices.forEach((dice) => dice.roll());
+    this._dices.forEach((dice) => {
+      dice.roll();
+    });
 
     logger.debug(`サイコロを振りました: ${this._dices.map((dice) => dice.toEmoji()).join(" ")}`);
 
@@ -69,7 +71,9 @@ export class Game {
 
     const firstDealerNumber = randomNumber();
     players = players.splice(firstDealerNumber).concat(players);
-    this.players.forEach((_, index) => (this.players[index] = players[index]));
+    this.players.forEach((_, index) => {
+      this.players[index] = players[index];
+    });
 
     logger.debug(`起家：${this.players[0].name}`);
   }
@@ -84,7 +88,9 @@ export class Game {
     logger.info(this.currentRoundHand.name(this));
 
     // プレイヤーの状態を初期化
-    this.currentRoundHand.players.forEach((player) => player.init());
+    this.currentRoundHand.players.forEach((player) => {
+      player.init();
+    });
 
     // テーブルに牌の山を積む
     this.currentRoundHand.table.buildWalls();
@@ -100,7 +106,9 @@ export class Game {
     this.currentRoundHand.dealStartingTilesToPlayers();
 
     // 牌を整列
-    this.currentRoundHand.players.forEach((player) => player.sortHandTiles());
+    this.currentRoundHand.players.forEach((player) => {
+      player.sortHandTiles();
+    });
   };
 
   nextRoundHand = async (): Promise<boolean> => {

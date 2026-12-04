@@ -23,7 +23,9 @@ type Blocks = { shuntsu: number; koutsu: number; pair: number; tatsu: number };
 // 手牌を「34種それぞれ何枚あるか」の配列にする
 const toCounts = (tiles: 牌[]): number[] => {
   const counts = new Array<number>(TileKinds.length).fill(0);
-  tiles.forEach((tile) => counts[TileKinds.indexOf(tile)]++);
+  tiles.forEach((tile) => {
+    counts[TileKinds.indexOf(tile)]++;
+  });
   return counts;
 };
 
@@ -79,9 +81,13 @@ export abstract class BaseNormalShantenCalculator extends BaseShantenCalculator 
 
     // indexes の牌を取り除いて続きを探し、終わったら戻す
     const take = (indexes: number[], next: Blocks) => {
-      indexes.forEach((i) => counts[i]--);
+      indexes.forEach((i) => {
+        counts[i]--;
+      });
       this.searchBlocks(counts, index, next, visit);
-      indexes.forEach((i) => counts[i]++);
+      indexes.forEach((i) => {
+        counts[i]++;
+      });
     };
 
     const isSuit = index < SuitKindsCount;

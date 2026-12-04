@@ -80,5 +80,7 @@ test("全員がツモ切りすると、山が尽きて流局する", async () =>
   const discardCount = roundHand.players.reduce((sum, player) => sum + player.discardTiles.length, 0);
   expect(discardCount).toBe(restTilesCount);
   // 手牌は13枚に戻っている
-  roundHand.players.forEach((player) => expect(player.hand.tiles).toHaveLength(13));
+  roundHand.players.forEach((player) => {
+    expect(player.hand.tiles).toHaveLength(13);
+  });
 });

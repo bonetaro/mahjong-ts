@@ -23,7 +23,6 @@ const readInput = async (message: string): Promise<string> => {
 };
 
 export const readCommand = async (message: string, condition?: (input: string) => boolean): Promise<string> => {
-  // eslint-disable-next-line no-constant-condition
   while (true) {
     const ans = await readInput(message);
 

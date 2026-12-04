@@ -24,7 +24,9 @@ const allTiles: 牌[] = kinds.flatMap((kind) => [kind, kind, kind, kind]);
 // 同じ牌が4枚を超えていないか
 const isValidTiles = (tiles: 牌[]): boolean => {
   const counts = new Map<牌, number>();
-  tiles.forEach((tile) => counts.set(tile, (counts.get(tile) ?? 0) + 1));
+  tiles.forEach((tile) => {
+    counts.set(tile, (counts.get(tile) ?? 0) + 1);
+  });
   return Array.from(counts.values()).every((count) => count <= 4);
 };
 

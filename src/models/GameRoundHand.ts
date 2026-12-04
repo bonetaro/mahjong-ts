@@ -1,4 +1,3 @@
-/* eslint-disable no-constant-condition */
 import type { FourMembers, PlayerDirection, PlayerIndex, 牌 } from "../types/MahjongTypes.js";
 import { isPlayerIndex } from "../types/MahjongTypeGuards.js";
 import { DrawTile, Tile } from "./Tile.js";
@@ -61,10 +60,16 @@ export class GameRoundHand {
     logger.debug("game dealStartTilesToPlayers");
 
     // 各プレイヤー4枚ずつ3回牌をつもる
-    [...Array(3)].forEach(() => this.players.forEach((player) => player.drawTiles(this.dealTiles(4))));
+    [...Array(3)].forEach(() => {
+      this.players.forEach((player) => {
+        player.drawTiles(this.dealTiles(4));
+      });
+    });
 
     // 各プレイヤー1枚牌をつもる
-    this.players.forEach((player) => player.drawTiles(this.dealTiles(1)));
+    this.players.forEach((player) => {
+      player.drawTiles(this.dealTiles(1));
+    });
   }
 
   // ポン、チー、カン(大明槓)を実行
@@ -99,7 +104,7 @@ export class GameRoundHand {
 
   // 局のループ
   mainLoop = async () => {
-    do {
+    while (true) {
       const turnResult = await new Turn(this, this.input).run();
 
       if (turnResult.playerWin) {
@@ -113,7 +118,7 @@ export class GameRoundHand {
       }
 
       this.setNextPlayer();
-    } while (true);
+    }
   };
 
   setCurrentPlayer(player: GameRoundHandPlayer): void {

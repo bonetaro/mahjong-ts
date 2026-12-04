@@ -3,6 +3,7 @@ import { Tile } from "./Tile.js";
 import { Wall } from "./Wall.js";
 import { DragonChars, WindChar, ManduChar, PinduChar, DragonChar, SouduChar, WindChars } from "../constants.js";
 import { CustomError } from "../lib/CustomError.js";
+import { Helper } from "../lib/helper.js";
 import { Validator } from "../lib/Validator.js";
 import { logger } from "../lib/logging.js";
 import type { 数牌の色, 牌 } from "../types/MahjongTypes.js";
@@ -144,6 +145,8 @@ export class GameTable {
           return Tile.toPinzu(n + color);
         case SouduChar:
           return Tile.toSouzu(n + color);
+        default:
+          return Helper.assertNever(color);
       }
     });
   }

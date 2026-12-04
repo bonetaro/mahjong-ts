@@ -109,7 +109,7 @@ type first2InTwo = FirstElementInTwo<["2m", "1m"]>;
 type secondInTwo = SecondElementInTwo<["1m", "3m"]>;
 type second2InTwo = SecondElementInTwo<["3m", "2m"]>;
 
-export type is対子Func<T extends 対子like> = FirstElementInTwo<T> extends SecondElementInTwo<T>
+type is対子Func<T extends 対子like> = FirstElementInTwo<T> extends SecondElementInTwo<T>
   ? SecondElementInTwo<T> extends 牌
     ? (values: unknown[]) => boolean
     : (values: unknown[]) => false
@@ -144,7 +144,7 @@ type first2InThree = FirstElementInThree<["2m", "1m", "3m"]>;
 type secondInThree = SecondElementInThree<["1m", "3m", "2m"]>;
 type thirdInThree = ThirdElementInThree<["3m", "2m", "1m"]>;
 
-export type is刻子Func<T extends 刻子like> = FirstElementInThree<T> extends SecondElementInThree<T>
+type is刻子Func<T extends 刻子like> = FirstElementInThree<T> extends SecondElementInThree<T>
   ? SecondElementInThree<T> extends ThirdElementInThree<T>
     ? ThirdElementInThree<T> extends 牌
       ? (values: unknown[]) => boolean
@@ -163,7 +163,7 @@ type first2InFour = FirstElementInFour<["2m", "4m", "1m", "3m"]>;
 type secondInFour = SecondElementInFour<["1m", "3m", "4m", "2m"]>;
 type second2InFour = SecondElementInFour<["3m", "4m", "2m", "1m"]>;
 
-export type is槓子Func<T extends 槓子like> = FirstElementInFour<T> extends SecondElementInFour<T>
+type is槓子Func<T extends 槓子like> = FirstElementInFour<T> extends SecondElementInFour<T>
   ? SecondElementInFour<T> extends ThirdElementInFour<T>
     ? ThirdElementInFour<T> extends FourthElementInFour<T>
       ? FourthElementInFour<T> extends 牌

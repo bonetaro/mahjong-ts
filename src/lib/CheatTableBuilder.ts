@@ -83,8 +83,12 @@ export class CheatTableBuilder {
     this._playerDrawTilesList[index] = new PlayerDrawTiles(new PlayerHand([...playerDrawTiles.hand.tiles]), [...playerDrawTiles.drawTiles]);
 
     // イカサマ配牌とツモ牌をテーブルの山から除く
-    playerDrawTiles.hand.tiles.forEach((tile) => this._baseCheatTable.removeTile(tile));
-    playerDrawTiles.drawTiles.forEach((tile) => this._baseCheatTable.removeTile(tile));
+    playerDrawTiles.hand.tiles.forEach((tile) => {
+      this._baseCheatTable.removeTile(tile);
+    });
+    playerDrawTiles.drawTiles.forEach((tile) => {
+      this._baseCheatTable.removeTile(tile);
+    });
   }
 
   // PlayerDealedTilesの不十分な牌を補う

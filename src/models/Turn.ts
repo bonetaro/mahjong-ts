@@ -1,5 +1,3 @@
-/* eslint-disable no-case-declarations */
-/* eslint-disable no-constant-condition */
 import { CustomError } from "../lib/CustomError.js";
 import { Helper } from "../lib/helper.js";
 import { logger } from "../lib/logging.js";
