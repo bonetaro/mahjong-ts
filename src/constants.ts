@@ -26,3 +26,8 @@ export const TileTypeSort = [ManduChar, PinduChar, SouduChar, WindChar, DragonCh
 
 export const PlayerIndexList = [0, 1, 2, 3] as const;
 export const PlayerDirectionList = ["self", "toTheRight", "opposite", "toTheLeft"] as const;
+// 方向の名前（ある人から見て、ほかの人がどこにいるか）。方向が増えて書き漏らすと、satisfies がコンパイルエラーにする
+export const PlayerDirectionNames = { self: "自家", toTheRight: "下家", opposite: "対面", toTheLeft: "上家" } as const satisfies Record<
+  (typeof PlayerDirectionList)[number],
+  string
+>;

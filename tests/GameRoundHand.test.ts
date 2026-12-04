@@ -3,6 +3,7 @@ import { DiscardCommand, RonCommand, TsumoCommand } from "../src/models/Command.
 import { Game } from "../src/models/Game.js";
 import { CheatOption, GameOption } from "../src/models/GameOption.js";
 import { OtherPlayersTurnResult, PlayerTurnResult } from "../src/models/TurnResult.js";
+import { AnKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { Person } from "../src/models/Person.js";
 import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
@@ -65,6 +66,21 @@ test("河は東家から順に4人分を並べ、手番のプレイヤーの行�
   expect(lines[2]).toBe(`  南家 ${south.name}: []`);
   expect(lines[3]).toBe(`  西家 ${west.name}: []`);
   expect(lines[4]).toBe(`  北家 ${north.name}: []`);
+});
+
+test("鳴いている人の河の下にだけ、副露の行を足す", () => {
+  const roundHand = createRoundHand();
+  const [east, south] = roundHand.players;
+  // 南家が、対面（北家）から 🀄 をポンし、暗槓もしている
+  south.hand.openMentsuList = [new MinKouMentsu("rd", "opposite"), new AnKanMentsu("nw")];
+
+  const lines = roundHand.riverStatus.split("\n");
+
+  expect(lines).toHaveLength(6);
+  expect(lines[1]).toBe(`> 東家 ${east.name}: []`);
+  expect(lines[2]).toBe(`  南家 ${south.name}: []`);
+  expect(lines[3]).toBe("    副露: ポン 🀄(🀄) 🀄 rd（対面から）  暗槓 🀫 🀃 🀃 🀫 nw");
+  expect(lines[4]).toMatch(/^ {2}西家/);
 });
 
 test("局の進み具合に、残りの山の枚数とドラを出す", () => {

@@ -35,8 +35,12 @@ export class GameRoundHand {
   }
 
   // 河（4人分）。東家から順に並べ、手番のプレイヤーの行に ">" を付ける
+  // 鳴いている人（暗槓を含む）は、その下に副露の行を足す。方向（上家など）は、その行の人から見たもの
   get riverStatus(): string {
-    const lines = this.players.map((player) => `${player.id === this.currentPlayer.id ? ">" : " "} ${player.riverStatus}`);
+    const lines = this.players.flatMap((player) => {
+      const river = `${player.id === this.currentPlayer.id ? ">" : " "} ${player.riverStatus}`;
+      return player.hand.openMentsuList.length > 0 ? [river, `    副露: ${player.hand.meldStatus}`] : [river];
+    });
     return ["河", ...lines].join("\n");
   }
 

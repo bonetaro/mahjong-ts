@@ -72,12 +72,18 @@ export class PlayerHand {
     testList.push(`[${emojis}${Tile.paddingAfter(emojis)}(${this.mojiStatus})]`);
 
     if (this.openMentsuList.length > 0) {
-      testList.push(`副露牌 [${this._openMentsuList.map((mentsu) => `${mentsu.status()}`).join(" ")}]`);
+      testList.push(`副露 [${this.meldStatus}]`);
     }
 
     testList.push(PlayerHand.toShantenText(this.calculateShanten()));
 
     return testList.join(" ");
+  }
+
+  // 副露（鳴いた面子と暗槓）を並べる。手牌の表示と局の状況（河）の両方で使う
+  // 例: "ポン 🀄(🀄)🀄 rd（対面から）  暗槓 🀫🀃 🀃 🀫 nw"。面子の間は、1つの面子の中より広く空ける
+  get meldStatus(): string {
+    return this.openMentsuList.map((mentsu) => mentsu.status()).join("  ");
   }
 
   // シャンテン数を表示用の文字にする。計算（calculateShanten）は数のまま返し、言葉にするのは表示の側で行う

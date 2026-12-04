@@ -101,8 +101,8 @@ export class KaKanCommand extends BasePlayerCommand {
 
     // 加槓する牌を手牌から除く
     this.who.hand.removeTile(this.tile);
-    // 加槓される明刻から鳴いた相手を取り出し、明槓子を作る
-    const minkanMentsu = new MinKanMentsu(this.tile, minkouMentsuList[0].fromPlayerDirection);
+    // 加槓される明刻から鳴いた相手を取り出し、明槓子を作る（加槓でできたことを持たせる。槓子になったあとでは大明槓と見分けられない）
+    const minkanMentsu = new MinKanMentsu(this.tile, minkouMentsuList[0].fromPlayerDirection, "kakan");
     // ベースとなった明刻を除き、作成した明槓子をさらす
     this.who.hand.openMentsuList = [...openMentsuList.filter((mentsu) => !isBaseMinkou(mentsu)), minkanMentsu];
   }

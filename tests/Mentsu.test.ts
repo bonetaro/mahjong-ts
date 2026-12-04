@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ChiMentsu, Mentsu, MinKouMentsu } from "../src/models/Mentsu.js";
+import { AnKanMentsu, ChiMentsu, Mentsu, MinKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import { Tile } from "../src/models/Tile.js";
 
@@ -31,6 +31,26 @@ test("チー面子は、シャンテン数を計算しても牌の順番（鳴�
 
 test("🀄 をポンしたときは、🀄 の後ろにスペースを入れない", () => {
   expect(new MinKouMentsu("rd", "toTheLeft").emojiStatus()).toBe("(🀄) 🀄🀄");
+});
+
+// 面子の表示は「種類 絵文字 文字（方向から）」。方向は鳴いた人から見たもの
+test("ポンの表示に、種類とどこから鳴いたかを出す", () => {
+  expect(new MinKouMentsu("1m", "toTheLeft").status()).toBe(`ポン (${e} ) ${e} ${e} 1m（上家から）`);
+  expect(new MinKouMentsu("1m", "opposite").status()).toBe(`ポン ${e} (${e} ) ${e} 1m（対面から）`);
+  expect(new MinKouMentsu("1m", "toTheRight").status()).toBe(`ポン ${e} ${e} (${e} ) 1m（下家から）`);
+});
+
+test("チーの表示は、いつも上家から", () => {
+  expect(new ChiMentsu("3m", ["1m", "2m"]).status()).toBe(`チー (${Tile.toEmoji("3m")} ) ${Tile.toEmoji("1m")} ${Tile.toEmoji("2m")} 3m1m2m（上家から）`);
+});
+
+test("明槓は、大明槓と加槓を書き分ける", () => {
+  expect(new MinKanMentsu("1m", "opposite").status()).toBe(`大明槓 ${e} (${e} ) ${e} ${e} 1m（対面から）`);
+  expect(new MinKanMentsu("1m", "opposite", "kakan").status()).toBe(`加槓 ${e} (${e} ) ${e} ${e} 1m（対面から）`);
+});
+
+test("暗槓の表示は、両端を牌の背にし、方向を出さない", () => {
+  expect(new AnKanMentsu("1m").status()).toBe(`暗槓 🀫 ${e} ${e} 🀫 1m`);
 });
 
 test("isRunMentsu は、同じ色の連続した数牌3枚のときだけ true", () => {

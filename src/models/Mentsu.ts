@@ -1,6 +1,7 @@
 import type { 牌, 面子like, 槓子like, 刻子like, 順子like, PlayerDirection, 数牌, 塔子like } from "../types/MahjongTypes.js";
 import { CustomError } from "../lib/CustomError.js";
 import { Tile } from "./Tile.js";
+import { PlayerDirectionNames } from "../constants.js";
 
 export interface IMentsu {
   get tiles(): 牌[];
@@ -23,9 +24,20 @@ export abstract class Mentsu<T extends 面子like> implements IMentsu {
     return this._tiles;
   }
 
+  // 面子の表示。例: "ポン 🀄(🀄)🀄 rd（対面から）"、"暗槓 🀫🀃 🀃 🀫 nw"
+  // 手牌の表示と局の状況の両方がここを使うので、書き方を変えるときはここだけを直せばよい
   status(): string {
-    return `${this.emojiStatus()} (${this.mojiStatus()})`;
+    return `${this.kindName} ${this.emojiStatus()} ${this.mojiStatus()}${this.fromText()}`;
   }
+
+  // 面子の種類の名前（ポン・チー・大明槓・加槓・暗槓など）
+  abstract get kindName(): string;
+
+  // どこから鳴いたか。鳴いた面子だけが書く（暗槓・暗刻は鳴いていないので空）
+  protected fromText(): string {
+    return "";
+  }
+
   abstract emojiStatus(): string;
 
   abstract mojiStatus(): string;
@@ -73,6 +85,13 @@ export interface OpenMentsu {
   get fromPlayerDirection(): PlayerDirection;
 }
 
+// 鳴いた方向の表示。方向は鳴いた人から見たもの（例: "（対面から）"）
+const fromDirectionText = (direction: PlayerDirection): string => `（${PlayerDirectionNames[direction]}から）`;
+
+// 明槓の種類。大明槓（捨て牌をカン）か、加槓（ポンした明刻に1枚足す）か
+// 槓子になったあとでは見分けられないので、作るときに決める
+export type MinKanKind = "daiminkan" | "kakan";
+
 abstract class KanMentsu extends Mentsu<槓子like> {
   constructor(tile: 牌) {
     const tiles = [tile, tile, tile, tile];
@@ -103,6 +122,10 @@ export class AnKanMentsu extends KanMentsu {
     super(tile);
   }
 
+  get kindName(): string {
+    return "暗槓";
+  }
+
   emojiStatus(): string {
     return Tile.joinEmojis(this.tiles.map((tile, index) => Tile.toEmoji(tile, index === 0 || index === 3)));
   }
@@ -116,6 +139,10 @@ export class AnKanMentsu extends KanMentsu {
 export class AnKouMentsu extends KoutsuMentsu {
   constructor(tile: 牌) {
     super(tile);
+  }
+
+  get kindName(): string {
+    return "暗刻";
   }
 
   emojiStatus(): string {
@@ -141,6 +168,14 @@ export class ChiMentsu extends Mentsu<順子like> implements OpenMentsu {
     return "toTheLeft";
   }
 
+  get kindName(): string {
+    return "チー";
+  }
+
+  protected override fromText(): string {
+    return fromDirectionText(this.fromPlayerDirection);
+  }
+
   emojiStatus(): string {
     return Tile.joinEmojis(this.tiles.map((tile) => (tile === this.calledTile ? Tile.toCalledEmoji(tile) : Tile.toEmoji(tile))));
   }
@@ -157,6 +192,14 @@ export class MinKouMentsu extends KoutsuMentsu implements OpenMentsu {
     public readonly fromPlayerDirection: PlayerDirection
   ) {
     super(calledTile);
+  }
+
+  get kindName(): string {
+    return "ポン";
+  }
+
+  protected override fromText(): string {
+    return fromDirectionText(this.fromPlayerDirection);
   }
 
   emojiStatus(): string {
@@ -177,7 +220,11 @@ export class MinKanMentsu extends KanMentsu implements OpenMentsu {
   private _calledTile: 牌;
   private _fromPlayerDirection: PlayerDirection;
 
-  constructor(calledTile: 牌, fromPlayerDirection: PlayerDirection) {
+  constructor(
+    calledTile: 牌,
+    fromPlayerDirection: PlayerDirection,
+    public readonly kind: MinKanKind = "daiminkan"
+  ) {
     super(calledTile);
 
     this._calledTile = calledTile;
@@ -190,6 +237,14 @@ export class MinKanMentsu extends KanMentsu implements OpenMentsu {
 
   get fromPlayerDirection(): PlayerDirection {
     return this._fromPlayerDirection;
+  }
+
+  get kindName(): string {
+    return this.kind === "kakan" ? "加槓" : "大明槓";
+  }
+
+  protected override fromText(): string {
+    return fromDirectionText(this.fromPlayerDirection);
   }
 
   emojiStatus(): string {

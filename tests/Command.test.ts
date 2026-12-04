@@ -115,6 +115,9 @@ test("加槓すると、もとのツモ牌を手牌に並べてから嶺上牌�
 
   // 11枚 - 1枚（加槓）+ 1枚（嶺上牌）
   expect(playerA.hand.tiles).toHaveLength(11);
-  expect(playerA.hand.openMentsuList[0]).toBeInstanceOf(MinKanMentsu);
+  const mentsu = playerA.hand.openMentsuList[0];
+  expect(mentsu).toBeInstanceOf(MinKanMentsu);
+  // 加槓でできたことと、もとのポンの方向を引き継ぐ
+  expect(mentsu).toMatchObject({ kind: "kakan", fromPlayerDirection: "toTheLeft" });
   expectSortedWithKingsTileAtEnd(playerA.hand);
 });
