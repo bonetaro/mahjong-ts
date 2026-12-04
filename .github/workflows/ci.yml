@@ -1,0 +1,33 @@
+# push と pull request のたびに、型チェック・Lint と整形・テスト・循環参照を Linux 上で確かめる
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# ワークフローに許すのは、リポジトリの読み取りだけ（最小権限）
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc # 手元と同じ Node 26
+          cache: npm
+
+      # lock ファイルどおりに入れる（手元と同じ版になる）
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      # Biome（Lint と整形の確認。ファイルは書き換えない）
+      - run: npm run check
+
+      - run: npm test
+
+      - run: npm run circular

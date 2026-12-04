@@ -49,7 +49,9 @@ export class Game {
   }
 
   rollDices(): number {
-    this._dices.forEach((dice) => dice.roll());
+    this._dices.forEach((dice) => {
+      dice.roll();
+    });
 
     logger.debug(`サイコロを振りました: ${this._dices.map((dice) => dice.toEmoji()).join(" ")}`);
 
@@ -69,7 +71,9 @@ export class Game {
 
     const firstDealerNumber = randomNumber();
     players = players.splice(firstDealerNumber).concat(players);
-    this.players.forEach((_, index) => (this.players[index] = players[index]));
+    this.players.forEach((_, index) => {
+      this.players[index] = players[index];
+    });
 
     logger.debug(`起家：${this.players[0].name}`);
   }
@@ -84,7 +88,9 @@ export class Game {
     logger.info(this.currentRoundHand.name(this));
 
     // プレイヤーの状態を初期化
-    this.currentRoundHand.players.forEach((player) => player.init());
+    this.currentRoundHand.players.forEach((player) => {
+      player.init();
+    });
 
     // テーブルに牌の山を積む
     this.currentRoundHand.table.buildWalls();
@@ -100,7 +106,9 @@ export class Game {
     this.currentRoundHand.dealStartingTilesToPlayers();
 
     // 牌を整列
-    this.currentRoundHand.players.forEach((player) => player.sortHandTiles());
+    this.currentRoundHand.players.forEach((player) => {
+      player.sortHandTiles();
+    });
   };
 
   nextRoundHand = async (): Promise<boolean> => {
@@ -118,12 +126,12 @@ export class Game {
 
   // 局生成
   createRoundHand() {
-    if (this.roundCount == 0 || this.currentRound.hands.length % 4 == 0) {
+    if (this.roundCount === 0 || this.currentRound.hands.length % 4 === 0) {
       this.createRound();
     }
 
     // 半荘の最初の局か（局を追加する前に判定する）
-    const isFirstRoundHand = this.roundCount == 1 && this.currentRound.hands.length == 0;
+    const isFirstRoundHand = this.roundCount === 1 && this.currentRound.hands.length === 0;
 
     const players = this.createRoundHandPlayers(this.currentRound.hands.length + 1);
     this.currentRound.hands.push(new GameRoundHand(players, this.input, this.createGameTable(isFirstRoundHand)));
@@ -131,7 +139,7 @@ export class Game {
 
   isLastRoundHand(): boolean {
     // 南4局で終わり
-    return this._rounds.length == 2 && this.currentRound.hands.length == 4;
+    return this._rounds.length === 2 && this.currentRound.hands.length === 4;
   }
 
   // チート（配牌固定）は、半荘の最初の局だけに使う

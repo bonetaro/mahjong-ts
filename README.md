@@ -1,4 +1,7 @@
 # mahjong-ts
+
+[![CI](https://github.com/bonetaro/mahjong-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/bonetaro/mahjong-ts/actions/workflows/ci.yml)
+
 麻雀をtypescriptで実装してみました。
 
 麻雀ゲームをつくるのが目的ではありません。
@@ -23,7 +26,9 @@ npm start
 ```
 npm test            # テスト（Vitest）
 npm run typecheck   # 型チェック（tsc）
-npm run lint        # Lint（ESLint）
+npm run lint        # Lint（Biome）
+npm run format      # 整形（Biome。ファイルを書き換える）
+npm run check       # Lint と整形の確認をまとめて行う（書き換えない）
 npm run circular    # 循環参照の検出（dpdm。型だけの import は数えない）
 ```
 

@@ -3,7 +3,7 @@ import { CheatTableBuilder } from "../src/lib/CheatTableBuilder.js";
 import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import { Tile } from "../src/models/Tile.js";
-import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
+import type { FourMembers } from "../src/types/MahjongTypes.js";
 
 const playerDrawTilesList: FourMembers<PlayerDrawTiles> = [
   new PlayerDrawTiles(new PlayerHand("1m1m1m1m9m2m3m1p3m4m4m2s3s")),
@@ -39,13 +39,10 @@ test("CheatTableBuilder fillPlayerDrawTilesHand", () => {
 
   const restTiles = [...builder._baseCheatTable.washedTiles];
 
-  let tiles: 牌[] = [];
-  builder._playerDrawTilesList.map((playerDrawTiles) => {
-    tiles = tiles.concat(playerDrawTiles.hand.tiles);
-    tiles = tiles.concat(playerDrawTiles.drawTiles);
-  });
+  // map は値を返すためのもの。牌を集めるだけなら flatMap で1つの配列にする
+  const dealtTiles = builder._playerDrawTilesList.flatMap((playerDrawTiles) => [...playerDrawTiles.hand.tiles, ...playerDrawTiles.drawTiles]);
 
-  tiles = Tile.sortTiles(tiles.concat(restTiles));
+  const tiles = Tile.sortTiles(dealtTiles.concat(restTiles));
 
   expect(tiles).toEqual(expect.arrayContaining(originalTiles));
 });

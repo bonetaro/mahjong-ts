@@ -70,17 +70,17 @@ export class GameRoundHandPlayer {
 
   // (thisがwhomの)下家
   isRightPlayerOf(whom: GameRoundHandPlayer): boolean {
-    return this.index == whom.calculateIndex("toTheRight");
+    return this.index === whom.calculateIndex("toTheRight");
   }
 
   // (thisがwhomの)対面
   isOppositePlayerOf(whom: GameRoundHandPlayer): boolean {
-    return this.index == whom.calculateIndex("opposite");
+    return this.index === whom.calculateIndex("opposite");
   }
 
   // (thisがwhomの)上家
   isLeftPlayerOf(whom: GameRoundHandPlayer): boolean {
-    return this.index == whom.calculateIndex("toTheLeft");
+    return this.index === whom.calculateIndex("toTheLeft");
   }
 
   getDirectionOf(whom: GameRoundHandPlayer): PlayerDirection {
@@ -102,7 +102,7 @@ export class GameRoundHandPlayer {
     this._discardTiles = [];
   }
 
-  debugDiscardStatus(): any {
+  debugDiscardStatus() {
     return {
       tiles: this.discardStatus,
       length: this._discardTiles.length,

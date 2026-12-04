@@ -1,23 +1,19 @@
 {
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@types/node": "^26.6.11",
-    "@typescript-eslint/eslint-plugin": "^5.49.0",
-    "@typescript-eslint/parser": "^5.48.1",
     "@vitest/coverage-v8": "^5.1.2",
     "dpdm": "^4.3.0",
-    "eslint": "^8.33.0",
-    "eslint-config-prettier": "^8.6.0",
-    "eslint-plugin-node": "^11.1.0",
-    "eslint-plugin-prettier": "^4.2.1",
     "fast-check": "^4.11.0",
-    "prettier": "^2.8.3",
     "tsx": "^4.23.15",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
   "scripts": {
     "start": "tsx src/app.ts",
-    "lint": "eslint src/**/*",
+    "lint": "biome lint",
+    "format": "biome format --write",
+    "check": "biome check",
     "test": "vitest run",
     "test-coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
@@ -27,9 +23,6 @@
     "@inquirer/prompts": "^8.8.1",
     "winston": "^3.8.2"
   },
-  "eslintIgnore": [
-    "/.eslintrc.cjs"
-  ],
   "engines": {
     "node": ">=26"
   },

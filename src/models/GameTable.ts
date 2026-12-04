@@ -3,6 +3,7 @@ import { Tile } from "./Tile.js";
 import { Wall } from "./Wall.js";
 import { DragonChars, WindChar, ManduChar, PinduChar, DragonChar, SouduChar, WindChars } from "../constants.js";
 import { CustomError } from "../lib/CustomError.js";
+import { Helper } from "../lib/helper.js";
 import { Validator } from "../lib/Validator.js";
 import { logger } from "../lib/logging.js";
 import type { 数牌の色, 牌 } from "../types/MahjongTypes.js";
@@ -125,7 +126,12 @@ export class GameTable {
 
   static initializeTiles(): Array<牌> {
     // 34種を1枚ずつ並べる
-    const tiles = [...this.initializeSuits(ManduChar), ...this.initializeSuits(PinduChar), ...this.initializeSuits(SouduChar), ...this.initializeHonors()];
+    const tiles = [
+      ...GameTable.initializeSuits(ManduChar),
+      ...GameTable.initializeSuits(PinduChar),
+      ...GameTable.initializeSuits(SouduChar),
+      ...GameTable.initializeHonors(),
+    ];
 
     // 4枚ずつにする
     return [...tiles, ...tiles, ...tiles, ...tiles];
@@ -144,6 +150,8 @@ export class GameTable {
           return Tile.toPinzu(n + color);
         case SouduChar:
           return Tile.toSouzu(n + color);
+        default:
+          return Helper.assertNever(color);
       }
     });
   }
@@ -151,8 +159,8 @@ export class GameTable {
   // 字牌を初期化
   static initializeHonors(): Array<牌> {
     const tiles: Array<牌> = [];
-    tiles.push(...this.initializeKazehai());
-    tiles.push(...this.initializeSangenpai());
+    tiles.push(...GameTable.initializeKazehai());
+    tiles.push(...GameTable.initializeSangenpai());
 
     return tiles;
   }

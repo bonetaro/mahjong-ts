@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, expectTypeOf, test } from "vitest";
 import * as Constants from "../src/constants.js";
 import { Tile } from "../src/models/Tile.js";
 import type { 対子like, 牌, 刻子like, 槓子like } from "../src/types/MahjongTypes.js";
@@ -81,97 +81,106 @@ test("The next of rd is wd.", () => {
   expect(Tile.nextTile("rd")).toBe("wd");
 });
 
-// ここから実験コード
+// ここから型の実験。expectTypeOf で「この型はこうなる」を確かめる
+// expectTypeOf は実行時には何もしない。型チェック（npm run typecheck）で、型が違えばエラーになる
+
+// テンプレートリテラル型と infer で、文字列の先頭の数字と残りを取り出す
 type Digits = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 type Rest<T extends string> = T extends `${Digits}${infer U}` ? U : never;
 type First<T extends string> = T extends `${infer U}${Rest<T>}` ? U : never;
 
-type notNumber = First<"abc">;
-type firstNumber = First<"123">;
-type RestNumber = Rest<"123">;
+test("先頭が数字の文字列は、先頭の数字と残りに分けられる", () => {
+  expectTypeOf<Rest<"123">>().toEqualTypeOf<"23">();
+  expectTypeOf<First<"123">>().toEqualTypeOf<"1">();
+});
 
-const arrToObj = <T extends string>(arr: Array<T>): { [K in T]: K } =>
-  arr.reduce((res, key) => {
-    res[key] = key;
-    return res;
-  }, Object.create(null));
+test("先頭が数字でない文字列は、never になる", () => {
+  expectTypeOf<Rest<"abc">>().toBeNever();
+  expectTypeOf<First<"abc">>().toBeNever();
+});
 
-/** Create a K:V */
-const Direction = arrToObj(["North", "South", "East", "West"]);
-type Direction = keyof typeof Direction;
-
-// ------------
+// タプル型の n 番目の要素を infer で取り出し、同じ牌かどうかで関数の型を変える
 type FirstElementInTwo<T extends 対子like> = T extends [infer U, 牌] ? U : unknown;
 type SecondElementInTwo<T extends 対子like> = T extends [牌, infer U] ? U : unknown;
 
-type firstInTwo = FirstElementInTwo<["3m", "2m"]>;
-type first2InTwo = FirstElementInTwo<["2m", "1m"]>;
-type secondInTwo = SecondElementInTwo<["1m", "3m"]>;
-type second2InTwo = SecondElementInTwo<["3m", "2m"]>;
+type is対子Func<T extends 対子like> =
+  FirstElementInTwo<T> extends SecondElementInTwo<T>
+    ? SecondElementInTwo<T> extends 牌
+      ? (values: unknown[]) => boolean
+      : (values: unknown[]) => false
+    : (values: unknown[]) => false;
 
-export type is対子Func<T extends 対子like> = FirstElementInTwo<T> extends SecondElementInTwo<T>
-  ? SecondElementInTwo<T> extends 牌
-    ? (values: unknown[]) => boolean
-    : (values: unknown[]) => false
-  : (values: unknown[]) => false;
+test("対子：2つの要素を取り出し、同じ牌なら boolean を返す関数の型になる", () => {
+  expectTypeOf<FirstElementInTwo<["3m", "2m"]>>().toEqualTypeOf<"3m">();
+  expectTypeOf<SecondElementInTwo<["1m", "3m"]>>().toEqualTypeOf<"3m">();
 
-type funcReturnBoolean = is対子Func<["2m", "2m"]>;
-type funcReturnFalse = is対子Func<["2m", "1m"]>;
-
-// const isToitsu: is対子Func<["2m", "2m"]> = (tiles: ["2m", "2m"]): boolean => isToitsuTiles<["2m", "2m"]>(tiles);
-const isToitsuTiles = <T extends 牌[]>(tiles: string[]): tiles is 対子like => Tile.isSuits(tiles[0]) && tiles[0] == tiles[1];
-
-test("is対子", () => {
-  const twoStrings = ["3m", "sz"];
-  let twoTiles: [牌, 牌];
-
-  if (isToitsuTiles(twoStrings)) {
-    twoTiles = twoStrings;
-  }
+  expectTypeOf<is対子Func<["2m", "2m"]>>().toEqualTypeOf<(values: unknown[]) => boolean>();
+  expectTypeOf<is対子Func<["2m", "1m"]>>().toEqualTypeOf<(values: unknown[]) => false>();
 });
 
-const furnitureObj = { chair: 1, table: 1, lamp: 1 };
-type Furniture = keyof typeof furnitureObj;
-const furniture = Object.keys(furnitureObj) as Furniture[];
-
-// ------------
 type FirstElementInThree<T extends 刻子like> = T extends [infer U, 牌, 牌] ? U : unknown;
 type SecondElementInThree<T extends 刻子like> = T extends [牌, infer U, 牌] ? U : unknown;
 type ThirdElementInThree<T extends 刻子like> = T extends [牌, 牌, infer U] ? U : unknown;
 
-type firstInThree = FirstElementInThree<["3m", "2m", "1m"]>;
-type first2InThree = FirstElementInThree<["2m", "1m", "3m"]>;
-type secondInThree = SecondElementInThree<["1m", "3m", "2m"]>;
-type thirdInThree = ThirdElementInThree<["3m", "2m", "1m"]>;
-
-export type is刻子Func<T extends 刻子like> = FirstElementInThree<T> extends SecondElementInThree<T>
-  ? SecondElementInThree<T> extends ThirdElementInThree<T>
-    ? ThirdElementInThree<T> extends 牌
-      ? (values: unknown[]) => boolean
+type is刻子Func<T extends 刻子like> =
+  FirstElementInThree<T> extends SecondElementInThree<T>
+    ? SecondElementInThree<T> extends ThirdElementInThree<T>
+      ? ThirdElementInThree<T> extends 牌
+        ? (values: unknown[]) => boolean
+        : (values: unknown[]) => false
       : (values: unknown[]) => false
-    : (values: unknown[]) => false
-  : (values: unknown[]) => false;
+    : (values: unknown[]) => false;
 
-// ------------
+test("刻子：3つの要素を取り出し、全部同じ牌なら boolean を返す関数の型になる", () => {
+  expectTypeOf<FirstElementInThree<["3m", "2m", "1m"]>>().toEqualTypeOf<"3m">();
+  expectTypeOf<FirstElementInThree<["2m", "1m", "3m"]>>().toEqualTypeOf<"2m">();
+  expectTypeOf<SecondElementInThree<["1m", "3m", "2m"]>>().toEqualTypeOf<"3m">();
+  expectTypeOf<ThirdElementInThree<["3m", "2m", "1m"]>>().toEqualTypeOf<"1m">();
+
+  expectTypeOf<is刻子Func<["1m", "1m", "1m"]>>().toEqualTypeOf<(values: unknown[]) => boolean>();
+  expectTypeOf<is刻子Func<["1m", "1m", "2m"]>>().toEqualTypeOf<(values: unknown[]) => false>();
+});
+
 type FirstElementInFour<T extends 槓子like> = T extends [infer U, 牌, 牌, 牌] ? U : unknown;
 type SecondElementInFour<T extends 槓子like> = T extends [牌, infer U, 牌, 牌] ? U : unknown;
 type ThirdElementInFour<T extends 槓子like> = T extends [牌, 牌, infer U, 牌] ? U : unknown;
 type FourthElementInFour<T extends 槓子like> = T extends [牌, 牌, 牌, infer U] ? U : unknown;
 
-type firstInFour = FirstElementInFour<["4m", "3m", "2m", "1m"]>;
-type first2InFour = FirstElementInFour<["2m", "4m", "1m", "3m"]>;
-type secondInFour = SecondElementInFour<["1m", "3m", "4m", "2m"]>;
-type second2InFour = SecondElementInFour<["3m", "4m", "2m", "1m"]>;
-
-export type is槓子Func<T extends 槓子like> = FirstElementInFour<T> extends SecondElementInFour<T>
-  ? SecondElementInFour<T> extends ThirdElementInFour<T>
-    ? ThirdElementInFour<T> extends FourthElementInFour<T>
-      ? FourthElementInFour<T> extends 牌
-        ? (values: unknown[]) => boolean
+type is槓子Func<T extends 槓子like> =
+  FirstElementInFour<T> extends SecondElementInFour<T>
+    ? SecondElementInFour<T> extends ThirdElementInFour<T>
+      ? ThirdElementInFour<T> extends FourthElementInFour<T>
+        ? FourthElementInFour<T> extends 牌
+          ? (values: unknown[]) => boolean
+          : (values: unknown[]) => false
         : (values: unknown[]) => false
       : (values: unknown[]) => false
-    : (values: unknown[]) => false
-  : (values: unknown[]) => false;
+    : (values: unknown[]) => false;
+
+test("槓子：4つの要素を取り出し、全部同じ牌なら boolean を返す関数の型になる", () => {
+  expectTypeOf<FirstElementInFour<["4m", "3m", "2m", "1m"]>>().toEqualTypeOf<"4m">();
+  expectTypeOf<FirstElementInFour<["2m", "4m", "1m", "3m"]>>().toEqualTypeOf<"2m">();
+  expectTypeOf<SecondElementInFour<["1m", "3m", "4m", "2m"]>>().toEqualTypeOf<"3m">();
+  expectTypeOf<SecondElementInFour<["3m", "4m", "2m", "1m"]>>().toEqualTypeOf<"4m">();
+
+  expectTypeOf<is槓子Func<["1m", "1m", "1m", "1m"]>>().toEqualTypeOf<(values: unknown[]) => boolean>();
+  expectTypeOf<is槓子Func<["1m", "1m", "1m", "2m"]>>().toEqualTypeOf<(values: unknown[]) => false>();
+});
+
+// 型ガード：true を返したら、引数の型が 対子like に絞られる
+const isToitsuTiles = (tiles: string[]): tiles is 対子like => Tile.isSuits(tiles[0]) && tiles[0] === tiles[1];
+
+test("型ガードが true なら、string[] が 対子like に絞られる", () => {
+  const twoStrings = ["3m", "3m"];
+  expectTypeOf(twoStrings).toEqualTypeOf<string[]>();
+
+  expect(isToitsuTiles(twoStrings)).toBe(true);
+  if (isToitsuTiles(twoStrings)) {
+    expectTypeOf(twoStrings).toEqualTypeOf<対子like>();
+  }
+
+  expect(isToitsuTiles(["3m", "sz"])).toBe(false);
+});
 
 test("南（sw）の判定", () => {
   expect(Tile.isSouth("sw")).toBe(true);

@@ -1,0 +1,4 @@
+# git blame で飛ばすコミット（整形だけの変更）。git config blame.ignoreRevsFile .git-blame-ignore-revs で有効になる（GitHub は自動で読む）
+
+# Biome で整形する（段階3-1b）
+dab234bf8f32328b5602e84792920a49f38232d3

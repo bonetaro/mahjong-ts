@@ -23,7 +23,6 @@ const readInput = async (message: string): Promise<string> => {
 };
 
 export const readCommand = async (message: string, condition?: (input: string) => boolean): Promise<string> => {
-  // eslint-disable-next-line no-constant-condition
   while (true) {
     const ans = await readInput(message);
 
@@ -66,7 +65,7 @@ export const selectCommand = async (message: string, hand: PlayerHand | null, co
   }
 
   const commandChoices = commandTypeList
-    .filter((type) => type != "discard") // 捨てるコマンドは、牌の選択肢を表示するので不要
+    .filter((type) => type !== "discard") // 捨てるコマンドは、牌の選択肢を表示するので不要
     .map((type) => {
       return {
         name: CommandTypeNames[type],

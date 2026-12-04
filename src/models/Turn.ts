@@ -1,5 +1,3 @@
-/* eslint-disable no-case-declarations */
-/* eslint-disable no-constant-condition */
 import { CustomError } from "../lib/CustomError.js";
 import { Helper } from "../lib/helper.js";
 import { logger } from "../lib/logging.js";
@@ -162,7 +160,7 @@ export class Turn {
   // 他家に選ばせ、選んだものが候補にあるかを確かめてからコマンドにする
   private async decideOtherPlayersCommand(discardTile: 牌): Promise<Commands.OtherPlayersCommand> {
     const currentPlayer = this.roundHand.currentPlayer;
-    const otherPlayers = this.roundHand.players.filter((player) => player.id != currentPlayer.id);
+    const otherPlayers = this.roundHand.players.filter((player) => player.id !== currentPlayer.id);
 
     const candidates: OtherPlayersCandidates = new Map(
       otherPlayers.map((player) => [player, new CommandParser(player.hand).parseAsOtherPlayersCommand(discardTile, currentPlayer.isLeftPlayerOf(player))])

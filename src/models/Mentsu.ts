@@ -1,7 +1,6 @@
 import type { 牌, 面子like, 槓子like, 刻子like, 順子like, PlayerDirection, 数牌, 塔子like } from "../types/MahjongTypes.js";
 import { CustomError } from "../lib/CustomError.js";
 import { Tile } from "./Tile.js";
-import { logger } from "../lib/logging.js";
 
 export interface IMentsu {
   get tiles(): 牌[];
@@ -32,11 +31,11 @@ export abstract class Mentsu<T extends 面子like> implements IMentsu {
   abstract mojiStatus(): string;
 
   static isKanMentsu(values: unknown[]): values is 槓子like {
-    return values.length === 4 && values.every((v) => Tile.isTile(v)) && values.every((v) => v == values[0]);
+    return values.length === 4 && values.every((v) => Tile.isTile(v)) && values.every((v) => v === values[0]);
   }
 
   static isKoutsuMentsu(values: unknown[]): values is 刻子like {
-    return values.length === 3 && values.every((v) => Tile.isTile(v)) && values.every((v) => v == values[0]);
+    return values.length === 3 && values.every((v) => Tile.isTile(v)) && values.every((v) => v === values[0]);
   }
 
   // 同じ色の数牌がすべてか（配列の長さは見ない）
@@ -105,7 +104,7 @@ export class AnKanMentsu extends KanMentsu {
   }
 
   emojiStatus(): string {
-    return Tile.joinEmojis(this.tiles.map((tile, index) => Tile.toEmoji(tile, index == 0 || index == 3)));
+    return Tile.joinEmojis(this.tiles.map((tile, index) => Tile.toEmoji(tile, index === 0 || index === 3)));
   }
 
   mojiStatus(): string {
@@ -130,7 +129,10 @@ export class AnKouMentsu extends KoutsuMentsu {
 
 // 鳴き順子（チー面子）。上家からしか鳴けないので、fromDirectionは上家固定
 export class ChiMentsu extends Mentsu<順子like> implements OpenMentsu {
-  constructor(public readonly calledTile: 数牌, tartsTiles: 塔子like) {
+  constructor(
+    public readonly calledTile: 数牌,
+    tartsTiles: 塔子like
+  ) {
     // タプルを展開して配列リテラルを作ると、[数牌, 数牌, 数牌] のタプル型になる
     super([calledTile, ...tartsTiles]);
   }
@@ -140,7 +142,7 @@ export class ChiMentsu extends Mentsu<順子like> implements OpenMentsu {
   }
 
   emojiStatus(): string {
-    return Tile.joinEmojis(this.tiles.map((tile) => (tile == this.calledTile ? Tile.toCalledEmoji(tile) : Tile.toEmoji(tile))));
+    return Tile.joinEmojis(this.tiles.map((tile) => (tile === this.calledTile ? Tile.toCalledEmoji(tile) : Tile.toEmoji(tile))));
   }
 
   mojiStatus(): string {
@@ -150,7 +152,10 @@ export class ChiMentsu extends Mentsu<順子like> implements OpenMentsu {
 
 // 明刻
 export class MinKouMentsu extends KoutsuMentsu implements OpenMentsu {
-  constructor(public readonly calledTile: 牌, public readonly fromPlayerDirection: PlayerDirection) {
+  constructor(
+    public readonly calledTile: 牌,
+    public readonly fromPlayerDirection: PlayerDirection
+  ) {
     super(calledTile);
   }
 
@@ -159,7 +164,7 @@ export class MinKouMentsu extends KoutsuMentsu implements OpenMentsu {
     // PlayerDirectionList の番号（席の向きの順番）とは意味が違うので、対応表で書く
     const calledTileIndex = { toTheLeft: 0, opposite: 1, toTheRight: 2, self: -1 }[this.fromPlayerDirection];
 
-    return Tile.joinEmojis([...Array(3)].map((_, index) => (index == calledTileIndex ? Tile.toCalledEmoji(this.calledTile) : Tile.toEmoji(this.calledTile))));
+    return Tile.joinEmojis([...Array(3)].map((_, index) => (index === calledTileIndex ? Tile.toCalledEmoji(this.calledTile) : Tile.toEmoji(this.calledTile))));
   }
 
   mojiStatus(): string {
@@ -191,9 +196,9 @@ export class MinKanMentsu extends KanMentsu implements OpenMentsu {
     // todo 対面から明槓のときの横向きにする牌の位置を確認
     return Tile.joinEmojis(
       this.tiles.map((tile, index) => {
-        return (index == 0 && this.fromPlayerDirection == "toTheLeft") ||
-          (index == 1 && this.fromPlayerDirection == "opposite") ||
-          (index == 3 && this.fromPlayerDirection == "toTheRight")
+        return (index === 0 && this.fromPlayerDirection === "toTheLeft") ||
+          (index === 1 && this.fromPlayerDirection === "opposite") ||
+          (index === 3 && this.fromPlayerDirection === "toTheRight")
           ? Tile.toCalledEmoji(tile)
           : Tile.toEmoji(tile);
       })

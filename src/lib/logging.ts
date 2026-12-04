@@ -27,24 +27,23 @@ class Logger {
     this.fileLogger.silent = value;
   }
 
-  private log = (level: string, message: any, meta?: any): void => {
-    if (typeof message == "object") {
-      message = JSON.stringify(message);
-    }
+  // 何でも受け取れるように unknown にする（any と違い、確かめずには使えない）。オブジェクトは JSON の文字列にする
+  private log = (level: string, message: unknown, meta?: unknown): void => {
+    const text = typeof message === "object" ? JSON.stringify(message) : String(message);
 
-    this.consoleLogger.log(level, message, meta);
-    this.fileLogger.log(level, message, meta);
+    this.consoleLogger.log(level, text, meta);
+    this.fileLogger.log(level, text, meta);
   };
 
-  debug = (message: any, meta?: any): void => {
+  debug = (message: unknown, meta?: unknown): void => {
     this.log("debug", message, meta);
   };
 
-  info = (message: any, meta?: any): void => {
+  info = (message: unknown, meta?: unknown): void => {
     this.log("info", message, meta);
   };
 
-  error = (message: any, meta?: any): void => {
+  error = (message: unknown, meta?: unknown): void => {
     this.log("error", message, meta);
   };
 
@@ -57,7 +56,7 @@ class Logger {
       ],
       format: winston.format.combine(
         winston.format.timestamp({ format: TimestampFormat }), // info.timestamp に時刻を入れる
-        winston.format.printf((info: any): string => {
+        winston.format.printf((info): string => {
           // 引数を展開する
           const {
             level, // デフォルトで level と message が渡る
@@ -66,10 +65,10 @@ class Logger {
             ...etc // その他の内容は JSON で表示する
           } = info;
 
-          return (
-            `[${timestamp}] ${level}: ${message}` +
-            `${etc && Object.keys(etc).length ? "\n" + JSON.stringify(etc, null, 2) : ""}`
-          );
+          // その他の内容（etc）があれば、JSON にして次の行から出す
+          const detail = etc && Object.keys(etc).length ? `\n${JSON.stringify(etc, null, 2)}` : "";
+
+          return `[${timestamp}] ${level}: ${message}${detail}`;
         })
       ),
     });
@@ -81,7 +80,7 @@ class Logger {
       transports: [new winston.transports.Console()],
       format: winston.format.combine(
         winston.format.timestamp({ format: TimestampFormat }), // info.timestamp に時刻を入れる
-        winston.format.printf((info: any): string => {
+        winston.format.printf((info): string => {
           // 引数を展開する
           const {
             level, // デフォルトで level と message が渡る
@@ -90,10 +89,10 @@ class Logger {
             ...etc // その他の内容は JSON で表示する
           } = info;
 
-          return (
-            `[${timestamp}] ${level}: ${message}` +
-            (level != "info" ? `${etc && Object.keys(etc).length ? "\n" + JSON.stringify(etc, null, 2) : ""}` : "")
-          );
+          // その他の内容（etc）があれば、JSON にして次の行から出す。コンソールでは、info のときは出さない
+          const detail = etc && Object.keys(etc).length ? `\n${JSON.stringify(etc, null, 2)}` : "";
+
+          return `[${timestamp}] ${level}: ${message}${level !== "info" ? detail : ""}`;
         })
       ),
     });

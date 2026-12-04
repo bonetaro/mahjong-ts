@@ -3,7 +3,10 @@ import type { Person } from "./Person.js";
 import type { PlayerDrawTiles } from "./PlayerDrawTiles.js";
 
 export class GameOption {
-  constructor(public players: FourMembers<Person>, public cheatOption?: CheatOption) {}
+  constructor(
+    public players: FourMembers<Person>,
+    public cheatOption?: CheatOption
+  ) {}
 }
 
 export class CheatOption {

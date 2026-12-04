@@ -34,12 +34,12 @@ export class Tile {
   }
 
   static toKazehai(value: unknown): 四風牌 {
-    if (this.isKazehai(value)) return value;
+    if (Tile.isKazehai(value)) return value;
     throw new Error(`${value} NOT 風牌`);
   }
 
   static toSangenpai(value: unknown): 三元牌 {
-    if (this.isSangenpai(value)) return value;
+    if (Tile.isSangenpai(value)) return value;
     throw new Error(`${value} NOT 三元牌`);
   }
 
@@ -72,27 +72,23 @@ export class Tile {
     throw new CustomError({ message: "風牌ではない", tile: this.tile });
   }
 
-
-
-
-
   static toManzu(value: unknown): 萬子牌 {
-    if (this.isManzu(value)) return value;
+    if (Tile.isManzu(value)) return value;
     throw new Error(`${value} NOT 萬子牌`);
   }
 
   static toPinzu(value: unknown): 筒子牌 {
-    if (this.isPinzu(value)) return value;
+    if (Tile.isPinzu(value)) return value;
     throw new Error(`${value} NOT 筒子牌`);
   }
 
   static toSouzu(value: unknown): 索子牌 {
-    if (this.isSouzu(value)) return value;
+    if (Tile.isSouzu(value)) return value;
     throw new Error(`${value} NOT 索子牌`);
   }
 
   static toSuits(value: unknown): 数牌 {
-    if (this.isSuits(value)) return value;
+    if (Tile.isSuits(value)) return value;
     throw new Error(`${value} NOT 数牌`);
   }
 
@@ -118,7 +114,7 @@ export class Tile {
    * @returns
    */
   static isSuits(value: unknown): value is 数牌 {
-    return this.isManzu(value) || this.isPinzu(value) || this.isSouzu(value);
+    return Tile.isManzu(value) || Tile.isPinzu(value) || Tile.isSouzu(value);
   }
 
   static isEast(value: unknown): value is 東 {
@@ -138,7 +134,7 @@ export class Tile {
   }
 
   static isKazehai(value: unknown): value is 四風牌 {
-    return this.isEast(value) || this.isSouth(value) || this.isWest(value) || this.isNorth(value);
+    return Tile.isEast(value) || Tile.isSouth(value) || Tile.isWest(value) || Tile.isNorth(value);
   }
 
   static isHaku(value: unknown): value is 白 {
@@ -154,15 +150,15 @@ export class Tile {
   }
 
   static isSangenpai(value: unknown): value is 三元牌 {
-    return this.isHaku(value) || this.isHatsu(value) || this.isChun(value);
+    return Tile.isHaku(value) || Tile.isHatsu(value) || Tile.isChun(value);
   }
 
   static isHonours(value: unknown): value is 字牌 {
-    return this.isKazehai(value) || this.isSangenpai(value);
+    return Tile.isKazehai(value) || Tile.isSangenpai(value);
   }
 
   static isTerminalOrHonourTile(value: unknown): boolean {
-    if (this.isTile(value)) {
+    if (Tile.isTile(value)) {
       if (Tile.isSuits(value)) {
         const suits = new Tile(value).toSuitsTile();
         return suits.value === 1 || suits.value === 9;
@@ -178,7 +174,7 @@ export class Tile {
     const color = tile[1];
     const color2 = tile2[1];
 
-    return color == color2;
+    return color === color2;
   }
 
   static nextTile(pai: 牌): 牌 {
@@ -226,7 +222,7 @@ export class Tile {
 
   // 表示用の文字列を並べてつなぐ。間には、直前の文字列に応じたスペース（paddingAfter）を挟む
   static joinEmojis(parts: string[]): string {
-    return parts.map((part, index) => (index == 0 ? part : `${Tile.paddingAfter(parts[index - 1])}${part}`)).join("");
+    return parts.map((part, index) => (index === 0 ? part : `${Tile.paddingAfter(parts[index - 1])}${part}`)).join("");
   }
 
   // 絵文字のあとに、はみ出し用のスペース（paddingAfter）を付ける。例: "🀇 " "🀄"
@@ -315,7 +311,10 @@ export class Tile {
 }
 
 export class SuitsTile extends Tile {
-  constructor(tile: Tile, public readonly value: 数牌の数) {
+  constructor(
+    tile: Tile,
+    public readonly value: 数牌の数
+  ) {
     super(tile.tile);
   }
 
@@ -329,25 +328,38 @@ export class SuitsTile extends Tile {
 }
 
 export class WindTile extends Tile {
-  constructor(tile: Tile, public readonly value: (typeof Constants.WindChars)[number]) {
+  constructor(
+    tile: Tile,
+    public readonly value: (typeof Constants.WindChars)[number]
+  ) {
     super(tile.tile);
   }
 }
 
 export class DragonTile extends Tile {
-  constructor(tile: Tile, public readonly value: (typeof Constants.DragonChars)[number]) {
+  constructor(
+    tile: Tile,
+    public readonly value: (typeof Constants.DragonChars)[number]
+  ) {
     super(tile.tile);
   }
 }
 
 export class DrawTile extends Tile {
-  constructor(tile: 牌, public readonly kingsTile = false) {
+  constructor(
+    tile: 牌,
+    public readonly kingsTile = false
+  ) {
     super(tile);
   }
 }
 
 export class DiscardTile extends Tile {
-  constructor(tile: 牌, public reach = false, public meld = false) {
+  constructor(
+    tile: 牌,
+    public reach = false,
+    public meld = false
+  ) {
     super(tile);
   }
 }

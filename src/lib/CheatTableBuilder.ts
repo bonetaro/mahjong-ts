@@ -28,7 +28,7 @@ export class CheatTableBuilder {
     }
 
     // ここでthis._baseCheatTableが残り14枚（王牌分）になっているはず
-    if (this._baseCheatTable.washedTiles.length != 14) {
+    if (this._baseCheatTable.washedTiles.length !== 14) {
       throw new CustomError(this._baseCheatTable.washedTiles);
     }
 
@@ -66,7 +66,7 @@ export class CheatTableBuilder {
     for (let i = 0; i < 18; i++) {
       playerDrawTilesList.forEach((playerDrawTiles, index) => {
         // playserDrawTilesList[2] playserDrawTilesList[3]は、drawTilesが17枚なので判定する
-        if (i == 17 && index > 1) {
+        if (i === 17 && index > 1) {
           return;
         }
 
@@ -83,8 +83,12 @@ export class CheatTableBuilder {
     this._playerDrawTilesList[index] = new PlayerDrawTiles(new PlayerHand([...playerDrawTiles.hand.tiles]), [...playerDrawTiles.drawTiles]);
 
     // イカサマ配牌とツモ牌をテーブルの山から除く
-    playerDrawTiles.hand.tiles.forEach((tile) => this._baseCheatTable.removeTile(tile));
-    playerDrawTiles.drawTiles.forEach((tile) => this._baseCheatTable.removeTile(tile));
+    playerDrawTiles.hand.tiles.forEach((tile) => {
+      this._baseCheatTable.removeTile(tile);
+    });
+    playerDrawTiles.drawTiles.forEach((tile) => {
+      this._baseCheatTable.removeTile(tile);
+    });
   }
 
   // PlayerDealedTilesの不十分な牌を補う
@@ -100,9 +104,9 @@ export class CheatTableBuilder {
   }
 
   fillHandOfPlayerDrawTiles = (playerDrawTiles: PlayerDrawTiles) => {
-    if (playerDrawTiles.hand.tiles.length == 0) {
+    if (playerDrawTiles.hand.tiles.length === 0) {
       playerDrawTiles.hand = new PlayerHand(this._baseCheatTable.drawTiles(13));
-    } else if (playerDrawTiles.hand.tiles.length != 13) {
+    } else if (playerDrawTiles.hand.tiles.length !== 13) {
       throw new CustomError(playerDrawTiles);
     }
   };
@@ -110,7 +114,7 @@ export class CheatTableBuilder {
   private fillDrawTilesOfPlayerDrawTiles(playerDrawTiles: PlayerDrawTiles, less: boolean) {
     const drawTilesCount = less ? 17 : 18;
 
-    if (playerDrawTiles.drawTiles.length != drawTilesCount) {
+    if (playerDrawTiles.drawTiles.length !== drawTilesCount) {
       if (playerDrawTiles.drawTiles.length > drawTilesCount) {
         throw new CustomError("too match dealedTiles");
       } else {

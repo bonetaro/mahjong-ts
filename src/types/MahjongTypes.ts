@@ -24,7 +24,6 @@ export type 中張牌 = `${中張牌の数}${数牌の色}`;
 
 export type 数牌 = 萬子牌 | 筒子牌 | 索子牌; // Suits
 
-
 export type 東 = `${typeof Constants.EastWindChar}${風}`; // EastWind
 export type 南 = `${typeof Constants.SouthWindChar}${風}`; // SouthWind
 export type 西 = `${typeof Constants.WestWindChar}${風}`; // WestWind
