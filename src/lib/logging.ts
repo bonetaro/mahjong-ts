@@ -65,10 +65,7 @@ class Logger {
             ...etc // その他の内容は JSON で表示する
           } = info;
 
-          return (
-            `[${timestamp}] ${level}: ${message}` +
-            `${etc && Object.keys(etc).length ? `\n${JSON.stringify(etc, null, 2)}` : ""}`
-          );
+          return `[${timestamp}] ${level}: ${message}` + `${etc && Object.keys(etc).length ? `\n${JSON.stringify(etc, null, 2)}` : ""}`;
         })
       ),
     });
@@ -90,8 +87,7 @@ class Logger {
           } = info;
 
           return (
-            `[${timestamp}] ${level}: ${message}` +
-            (level !== "info" ? `${etc && Object.keys(etc).length ? `\n${JSON.stringify(etc, null, 2)}` : ""}` : "")
+            `[${timestamp}] ${level}: ${message}` + (level !== "info" ? `${etc && Object.keys(etc).length ? `\n${JSON.stringify(etc, null, 2)}` : ""}` : "")
           );
         })
       ),

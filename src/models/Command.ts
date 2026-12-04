@@ -28,7 +28,10 @@ export abstract class BasePlayerCommand extends BaseCommand {
 export class DiscardCommand extends BasePlayerCommand {
   readonly kind = "discard";
 
-  constructor(who: GameRoundHandPlayer, public readonly tile: 牌) {
+  constructor(
+    who: GameRoundHandPlayer,
+    public readonly tile: 牌
+  ) {
     super(who);
   }
 
@@ -53,7 +56,10 @@ export class TsumoCommand extends BasePlayerCommand {
 export class AnKanCommand extends BasePlayerCommand {
   readonly kind = "ankan";
 
-  constructor(who: GameRoundHandPlayer, public readonly tile: 牌) {
+  constructor(
+    who: GameRoundHandPlayer,
+    public readonly tile: 牌
+  ) {
     super(who);
   }
 
@@ -76,7 +82,10 @@ export class AnKanCommand extends BasePlayerCommand {
 export class KaKanCommand extends BasePlayerCommand {
   readonly kind = "kakan";
 
-  constructor(who: GameRoundHandPlayer, public readonly tile: 牌) {
+  constructor(
+    who: GameRoundHandPlayer,
+    public readonly tile: 牌
+  ) {
     super(who);
   }
 
@@ -112,7 +121,11 @@ export class KaKanCommand extends BasePlayerCommand {
 
 // ツモ番以外のプレイヤーのコマンド
 export abstract class BaseOtherPlayersCommand extends BaseCommand {
-  constructor(public readonly who: GameRoundHandPlayer, public readonly direction: PlayerDirection, public readonly tile: 牌) {
+  constructor(
+    public readonly who: GameRoundHandPlayer,
+    public readonly direction: PlayerDirection,
+    public readonly tile: 牌
+  ) {
     super();
   }
 

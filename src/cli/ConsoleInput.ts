@@ -51,7 +51,11 @@ export class ConsoleInput implements PlayerInput {
     const commandText = new CommandTextCreator(commandTypeList).createOtherPlayersCommandText();
 
     logger.info(roundHand.riverStatus);
-    logger.info(`ほかのプレイヤー\n${Array.from(candidates.keys()).map((player) => `${player.windName}(${player.index}) ${player.status}`).join("\n")}`);
+    logger.info(
+      `ほかのプレイヤー\n${Array.from(candidates.keys())
+        .map((player) => `${player.windName}(${player.index}) ${player.status}`)
+        .join("\n")}`
+    );
 
     // 実行したいコマンドを選ぶ
     const answer = await selectCommand(commandText, null, commandTypeList);

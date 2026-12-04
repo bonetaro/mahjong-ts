@@ -72,10 +72,6 @@ export class Tile {
     throw new CustomError({ message: "風牌ではない", tile: this.tile });
   }
 
-
-
-
-
   static toManzu(value: unknown): 萬子牌 {
     if (Tile.isManzu(value)) return value;
     throw new Error(`${value} NOT 萬子牌`);
@@ -315,7 +311,10 @@ export class Tile {
 }
 
 export class SuitsTile extends Tile {
-  constructor(tile: Tile, public readonly value: 数牌の数) {
+  constructor(
+    tile: Tile,
+    public readonly value: 数牌の数
+  ) {
     super(tile.tile);
   }
 
@@ -329,25 +328,38 @@ export class SuitsTile extends Tile {
 }
 
 export class WindTile extends Tile {
-  constructor(tile: Tile, public readonly value: (typeof Constants.WindChars)[number]) {
+  constructor(
+    tile: Tile,
+    public readonly value: (typeof Constants.WindChars)[number]
+  ) {
     super(tile.tile);
   }
 }
 
 export class DragonTile extends Tile {
-  constructor(tile: Tile, public readonly value: (typeof Constants.DragonChars)[number]) {
+  constructor(
+    tile: Tile,
+    public readonly value: (typeof Constants.DragonChars)[number]
+  ) {
     super(tile.tile);
   }
 }
 
 export class DrawTile extends Tile {
-  constructor(tile: 牌, public readonly kingsTile = false) {
+  constructor(
+    tile: 牌,
+    public readonly kingsTile = false
+  ) {
     super(tile);
   }
 }
 
 export class DiscardTile extends Tile {
-  constructor(tile: 牌, public reach = false, public meld = false) {
+  constructor(
+    tile: 牌,
+    public reach = false,
+    public meld = false
+  ) {
     super(tile);
   }
 }

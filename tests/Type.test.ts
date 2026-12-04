@@ -103,11 +103,12 @@ test("先頭が数字でない文字列は、never になる", () => {
 type FirstElementInTwo<T extends 対子like> = T extends [infer U, 牌] ? U : unknown;
 type SecondElementInTwo<T extends 対子like> = T extends [牌, infer U] ? U : unknown;
 
-type is対子Func<T extends 対子like> = FirstElementInTwo<T> extends SecondElementInTwo<T>
-  ? SecondElementInTwo<T> extends 牌
-    ? (values: unknown[]) => boolean
-    : (values: unknown[]) => false
-  : (values: unknown[]) => false;
+type is対子Func<T extends 対子like> =
+  FirstElementInTwo<T> extends SecondElementInTwo<T>
+    ? SecondElementInTwo<T> extends 牌
+      ? (values: unknown[]) => boolean
+      : (values: unknown[]) => false
+    : (values: unknown[]) => false;
 
 test("対子：2つの要素を取り出し、同じ牌なら boolean を返す関数の型になる", () => {
   expectTypeOf<FirstElementInTwo<["3m", "2m"]>>().toEqualTypeOf<"3m">();
@@ -121,13 +122,14 @@ type FirstElementInThree<T extends 刻子like> = T extends [infer U, 牌, 牌] ?
 type SecondElementInThree<T extends 刻子like> = T extends [牌, infer U, 牌] ? U : unknown;
 type ThirdElementInThree<T extends 刻子like> = T extends [牌, 牌, infer U] ? U : unknown;
 
-type is刻子Func<T extends 刻子like> = FirstElementInThree<T> extends SecondElementInThree<T>
-  ? SecondElementInThree<T> extends ThirdElementInThree<T>
-    ? ThirdElementInThree<T> extends 牌
-      ? (values: unknown[]) => boolean
+type is刻子Func<T extends 刻子like> =
+  FirstElementInThree<T> extends SecondElementInThree<T>
+    ? SecondElementInThree<T> extends ThirdElementInThree<T>
+      ? ThirdElementInThree<T> extends 牌
+        ? (values: unknown[]) => boolean
+        : (values: unknown[]) => false
       : (values: unknown[]) => false
-    : (values: unknown[]) => false
-  : (values: unknown[]) => false;
+    : (values: unknown[]) => false;
 
 test("刻子：3つの要素を取り出し、全部同じ牌なら boolean を返す関数の型になる", () => {
   expectTypeOf<FirstElementInThree<["3m", "2m", "1m"]>>().toEqualTypeOf<"3m">();
@@ -144,15 +146,16 @@ type SecondElementInFour<T extends 槓子like> = T extends [牌, infer U, 牌, �
 type ThirdElementInFour<T extends 槓子like> = T extends [牌, 牌, infer U, 牌] ? U : unknown;
 type FourthElementInFour<T extends 槓子like> = T extends [牌, 牌, 牌, infer U] ? U : unknown;
 
-type is槓子Func<T extends 槓子like> = FirstElementInFour<T> extends SecondElementInFour<T>
-  ? SecondElementInFour<T> extends ThirdElementInFour<T>
-    ? ThirdElementInFour<T> extends FourthElementInFour<T>
-      ? FourthElementInFour<T> extends 牌
-        ? (values: unknown[]) => boolean
+type is槓子Func<T extends 槓子like> =
+  FirstElementInFour<T> extends SecondElementInFour<T>
+    ? SecondElementInFour<T> extends ThirdElementInFour<T>
+      ? ThirdElementInFour<T> extends FourthElementInFour<T>
+        ? FourthElementInFour<T> extends 牌
+          ? (values: unknown[]) => boolean
+          : (values: unknown[]) => false
         : (values: unknown[]) => false
       : (values: unknown[]) => false
-    : (values: unknown[]) => false
-  : (values: unknown[]) => false;
+    : (values: unknown[]) => false;
 
 test("槓子：4つの要素を取り出し、全部同じ牌なら boolean を返す関数の型になる", () => {
   expectTypeOf<FirstElementInFour<["4m", "3m", "2m", "1m"]>>().toEqualTypeOf<"4m">();

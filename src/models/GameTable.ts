@@ -126,7 +126,12 @@ export class GameTable {
 
   static initializeTiles(): Array<牌> {
     // 34種を1枚ずつ並べる
-    const tiles = [...GameTable.initializeSuits(ManduChar), ...GameTable.initializeSuits(PinduChar), ...GameTable.initializeSuits(SouduChar), ...GameTable.initializeHonors()];
+    const tiles = [
+      ...GameTable.initializeSuits(ManduChar),
+      ...GameTable.initializeSuits(PinduChar),
+      ...GameTable.initializeSuits(SouduChar),
+      ...GameTable.initializeHonors(),
+    ];
 
     // 4枚ずつにする
     return [...tiles, ...tiles, ...tiles, ...tiles];

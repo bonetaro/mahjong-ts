@@ -129,7 +129,10 @@ export class AnKouMentsu extends KoutsuMentsu {
 
 // 鳴き順子（チー面子）。上家からしか鳴けないので、fromDirectionは上家固定
 export class ChiMentsu extends Mentsu<順子like> implements OpenMentsu {
-  constructor(public readonly calledTile: 数牌, tartsTiles: 塔子like) {
+  constructor(
+    public readonly calledTile: 数牌,
+    tartsTiles: 塔子like
+  ) {
     // タプルを展開して配列リテラルを作ると、[数牌, 数牌, 数牌] のタプル型になる
     super([calledTile, ...tartsTiles]);
   }
@@ -149,7 +152,10 @@ export class ChiMentsu extends Mentsu<順子like> implements OpenMentsu {
 
 // 明刻
 export class MinKouMentsu extends KoutsuMentsu implements OpenMentsu {
-  constructor(public readonly calledTile: 牌, public readonly fromPlayerDirection: PlayerDirection) {
+  constructor(
+    public readonly calledTile: 牌,
+    public readonly fromPlayerDirection: PlayerDirection
+  ) {
     super(calledTile);
   }
 
