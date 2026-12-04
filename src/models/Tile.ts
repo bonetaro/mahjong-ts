@@ -4,6 +4,16 @@ import { CustomError } from "../lib/CustomError.js";
 import { Helper } from "../lib/helper.js";
 import { TileType } from "./TileType.js";
 
+// 34種の牌の並び（萬子1〜9、筒子1〜9、索子1〜9、風牌4種、三元牌3種）。シャンテン数計算で手牌を「種類ごとの枚数」の配列にするときの添字や、待ち牌を探すときに使う
+// テンプレートリテラルに as const を付けると、string ではなく "1m" などのリテラル型として推論される
+export const TileKinds: readonly 牌[] = [
+  ...([Constants.ManduChar, Constants.PinduChar, Constants.SouduChar] as const).flatMap((color) =>
+    ([1, 2, 3, 4, 5, 6, 7, 8, 9] as const).map((num) => `${num}${color}` as const)
+  ),
+  ...Constants.WindChars.map((char) => `${char}${Constants.WindChar}` as const),
+  ...Constants.DragonChars.map((char) => `${char}${Constants.DragonChar}` as const),
+];
+
 export class Tile {
   type: 牌種;
 

@@ -42,17 +42,17 @@ export class CommandParser {
   /**
    * @param tile
    * @param leftPlayer tileが上家が捨てた牌として処理するか
+   * @param furiten フリテンか（河を知っているプレイヤーの側が判断して渡す。フリテンならロンできない）
    * @returns
    */
-  parseAsOtherPlayersCommand = (tile: 牌, leftPlayer: boolean): Map<OtherPlayersCommandType, 牌[][]> => {
+  parseAsOtherPlayersCommand = (tile: 牌, leftPlayer: boolean, furiten = false): Map<OtherPlayersCommandType, 牌[][]> => {
     const map = new Map<OtherPlayersCommandType, 牌[][]>();
 
     // 何もしない。Map は入れた順を保つので、選択肢の先頭に表示される
     map.set("nothing", []);
 
-    // ロン。捨て牌を足して和了形になるなら（ツモと同じく、役がなくても和了でき、見逃すこともできる）
-    // todo フリテン（自分の河に待ち牌があるとロンできない）は未対応
-    if (this.hand.canWinWith(tile)) {
+    // ロン。捨て牌を足して和了形になるなら（ツモと同じく、役がなくても和了でき、見逃すこともできる）。フリテンならできない
+    if (!furiten && this.hand.canWinWith(tile)) {
       map.set("ron", [[tile]]);
     }
 

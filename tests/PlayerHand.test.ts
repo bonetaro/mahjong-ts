@@ -79,3 +79,29 @@ test("シャンテン数の表示", () => {
   expect(PlayerHand.toShantenText(0)).toBe("テンパイ");
   expect(PlayerHand.toShantenText(1)).toBe("1シャンテン");
 });
+
+test("待ち牌：単騎・両面", () => {
+  expect(new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3pew").waitingTiles()).toEqual(["ew"]);
+  expect(new PlayerHand("1m2m3m4m5m6m7m8m9m2p3pewew").waitingTiles()).toEqual(["1p", "4p"]);
+});
+
+test("待ち牌：七対子・国士無双（13面）", () => {
+  expect(new PlayerHand("1m1m3m3m5m5m7m7m9m9m1p1pew").waitingTiles()).toEqual(["ew"]);
+  expect(new PlayerHand("1m9m1p9p1s9sewswwwnwwdgdrd").waitingTiles()).toHaveLength(13);
+});
+
+test("待ち牌：テンパイでない手と、打牌前（14枚）の手は、空になる", () => {
+  expect(new PlayerHand("1m2m3m4m5m6m7m8m9m1p2pewsw").waitingTiles()).toEqual([]);
+
+  const hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3pew");
+  hand.drawTile(new DrawTile("sw"));
+  expect(hand.waitingTiles()).toEqual([]);
+});
+
+test("打牌前（14枚）の手には、牌を足しても和了と判定しない（余分な1枚があっても和了形に見えるため）", () => {
+  // 123456789m 123p 4p4p に東が余分にある14枚。4p を足すと、数え方の上では和了形になってしまう
+  const hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
+  hand.drawTile(new DrawTile("ew"));
+
+  expect(hand.canWinWith("4p")).toBe(false);
+});

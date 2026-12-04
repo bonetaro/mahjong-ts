@@ -163,7 +163,10 @@ export class Turn {
     const otherPlayers = this.roundHand.players.filter((player) => player.id !== currentPlayer.id);
 
     const candidates: OtherPlayersCandidates = new Map(
-      otherPlayers.map((player) => [player, new CommandParser(player.hand).parseAsOtherPlayersCommand(discardTile, currentPlayer.isLeftPlayerOf(player))])
+      otherPlayers.map((player) => [
+        player,
+        new CommandParser(player.hand).parseAsOtherPlayersCommand(discardTile, currentPlayer.isLeftPlayerOf(player), player.isFuriten),
+      ])
     );
 
     // 「何もしない」しか選べないなら、聞かずに進める（河やほかのプレイヤーの表示も出さない）
@@ -174,6 +177,13 @@ export class Turn {
     }
 
     const choice = await this.input.chooseOtherPlayersAction(this.roundHand, discardTile, candidates);
+
+    // ロンできたのに選ばなかった人は、同巡内フリテンになる（ほかの人のポンやロンが選ばれた場合も含む）
+    candidates.forEach((commands, player) => {
+      if (commands.has("ron") && !(choice.kind === "ron" && choice.who.id === player.id)) {
+        player.passRon();
+      }
+    });
 
     if (choice.kind === "nothing") {
       return new Commands.NothingCommand();

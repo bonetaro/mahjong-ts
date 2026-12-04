@@ -4,15 +4,7 @@ import { SevenPairsCalculator } from "./SevenPairsCalculator.js";
 import { TerminalsAndHonorsCalculator } from "./TerminalsAndHonorsCalculator.js";
 import { BaseShantenCalculator } from "./IShantenCalculator.js";
 import { Mentsu } from "../../models/Mentsu.js";
-import { DragonChar, DragonChars, ManduChar, PinduChar, SouduChar, WindChar, WindChars } from "../../constants.js";
-
-// 34種の牌の並び（萬子1〜9、筒子1〜9、索子1〜9、風牌4種、三元牌3種）。手牌を「種類ごとの枚数」の配列にするときの添字に使う
-// テンプレートリテラルに as const を付けると、string ではなく "1m" などのリテラル型として推論される
-const TileKinds: readonly 牌[] = [
-  ...([ManduChar, PinduChar, SouduChar] as const).flatMap((color) => ([1, 2, 3, 4, 5, 6, 7, 8, 9] as const).map((num) => `${num}${color}` as const)),
-  ...WindChars.map((char) => `${char}${WindChar}` as const),
-  ...DragonChars.map((char) => `${char}${DragonChar}` as const),
-];
+import { TileKinds } from "../../models/Tile.js";
 
 // 数牌の種類数（添字がこれより小さければ数牌）
 const SuitKindsCount = 27;

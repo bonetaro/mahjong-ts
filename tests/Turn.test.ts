@@ -212,3 +212,51 @@ test("ロンできない人をロンの主体にすると、例外になる", as
 
   await expect(turn.otherPlayersTurn("ew")).rejects.toThrow("ロンできないのに選ばれた");
 });
+
+test("捨て牌フリテン：待ち牌の1つが自分の河にあると、別の待ち牌でもロンできない", async () => {
+  // 南家は 1p・4p 待ち。1p を河に捨ててある。西家が 4p を捨てる（南家は西家の上家なのでチーもできない）
+  const { roundHand, turn, south } = setup({ ...noReactionHands, south: "1s2s3s4s5s6s7s8s9s2p3pewew", north: "1m2m3m4m5m6m7m8m9m1s1s9s9s" });
+  south.drawTile(new DrawTile("1p"));
+  south.discardTile("1p");
+  expect(south.isFuriten).toBe(true);
+  roundHand.setCurrentPlayer(roundHand.players[2]);
+
+  // 誰もアクションできないので、聞かずに「何もしない」になる（答えを用意していないので、聞かれたら例外）
+  const result = await turn.otherPlayersTurn("4p");
+
+  expect(result.command.kind).toBe("nothing");
+});
+
+test("同巡内フリテン：ロンを見逃すと、自分が次に牌を捨てるまでロンできない", async () => {
+  const { input, roundHand, turn, south, west, north } = setup(ronHands);
+  input.playerActions.push({ kind: "discard", tile: "ew" });
+  input.otherPlayersActions.push({ kind: "nothing" });
+
+  // 東家の東を、南家と西家が見逃す
+  await turn.playerTurn();
+  await turn.otherPlayersTurn("ew");
+  expect(south.isFuriten).toBe(true);
+  expect(west.isFuriten).toBe(true);
+
+  // 続けて北家が捨てた東にも、ロンできない（答えを用意していないので、聞かれたら例外）
+  roundHand.setCurrentPlayer(north);
+  expect((await turn.otherPlayersTurn("ew")).command.kind).toBe("nothing");
+
+  // 南家が牌を捨てると、南家のフリテンは解ける（河にあるのは待ち牌ではない 1m）
+  south.drawTile(new DrawTile("1m"));
+  south.discardTile("1m");
+  expect(south.isFuriten).toBe(false);
+  expect(west.isFuriten).toBe(true);
+});
+
+test("フリテンでも、ツモ和了はできる", async () => {
+  // 東家は東の単騎待ちで、東を河に捨ててある（捨て牌フリテン）
+  const { input, turn, east } = setup({ ...tsumoHands, draw: "ew" });
+  east.discardTile("ew");
+  expect(east.isFuriten).toBe(true);
+
+  east.drawTile(new DrawTile("ew"));
+  input.playerActions.push({ kind: "tsumo" });
+
+  expect((await turn.playerTurn()).command.kind).toBe("tsumo");
+});

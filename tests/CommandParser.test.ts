@@ -50,3 +50,9 @@ test("待ち牌でなければ、ロンは候補に入らない。判定して�
   expect(new CommandParser(hand).parseAsOtherPlayersCommand("sw", false).has("ron")).toBe(false);
   expect(hand.tiles).toHaveLength(13);
 });
+
+test("フリテンなら、待ち牌が捨てられてもロンは候補に入らない", () => {
+  const commands = new CommandParser(new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3pew")).parseAsOtherPlayersCommand("ew", false, true);
+
+  expect(commands.has("ron")).toBe(false);
+});

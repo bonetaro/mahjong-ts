@@ -1,5 +1,5 @@
 import { AnKanMentsu, type IMentsu } from "./Mentsu.js";
-import { type DrawTile, Tile } from "./Tile.js";
+import { type DrawTile, Tile, TileKinds } from "./Tile.js";
 import { CustomError } from "../lib/CustomError.js";
 import { SubShantenCalculator } from "../lib/calculator/ShantenCalculator.js";
 import type { 牌 } from "../types/MahjongTypes.js";
@@ -170,7 +170,23 @@ export class PlayerHand {
   }
 
   // この牌を足すと和了形になるか
+  // 牌を足して和了を考えるのは、牌を捨てたあと（3n+1枚）の手だけ。打牌前（3n+2枚）の手に足すと、余分な1枚があっても和了形に見えてしまう
   canWinWith(tile: 牌): boolean {
+    if (this.tiles.length % 3 !== 1) {
+      return false;
+    }
+
     return this.withTile(tile).calculateShanten() === -1;
+  }
+
+  // 待ち牌（足すと和了形になる牌）。34種を1つずつ足して確かめる
+  // 待ち牌を考えるのは、牌を捨てたあと（3n+1枚）の手だけ。打牌前（3n+2枚）は空を返す（canWinWith と同じ）
+  // テンパイでなければ待ち牌はないので、34回の計算をせずに空を返す（他家が牌を捨てるたびに3人分を調べるため）
+  waitingTiles(): 牌[] {
+    if (this.tiles.length % 3 !== 1 || this.calculateShanten() !== 0) {
+      return [];
+    }
+
+    return TileKinds.filter((tile) => this.canWinWith(tile));
   }
 }

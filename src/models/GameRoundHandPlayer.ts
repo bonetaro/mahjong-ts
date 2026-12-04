@@ -11,6 +11,8 @@ import type { Person } from "./Person.js";
 // 人（Person）を継承せずに持つ。局が変わっても同じ人は同じ Person を指すので、id を写す必要がない
 export class GameRoundHandPlayer {
   private _discardTiles: DiscardTile[] = [];
+  // 同巡内フリテン（ロンできたのに見逃した）。自分が次に牌を捨てるまで続く
+  private _passedRon = false;
 
   constructor(
     public readonly person: Person,
@@ -28,7 +30,24 @@ export class GameRoundHandPlayer {
   }
 
   get status(): string {
-    return `${this.name}の手牌 ${this.hand.status}`;
+    return `${this.name}の手牌 ${this.hand.status}${this.isFuriten ? " フリテン" : ""}`;
+  }
+
+  // 捨て牌フリテン：待ち牌のどれかが自分の河にある（鳴かれて河から消えた牌も含む）
+  get isDiscardFuriten(): boolean {
+    const discards = this._discardTiles.map((discard) => discard.tile);
+    return this.hand.waitingTiles().some((tile) => discards.includes(tile));
+  }
+
+  // フリテンならロンできない（ツモ和了はできる）
+  get isFuriten(): boolean {
+    return this._passedRon || this.isDiscardFuriten;
+  }
+
+  // ロンできたのに見逃した（同巡内フリテンになる）
+  passRon(): void {
+    this._passedRon = true;
+    logger.info(`${this.name}はロンを見逃したので、次に牌を捨てるまでフリテンです`);
   }
 
   // 河（1人分）。例: "東家 Aさん: [🀇 🀙 1m 1p]"
@@ -100,6 +119,7 @@ export class GameRoundHandPlayer {
 
     this.hand = new PlayerHand();
     this._discardTiles = [];
+    this._passedRon = false;
   }
 
   debugDiscardStatus() {
@@ -113,6 +133,8 @@ export class GameRoundHandPlayer {
     this.hand.discardTile(tile);
 
     this._discardTiles.push(new DiscardTile(tile));
+    // 自分が牌を捨てたら、同巡内フリテンは解ける（鳴いたあとの打牌も含む）
+    this._passedRon = false;
 
     logger.info(`${this.name}が${Tile.toEmojiMoji(tile)}を捨てました`, { hand: this.hand.debugStatus(), discards: this.debugDiscardStatus() });
   }
