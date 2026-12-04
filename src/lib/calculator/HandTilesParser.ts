@@ -22,7 +22,7 @@ export class HandTilesParser {
   // 牌は重複して利用する（使いまわす）。あくまで取りうるブロックを全部列挙する
   parse(): void {
     // 牌種ごとにgrouping。キーを 牌種 にするため、Tile の type を使う
-    const groupByType: TilesByType = Object.groupBy(Tile.sortTiles(this.hand.rawTiles), (tile) => new Tile(tile).type);
+    const groupByType: TilesByType = Object.groupBy(Tile.sortTiles(this.hand.tiles), (tile) => new Tile(tile).type);
 
     this.parseShuntsu(groupByType);
     this.parseKoutsu(groupByType);

@@ -3,7 +3,7 @@ import { AddShantenCalculator, type CalculatorType, ReadyCalculatorFactory, SubS
 import type { IShantenCalculator } from "../src/lib/calculator/IShantenCalculator.js";
 import { SevenPairsCalculator } from "../src/lib/calculator/SevenPairsCalculator.js";
 import { TerminalsAndHonorsCalculator } from "../src/lib/calculator/TerminalsAndHonorsCalculator.js";
-import { AnKanMentsu } from "../src/models/Mentsu.js";
+import { AnKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { DrawTile, Tile } from "../src/models/Tile.js";
 import { GameTable } from "../src/models/GameTable.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
@@ -176,12 +176,48 @@ test(`ランダムな1000手で、引き算方式と足し算方式が同じ値�
   }
 });
 
-test(`国士無双は、ツモ牌を除いた13枚で数える`, () => {
-  // 么九牌12種と 2m（1シャンテン）。13種目の中をツモっても、ツモ牌を除いて数えるので1シャンテンのまま
+test(`国士無双も、ツモ牌を含めた手牌全体で数える`, () => {
+  // 么九牌12種と 2m（1シャンテン）。13種目の 中 をツモると、2m を捨てればテンパイなので 0 になる
   const hand = new PlayerHand("1m9m1p9p1s9sewswwwnwwdgd2m");
   hand.drawTile(new DrawTile("rd"));
 
-  expect(new TerminalsAndHonorsCalculator(hand).calculateShanten()).toBe(1);
+  expect(new TerminalsAndHonorsCalculator(hand).calculateShanten()).toBe(0);
+});
+
+// 打牌前（ツモのあと、ポン・チーのあと）の手牌は、手牌全体で数える
+// その値は「最善の打牌をしたあとのシャンテン数」で、和了していれば -1 になる
+
+test(`和了牌をツモると、-1（和了）になる`, () => {
+  const hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3pew");
+  hand.drawTile(new DrawTile("ew"));
+
+  expect(new SubShantenCalculator(hand).calculateShanten()).toBe(-1);
+  expect(new AddShantenCalculator(hand).calculateShanten()).toBe(-1);
+});
+
+test(`有効牌をツモると、打牌後の値（1つ少ない値）になる`, () => {
+  // 123m 456m 789m 12p ew（1シャンテン）に 3p をツモると、ew を捨ててテンパイ
+  const hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2pewsw");
+  expect(new SubShantenCalculator(hand).calculateShanten()).toBe(1);
+
+  hand.drawTile(new DrawTile("3p"));
+  expect(new SubShantenCalculator(hand).calculateShanten()).toBe(0);
+  expect(new AddShantenCalculator(hand).calculateShanten()).toBe(0);
+});
+
+test(`ポンの直後（ツモ牌のない11枚）は、牌の並び順に左右されない`, () => {
+  // 1m をポンしたあとの手：234m 567m 123p 9s ew。9s か ew を捨てれば単騎待ちのテンパイ（0）
+  const hand = new PlayerHand("1m1m2m3m4m5m6m7m1p2p3p9sew");
+  hand.removeTiles(["1m", "1m"]);
+  hand.openMentsuList.push(new MinKouMentsu("1m", "toTheLeft"));
+
+  // 以前は「末尾の1枚をツモ牌とみなして外す」ので、末尾が 3p だと 123p が崩れて 1 になっていた
+  const lastIs3p = ["9s", "ew", "2m", "3m", "4m", "5m", "6m", "7m", "1p", "2p", "3p"] as const;
+  hand.tiles = [...lastIs3p];
+  expect(new SubShantenCalculator(hand).calculateShanten()).toBe(0);
+
+  hand.tiles = [...lastIs3p].reverse();
+  expect(new SubShantenCalculator(hand).calculateShanten()).toBe(0);
 });
 
 test(`七対子は、同じ牌4枚を対子2つと数えない（牌の種類が7種未満なら、その分を足す）`, () => {

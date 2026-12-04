@@ -12,8 +12,8 @@ export class TerminalsAndHonorsCalculator extends BaseShantenCalculator {
       return Infinity;
     }
 
-    // 通常手・七対子と同じく、ツモ牌を除いた手牌で数える
-    const groupingTiles = Object.groupBy(this.hand.rawTiles, (t) => t);
+    // 通常手・七対子と同じく、手牌全体で数える（打牌前の14枚なら、和了で -1 になる）
+    const groupingTiles = Object.groupBy(this.hand.tiles, (t) => t);
     for (const sameTiles of Object.values(groupingTiles)) {
       if (Tile.isTerminalOrHonourTile(sameTiles[0])) {
         count += 1;

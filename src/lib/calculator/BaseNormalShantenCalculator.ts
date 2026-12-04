@@ -52,9 +52,10 @@ export abstract class BaseNormalShantenCalculator extends BaseShantenCalculator 
     // 副露槓子は刻子として扱う
     const furoKotsuCount = this.hand.openMentsuList.filter((mentsu) => Mentsu.isKoutsuMentsu(mentsu.tiles) || Mentsu.isKanMentsu(mentsu.tiles)).length;
 
-    // ツモ牌を除いた手牌の、すべての分け方を試して最小値をとる
+    // 手牌全体の、すべての分け方を試して最小値をとる
+    // 打牌前（3n+2枚）でも同じ式で数えられる。そのときの値は「最善の打牌をしたあとのシャンテン数」で、和了していれば -1 になる
     let normalResult = Infinity;
-    this.searchBlocks(toCounts(this.hand.rawTiles), 0, { shuntsu: 0, koutsu: 0, pair: 0, tatsu: 0 }, (blocks) => {
+    this.searchBlocks(toCounts(this.hand.tiles), 0, { shuntsu: 0, koutsu: 0, pair: 0, tatsu: 0 }, (blocks) => {
       const shanten = this.calculate(blocks.shuntsu + furoShuntsuCount, blocks.koutsu + furoKotsuCount, blocks.pair, blocks.tatsu);
       normalResult = Math.min(normalResult, shanten);
     });

@@ -41,16 +41,6 @@ export class PlayerHand {
     this._tiles = tiles;
   }
 
-  // ツモ番（牌を捨てる番）でも、ツモ牌を除いた手牌を返す
-  get rawTiles(): 牌[] {
-    const tiles = [...this._tiles];
-    if (![1, 4, 7, 10, 13].includes(tiles.length)) {
-      tiles.pop();
-    }
-
-    return tiles;
-  }
-
   get drawingTile(): DrawTile | null {
     return this._drawingTile;
   }
@@ -98,7 +88,7 @@ export class PlayerHand {
   }
 
   // 手牌の文字表記。ツモ牌があれば " | " で区切る（例: "48m 599p 14566s ww nw nw | 9m"）
-  // ツモ牌は手牌の最後にある。rawTiles は枚数で判断するので、ポンのあと（ツモ牌なし）でも1枚除いてしまうため使わない
+  // ツモ牌は手牌の最後にある。ポンのあとはツモ牌がない（drawingTile が null）ので区切らない
   get mojiStatus(): string {
     if (this.drawingTile === null) {
       return Tile.toMojiArray(this.tiles);

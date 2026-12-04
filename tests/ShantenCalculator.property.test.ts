@@ -30,12 +30,20 @@ const isValidTiles = (tiles: 牌[]): boolean => {
   return Array.from(counts.values()).every((count) => count <= 4);
 };
 
-const shanten = (tiles: 牌[]): number => new SubShantenCalculator(new PlayerHand([...tiles])).calculateShanten();
+// 手牌の枚数は13枚とは限らない（打牌前の14枚も数える）。コンストラクタは13枚しか受け取らないので、tiles に入れる
+const shanten = (tiles: 牌[]): number => {
+  const hand = new PlayerHand();
+  hand.tiles = [...tiles];
+  return new SubShantenCalculator(hand).calculateShanten();
+};
 
 // ---- 生成器（arbitrary）----
 
 // 136枚から13枚を選んだ手牌（同じ牌は4枚まで）
 const handArb = fc.shuffledSubarray(allTiles, { minLength: 13, maxLength: 13 });
+
+// 打牌前の14枚
+const hand14Arb = fc.shuffledSubarray(allTiles, { minLength: 14, maxLength: 14 });
 
 // 面子（刻子か順子）
 const koutsuArb = fc.constantFrom(...kinds).map((kind) => [kind, kind, kind]);
@@ -71,6 +79,29 @@ describe("シャンテン数の性質", () => {
         expect(shanten(hand)).toBe(0);
       }),
       { numRuns: 500 }
+    );
+  });
+
+  test("和了形（14枚）は、-1（和了）になる", () => {
+    fc.assert(
+      fc.property(agariArb, (agari) => {
+        expect(shanten(agari)).toBe(-1);
+      })
+    );
+  });
+
+  test("14枚の値は、1枚捨てた13枚の最小値と同じ（和了形だけは -1。捨てた13枚はテンパイの 0）", () => {
+    fc.assert(
+      fc.property(hand14Arb, (hand) => {
+        const whole = shanten(hand);
+        const best = Math.min(...hand.map((_, i) => shanten(hand.filter((_, j) => j !== i))));
+
+        if (whole === -1) {
+          expect(best).toBe(0); // 和了形から1枚捨てると、必ずテンパイ
+        } else {
+          expect(whole).toBe(best);
+        }
+      })
     );
   });
 
