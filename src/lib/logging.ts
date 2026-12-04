@@ -65,7 +65,10 @@ class Logger {
             ...etc // その他の内容は JSON で表示する
           } = info;
 
-          return `[${timestamp}] ${level}: ${message}` + `${etc && Object.keys(etc).length ? `\n${JSON.stringify(etc, null, 2)}` : ""}`;
+          // その他の内容（etc）があれば、JSON にして次の行から出す
+          const detail = etc && Object.keys(etc).length ? `\n${JSON.stringify(etc, null, 2)}` : "";
+
+          return `[${timestamp}] ${level}: ${message}${detail}`;
         })
       ),
     });
@@ -86,9 +89,10 @@ class Logger {
             ...etc // その他の内容は JSON で表示する
           } = info;
 
-          return (
-            `[${timestamp}] ${level}: ${message}` + (level !== "info" ? `${etc && Object.keys(etc).length ? `\n${JSON.stringify(etc, null, 2)}` : ""}` : "")
-          );
+          // その他の内容（etc）があれば、JSON にして次の行から出す。コンソールでは、info のときは出さない
+          const detail = etc && Object.keys(etc).length ? `\n${JSON.stringify(etc, null, 2)}` : "";
+
+          return `[${timestamp}] ${level}: ${message}${level !== "info" ? detail : ""}`;
         })
       ),
     });
