@@ -1,4 +1,7 @@
 # mahjong-ts
+
+[![CI](https://github.com/bonetaro/mahjong-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/bonetaro/mahjong-ts/actions/workflows/ci.yml)
+
 麻雀をtypescriptで実装してみました。
 
 麻雀ゲームをつくるのが目的ではありません。
