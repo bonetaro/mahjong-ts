@@ -29,7 +29,12 @@ export class CommandParser {
       map.set("kan", tiles);
     }
 
-    // todo ツモ
+    // ツモ和了。打牌前の手牌全体でシャンテン数が -1 なら和了形（七対子・国士無双も含む）
+    // 役の判定はまだないので、形ができていれば和了できる。打牌の選択肢も残すので、和了を見逃すこともできる
+    // 選ぶ牌はないので、牌の一覧は空にする
+    if (this.hand.calculateShanten() === -1) {
+      map.set("tsumo", []);
+    }
 
     return map;
   };

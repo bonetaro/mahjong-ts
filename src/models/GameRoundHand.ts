@@ -171,8 +171,16 @@ export class GameRoundHand {
     }
   }
 
+  // 和了した人の手牌（副露を含む）と和了牌を表示する。点数計算と連荘はまだない
   tsumoEnd(command: Commands.TsumoCommand): void {
-    logger.info(`${command.who.name}がツモ和了しました`);
+    const drawingTile = command.who.hand.drawingTile;
+    if (drawingTile === null) {
+      throw new CustomError({ message: "ツモ牌がないのにツモ和了した", who: command.who.name });
+    }
+
+    const rinshan = drawingTile.kingsTile ? "（嶺上開花）" : "";
+    logger.info(`${command.who.fullName}が${Tile.toEmojiMoji(drawingTile.tile)}でツモ和了しました${rinshan}`);
+    logger.info(command.who.status);
   }
 
   ronEnd(command: Commands.RonCommand | Commands.ChankanRonCommand): void {

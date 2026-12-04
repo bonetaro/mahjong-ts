@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { Game } from "../src/models/Game.js";
 import { GameOption } from "../src/models/GameOption.js";
 import { Person } from "../src/models/Person.js";
@@ -117,4 +117,42 @@ test("ポンできない人をポンの主体にすると、例外になる", as
   await turn.playerTurn();
 
   await expect(turn.otherPlayersTurn("5p")).rejects.toThrow("ポンできないのに選ばれた");
+});
+
+// 東家は東の単騎待ちのテンパイ
+const tsumoHands = { ...noReactionHands, east: "1m2m3m4m5m6m7m8m9m1p2p3pew" } as const;
+
+test("和了牌をツモってツモを選ぶと、打牌せずに和了の結果を返す", async () => {
+  const { input, turn, east } = setup({ ...tsumoHands, draw: "ew" });
+  input.playerActions.push({ kind: "tsumo" });
+
+  const result = await turn.playerTurn();
+
+  expect(result.command.kind).toBe("tsumo");
+  expect(result.playerWin).toBe(true);
+  expect(east.discardTiles).toHaveLength(0);
+  expect(east.hand.tiles).toHaveLength(14);
+  expect(input.isFinished).toBe(true);
+});
+
+test("和了形でないのにツモを選ぶと、例外になる", async () => {
+  const { input, turn } = setup({ ...tsumoHands, draw: "sw" });
+  input.playerActions.push({ kind: "tsumo" });
+
+  await expect(turn.playerTurn()).rejects.toThrow("ツモ和了できないのに選ばれた");
+});
+
+test("暗槓のあとの嶺上牌で和了できる（嶺上開花）", async () => {
+  // 1m を暗槓すると、234m 567m 123p と東の単騎待ちになる
+  const { input, roundHand, turn, east } = setup({ ...noReactionHands, east: "1m1m1m2m3m4m5m6m7m1p2p3pew", draw: "1m" });
+  // 嶺上牌は山の作り方で決まるので、東が出るように差し替える（vi.spyOn はメソッドを見張り、戻り値を決められる）
+  vi.spyOn(roundHand, "pickKingsTile").mockReturnValue(new DrawTile("ew", true));
+  input.playerActions.push({ kind: "kan", tile: "1m" }, { kind: "tsumo" });
+
+  const result = await turn.playerTurn();
+
+  expect(result.command.kind).toBe("tsumo");
+  expect(east.hand.openMentsuList[0]).toBeInstanceOf(AnKanMentsu);
+  expect(east.hand.drawingTile?.kingsTile).toBe(true);
+  expect(input.isFinished).toBe(true);
 });

@@ -1,10 +1,12 @@
 import { expect, test } from "vitest";
 import { DiscardCommand, RonCommand, TsumoCommand } from "../src/models/Command.js";
 import { Game } from "../src/models/Game.js";
-import { GameOption } from "../src/models/GameOption.js";
+import { CheatOption, GameOption } from "../src/models/GameOption.js";
 import { OtherPlayersTurnResult, PlayerTurnResult } from "../src/models/TurnResult.js";
 import { Person } from "../src/models/Person.js";
-import { Tile } from "../src/models/Tile.js";
+import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
+import { PlayerHand } from "../src/models/PlayerHand.js";
+import { DrawTile, Tile } from "../src/models/Tile.js";
 import type { FourMembers } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { TsumogiriInput } from "./helpers/TsumogiriInput.js";
@@ -21,8 +23,16 @@ const createRoundHand = () => {
 test("ツモ和了の結果なら、局を終えられる（例外が出ない）", () => {
   const roundHand = createRoundHand();
   const [playerA] = roundHand.players;
+  playerA.drawTile(new DrawTile("1m"));
 
   expect(() => roundHand.playerWinEnd(new PlayerTurnResult(new TsumoCommand(playerA)))).not.toThrow();
+});
+
+test("ツモ牌がないのにツモ和了の結果なら、例外が出る", () => {
+  const roundHand = createRoundHand();
+  const [playerA] = roundHand.players;
+
+  expect(() => roundHand.playerWinEnd(new PlayerTurnResult(new TsumoCommand(playerA)))).toThrow("ツモ牌がないのにツモ和了した");
 });
 
 test("ロン和了の結果なら、局を終えられる（例外が出ない）", () => {
@@ -83,4 +93,32 @@ test("全員がツモ切りすると、山が尽きて流局する", async () =>
   roundHand.players.forEach((player) => {
     expect(player.hand.tiles).toHaveLength(13);
   });
+});
+
+test("東家が1巡目にツモ和了すると、局が終わる", async () => {
+  // チートの配牌：起家（東家）は東の単騎待ちのテンパイで、最初のツモが東
+  const cheatOption = new CheatOption([
+    new PlayerDrawTiles(new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3pew"), ["ew"]),
+    new PlayerDrawTiles(new PlayerHand(), []),
+    new PlayerDrawTiles(new PlayerHand(), []),
+    new PlayerDrawTiles(new PlayerHand(), []),
+  ]);
+  const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
+  const input = new ScriptedInput();
+  input.playerActions.push({ kind: "tsumo" });
+
+  const game = new Game(new GameOption(players, cheatOption), input);
+  game.init();
+  game.startRoundHand();
+  const roundHand = game.currentRoundHand;
+  const [east] = roundHand.players;
+
+  await game.roundHandLoop();
+
+  // 打牌せずに局が終わる（流局ではない）。用意した答えはツモの1つだけで、ほかには何も聞かれていない
+  expect(roundHand.isDraw).toBe(false);
+  expect(east.discardTiles).toHaveLength(0);
+  expect(east.hand.tiles).toHaveLength(14);
+  expect(east.hand.drawingTile?.tile).toBe("ew");
+  expect(input.isFinished).toBe(true);
 });
