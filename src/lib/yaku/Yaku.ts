@@ -109,16 +109,20 @@ export type YakuResult = {
  * 和了形でないか、役が1つもなければ null（ドラは役ではないので、ドラだけでは和了できない）
  */
 export const judgeYaku = (input: WinInput): YakuResult | null => {
-  const menzen = input.melds.every((meld) => meld.kind === "ankan");
-  const allTiles = [...input.tiles, ...input.melds.flatMap((meld) => meldTiles(meld))];
-  const dora = allTiles.filter((tile) => input.doras.includes(tile)).length;
-
-  const results = decompose(input.tiles, input.melds, input.winningTile)
-    .map((decomposition) => judgeDecomposition({ ...input, decomposition, menzen, allTiles }, dora))
+  const results = createYakuContexts(input)
+    .map((context) => judgeDecomposition(context, context.allTiles.filter((tile) => input.doras.includes(tile)).length))
     .filter((result) => result !== null);
 
   // 翻がいちばん多いもの。同じなら先に見つかったもの（符で比べるのは、点数計算を作るとき）
   return results.reduce<YakuResult | null>((best, result) => (best === null || result.han > best.han ? result : best), null);
+};
+
+// 分け方ごとの、役の判定の材料。和了形でなければ空（符の計算のテストでも使う）
+export const createYakuContexts = (input: WinInput): YakuContext[] => {
+  const menzen = input.melds.every((meld) => meld.kind === "ankan");
+  const allTiles = [...input.tiles, ...input.melds.flatMap((meld) => meldTiles(meld))];
+
+  return decompose(input.tiles, input.melds, input.winningTile).map((decomposition) => ({ ...input, decomposition, menzen, allTiles }));
 };
 
 const judgeDecomposition = (context: YakuContext, dora: number): YakuResult | null => {
