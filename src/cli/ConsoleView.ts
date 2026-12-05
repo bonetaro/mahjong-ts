@@ -83,10 +83,10 @@ const formatResult = (result: HandResult, fullName: (seat: number) => string): s
   }
 };
 
-// 和了の役。例: "役: 立直 1翻、門前清自摸和 1翻、ドラ 2  計4翻"、"役: 国士無双  役満"
+// 和了の役。例: "役: 立直 1翻、門前清自摸和 1翻、ドラ 2  計4翻"、"役: 字一色、大四喜  ダブル役満"
 const formatYaku = (yaku: WonYaku): string => {
-  if (yaku.yakuman) {
-    return `役: ${yaku.yaku.map(({ name }) => name).join("、")}  役満`;
+  if (yaku.yakuman > 0) {
+    return `役: ${yaku.yaku.map(({ name }) => name).join("、")}  ${yakumanName(yaku.yakuman)}`;
   }
 
   const items = [...yaku.yaku.map(({ name, han }) => `${name} ${han}翻`), ...(yaku.dora > 0 ? [`ドラ ${yaku.dora}`] : [])];
@@ -96,11 +96,15 @@ const formatYaku = (yaku: WonYaku): string => {
 // 符の内訳と点数の行。役満なら符は使わないので、点数の行だけ
 // 例: "符: 副底 20、門前加符 10、嵌張待ち 2 → 32 → 40符"、"40符 2翻 子のロン 2600点"、"5翻 満貫 親のツモ 4000点オール"
 const formatScore = (yaku: WonYaku, score: WonScore, dealer: boolean, method: "tsumo" | "ron"): string[] => {
-  const head = yaku.yakuman ? "役満" : score.limit === null ? `${score.fu.total}符 ${yaku.han}翻` : `${yaku.han}翻 ${limitNames[score.limit]}`;
+  const head =
+    yaku.yakuman > 0 ? yakumanName(yaku.yakuman) : score.limit === null ? `${score.fu.total}符 ${yaku.han}翻` : `${yaku.han}翻 ${limitNames[score.limit]}`;
   const pointsLine = `${head} ${dealer ? "親" : "子"}の${method === "tsumo" ? "ツモ" : "ロン"} ${formatWinPoints(score.points)}`;
 
-  return yaku.yakuman ? [pointsLine] : [formatFu(score.fu), pointsLine];
+  return yaku.yakuman > 0 ? [pointsLine] : [formatFu(score.fu), pointsLine];
 };
+
+// 役満の数の呼び名。例: 1 は "役満"、2 は "ダブル役満"、4 は "4倍役満"
+const yakumanName = (count: number): string => ["役満", "ダブル役満", "トリプル役満"][count - 1] ?? `${count}倍役満`;
 
 // 符の内訳。内訳の合計と、10符単位に切り上げた符が違えば、両方を出す
 const formatFu = (fu: FuResult): string => {

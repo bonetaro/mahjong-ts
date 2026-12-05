@@ -200,7 +200,7 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
   expect(ours.basicPoints.points).toBe(maxBasic);
 
   // 役の名前・翻・符（役満は符を使わないので比べない）
-  const summary = (names: (string | undefined)[], han: number, fu: number) => ({ names: names.toSorted(), han, fu: ours.yakuman ? 0 : fu });
+  const summary = (names: (string | undefined)[], han: number, fu: number) => ({ names: names.toSorted(), han, fu: ours.yakuman > 0 ? 0 : fu });
   expect(
     best.map((interpretation) =>
       summary(

@@ -123,7 +123,7 @@ describe("七対子・国士無双", () => {
 
   test("国士無双は役満で、ほかの役とドラは数えない", () => {
     const result = judgeYaku(win("1m9m1p9p1s9sewswwwnwwdgdrdrd", { riichi: true, method: "tsumo", doras: ["1m"] }));
-    expect(result).toMatchObject({ yaku: [{ name: "国士無双", han: 13 }], yakuman: true, dora: 0, han: 13 });
+    expect(result).toMatchObject({ yaku: [{ name: "国士無双", han: 13 }], yakuman: 1, dora: 0, han: 13 });
   });
 });
 

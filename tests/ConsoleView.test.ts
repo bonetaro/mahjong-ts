@@ -31,7 +31,7 @@ test("ツモ和了は、嶺上開花かどうかと、手牌・副露・役・�
     rinshan: true,
     hand: Tile.parse("1m2m3m4m5m6m7m8m9mew"),
     melds: [{ kind: "ankan", tile: "nw" }],
-    yaku: { yaku: [{ name: "門前清自摸和", han: 1 }], yakuman: false, dora: 0, han: 1 },
+    yaku: { yaku: [{ name: "門前清自摸和", han: 1 }], yakuman: 0, dora: 0, han: 1 },
     score: {
       fu: {
         items: [
@@ -69,7 +69,7 @@ const pinfuRonScore: WonScore = {
   limit: null,
   points: { kind: "ron", points: 1000 },
 };
-const riichiOnly: WonYaku = { yaku: [{ name: "立直", han: 1 }], yakuman: false, dora: 0, han: 1 };
+const riichiOnly: WonYaku = { yaku: [{ name: "立直", han: 1 }], yakuman: 0, dora: 0, han: 1 };
 
 // 南家が東家からロン和了した出来事
 const ronEvent = (yaku: WonYaku, score: WonScore = pinfuRonScore): GameEvent => ({
@@ -97,12 +97,12 @@ test("和了の役は、役ごとの翻とドラ、合計を出す。役満な�
         { name: "立直", han: 1 },
         { name: "断么九", han: 1 },
       ],
-      yakuman: false,
+      yakuman: 0,
       dora: 2,
       han: 4,
     })
   ).toBe("役: 立直 1翻、断么九 1翻、ドラ 2  計4翻");
-  expect(yakuLine({ yaku: [{ name: "国士無双", han: 13 }], yakuman: true, dora: 0, han: 13 })).toBe("役: 国士無双  役満");
+  expect(yakuLine({ yaku: [{ name: "国士無双", han: 13 }], yakuman: 1, dora: 0, han: 13 })).toBe("役: 国士無双  役満");
 });
 
 test("符の内訳は、合計が切り上げで変わらなければ、合計を1回だけ出す", () => {
@@ -132,10 +132,22 @@ test("点数の行：満貫以上は翻と上限の名前、子のツモは「�
   expect(formatEvent(nonDealerTsumo, names).split("\n")[4]).toBe("30符 1翻 子のツモ 500・1000点");
 
   const yakuman = ronEvent(
-    { yaku: [{ name: "国士無双", han: 13 }], yakuman: true, dora: 0, han: 13 },
+    { yaku: [{ name: "国士無双", han: 13 }], yakuman: 1, dora: 0, han: 13 },
     { ...pinfuRonScore, limit: "yakuman", points: { kind: "ron", points: 32000 } }
   );
   expect(formatEvent(yakuman, names).split("\n").slice(2)).toEqual(["役: 国士無双  役満", "役満 子のロン 32000点"]);
+});
+
+test("役満が複合したら、役満の数の呼び名を出す（ダブル役満・トリプル役満・4倍役満）", () => {
+  const yakumanLines = (count: number) => {
+    const yaku: WonYaku = { yaku: [{ name: "字一色", han: 13 }], yakuman: count, dora: 0, han: 13 * count };
+    const score: WonScore = { ...pinfuRonScore, limit: "yakuman", points: { kind: "ron", points: 32000 * count } };
+    return formatEvent(ronEvent(yaku, score), names).split("\n").slice(2);
+  };
+
+  expect(yakumanLines(2)).toEqual(["役: 字一色  ダブル役満", "ダブル役満 子のロン 64000点"]);
+  expect(yakumanLines(3)[0]).toBe("役: 字一色  トリプル役満");
+  expect(yakumanLines(4)[0]).toBe("役: 字一色  4倍役満");
 });
 
 test("ConsoleView は、局開始の出来事で名前を覚え、以降の出来事の表示に使う", () => {

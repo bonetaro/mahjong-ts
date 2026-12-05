@@ -4,23 +4,23 @@ import { judgeYaku } from "../src/lib/yaku/Yaku.js";
 import { win } from "./helpers/WinBuilder.js";
 
 // 点数の早見表の代表的な値で確かめる
-const ron = (han: number, fu: number, dealer = false) => winPoints(basicPoints(han, fu, false).points, dealer, "ron");
-const tsumo = (han: number, fu: number, dealer = false) => winPoints(basicPoints(han, fu, false).points, dealer, "tsumo");
+const ron = (han: number, fu: number, dealer = false) => winPoints(basicPoints(han, fu, 0).points, dealer, "ron");
+const tsumo = (han: number, fu: number, dealer = false) => winPoints(basicPoints(han, fu, 0).points, dealer, "tsumo");
 
 describe("基本点と上限", () => {
   test("基本点は 符 × 2^(翻+2)", () => {
-    expect(basicPoints(1, 30, false)).toEqual({ points: 240, limit: null });
-    expect(basicPoints(3, 40, false)).toEqual({ points: 1280, limit: null });
+    expect(basicPoints(1, 30, 0)).toEqual({ points: 240, limit: null });
+    expect(basicPoints(3, 40, 0)).toEqual({ points: 1280, limit: null });
   });
 
   test("切り上げ満貫はしない（4翻30符・3翻60符は満貫にならない）", () => {
-    expect(basicPoints(4, 30, false)).toEqual({ points: 1920, limit: null });
-    expect(basicPoints(3, 60, false)).toEqual({ points: 1920, limit: null });
+    expect(basicPoints(4, 30, 0)).toEqual({ points: 1920, limit: null });
+    expect(basicPoints(3, 60, 0)).toEqual({ points: 1920, limit: null });
   });
 
   test("4翻以下でも、基本点が2000を超えたら満貫", () => {
-    expect(basicPoints(4, 40, false)).toEqual({ points: 2000, limit: "mangan" });
-    expect(basicPoints(3, 70, false)).toEqual({ points: 2000, limit: "mangan" });
+    expect(basicPoints(4, 40, 0)).toEqual({ points: 2000, limit: "mangan" });
+    expect(basicPoints(3, 70, 0)).toEqual({ points: 2000, limit: "mangan" });
   });
 
   test.each([
@@ -33,11 +33,13 @@ describe("基本点と上限", () => {
     [12, 6000, "sanbaiman"],
     [13, 8000, "yakuman"],
   ])("%i翻は基本点 %i（%s）。13翻以上は数え役満", (han, points, limit) => {
-    expect(basicPoints(han, 30, false)).toEqual({ points, limit });
+    expect(basicPoints(han, 30, 0)).toEqual({ points, limit });
   });
 
-  test("役満の役があれば、翻と符によらず役満", () => {
-    expect(basicPoints(1, 20, true)).toEqual({ points: 8000, limit: "yakuman" });
+  test("役満の役があれば、翻と符によらず役満。役満が2つならダブル役満（基本点は役満の数×8000）", () => {
+    expect(basicPoints(1, 20, 1)).toEqual({ points: 8000, limit: "yakuman" });
+    expect(basicPoints(1, 20, 2)).toEqual({ points: 16000, limit: "yakuman" });
+    expect(winPoints(basicPoints(26, 0, 2).points, false, "ron")).toEqual({ kind: "ron", points: 64000 });
   });
 });
 
@@ -96,6 +98,6 @@ describe("役の判定の結果に、符と基本点が入る", () => {
 
   test("国士無双は役満", () => {
     const result = judgeYaku(win("1m9m1p9p1s9sewswwwnwwdgdrdrd"));
-    expect(result?.basicPoints).toEqual({ points: 8000, limit: "yakuman" });
+    expect(result).toMatchObject({ yakuman: 1, basicPoints: { points: 8000, limit: "yakuman" } });
   });
 });

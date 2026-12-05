@@ -21,11 +21,11 @@ export type SeatPlayer = { readonly id: string; readonly name: string; readonly 
 // 半荘の最終の順位（順位の高い順）
 export type RankedPlayer = { readonly id: string; readonly name: string; readonly score: number };
 
-// 和了の役。yakuman なら役満で、ドラは数えない。han は役の翻とドラの合計
+// 和了の役。yakuman は役満の数（0なら役満でない。役満ならドラは数えない）。han は役の翻とドラの合計
 // 役の判定の結果（YakuResult）から、分け方（decomposition）を除いたもの
 export type WonYaku = {
   readonly yaku: readonly { readonly name: string; readonly han: number }[];
-  readonly yakuman: boolean;
+  readonly yakuman: number;
   readonly dora: number;
   readonly han: number;
 };

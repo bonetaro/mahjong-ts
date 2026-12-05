@@ -191,7 +191,8 @@ export const YakuList: readonly Yaku[] = [
 export type YakuResult = {
   readonly decomposition: Decomposition;
   readonly yaku: readonly { readonly name: string; readonly han: number }[];
-  readonly yakuman: boolean;
+  // 役満の数（0なら役満でない）。違う役満が2つならダブル役満
+  readonly yakuman: number;
   readonly dora: number;
   // 役の翻とドラの合計（役満なら役の翻だけ）
   readonly han: number;
@@ -236,12 +237,20 @@ const judgeDecomposition = (context: YakuContext, dora: number): YakuResult | nu
     return null;
   }
 
-  // 役満があれば、役満だけを数える（ふつうの役とドラは数えない）
+  // 役満があれば、役満だけを数える（ふつうの役とドラは数えない）。違う役満が複数あれば複合する
   const yakuman = matched.filter((yaku) => yaku.yakuman);
   if (yakuman.length > 0) {
     const yaku = yakuman.map(({ name, han }) => ({ name, han }));
     const han = sumHan(yaku);
-    return { decomposition: context.decomposition, yaku, yakuman: true, dora: 0, han, fu: calculateFu(context, false), basicPoints: basicPoints(han, 0, true) };
+    return {
+      decomposition: context.decomposition,
+      yaku,
+      yakuman: yakuman.length,
+      dora: 0,
+      han,
+      fu: calculateFu(context, false),
+      basicPoints: basicPoints(han, 0, yakuman.length),
+    };
   }
 
   const yaku = matched.map(({ name, han, openHan }) => ({ name, han: context.menzen ? han : (openHan ?? han) }));
@@ -251,7 +260,7 @@ const judgeDecomposition = (context: YakuContext, dora: number): YakuResult | nu
     // 平和のツモは、ツモの2符を付けない
     matched.some((yaku) => yaku.name === PinfuName)
   );
-  return { decomposition: context.decomposition, yaku, yakuman: false, dora, han, fu, basicPoints: basicPoints(han, fu.total, false) };
+  return { decomposition: context.decomposition, yaku, yakuman: 0, dora, han, fu, basicPoints: basicPoints(han, fu.total, 0) };
 };
 
 const sumHan = (yaku: readonly { han: number }[]): number => yaku.reduce((sum, { han }) => sum + han, 0);

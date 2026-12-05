@@ -19,16 +19,17 @@ const limitsByHan: readonly { readonly han: number; readonly limit: Limit; reado
 ];
 
 const ManganPoints = 2000;
+const YakumanPoints = 8000;
 
 /**
  * 基本点
  * @param han 翻（役とドラの合計）
  * @param fu 符（10符単位に切り上げたもの。七対子は25符）
- * @param yakuman 役満の役があるか（役満なら翻と符は使わない）
+ * @param yakuman 役満の役の数（0なら役満でない）。役満なら翻と符は使わず、役満の数×8000（2つならダブル役満で16000）
  */
-export const basicPoints = (han: number, fu: number, yakuman: boolean): BasicPoints => {
-  if (yakuman) {
-    return { points: 8000, limit: "yakuman" };
+export const basicPoints = (han: number, fu: number, yakuman: number): BasicPoints => {
+  if (yakuman > 0) {
+    return { points: YakumanPoints * yakuman, limit: "yakuman" };
   }
 
   const byHan = limitsByHan.find((limit) => han >= limit.han);
