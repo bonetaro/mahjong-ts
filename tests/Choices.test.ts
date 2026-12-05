@@ -38,7 +38,7 @@ describe("手番の選択肢", () => {
 
   test("鳴いていて役がなければ、和了形でもツモは並ばない（門前なら門前清自摸和が付く）", () => {
     // 1m2m3m をチーして、東の単騎待ち。東をツモる（南家・東場なので、東の対子は役にならない）
-    const player = createPlayer(1, "1m2m3m4m5m6m7m8m9m1p2p3pew");
+    const player = createPlayer(1, "1m2m3m4m5m6m1p2p3p7s8s9sew");
     player.hand.removeTiles(["1m", "2m", "3m"]);
     player.hand.openMentsuList.push(new ChiMentsu("1m", ["2m", "3m"]));
     player.drawTile(new DrawTile("ew"));
@@ -125,19 +125,19 @@ describe("他家の選択肢", () => {
   test("役がなければ、和了形でもロンは並ばない", () => {
     // 南家は東の単騎待ち。南家・東場なので、東の対子は役にならない
     const discarder = createPlayer(0, plainHand);
-    const south = createPlayer(1, "1m2m3m4m5m6m7m8m9m1p2p3pew");
+    const south = createPlayer(1, "1m2m3m4m5m6m1p2p3p7s8s9sew");
 
     expect(listOtherPlayersChoices(discarder, [south], "ew", "ew")).toEqual([{ kind: "nothing" }]);
   });
 
   test("場風と自風で役が変わる（南の刻子は、南場なら場風牌、東場の西家には役にならない。西の刻子は西家の自風牌）", () => {
     const discarder = createPlayer(0, plainHand);
-    const west = createPlayer(2, "1m2m3m4m5m6m7m8m9mswswsw1p");
+    const west = createPlayer(2, "1m2m3m4m5m6m7s8s9sswswsw1p");
 
     expect(listOtherPlayersChoices(discarder, [west], "1p", "sw")).toContainEqual({ kind: "ron", who: west });
     expect(listOtherPlayersChoices(discarder, [west], "1p", "ew")).toEqual([{ kind: "nothing" }]);
 
-    const westWithWest = createPlayer(2, "1m2m3m4m5m6m7m8m9mwwwwww1p");
+    const westWithWest = createPlayer(2, "1m2m3m4m5m6m7s8s9swwwwww1p");
     expect(listOtherPlayersChoices(discarder, [westWithWest], "1p", "ew")).toContainEqual({ kind: "ron", who: westWithWest });
   });
 

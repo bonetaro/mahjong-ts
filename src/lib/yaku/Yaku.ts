@@ -1,7 +1,7 @@
 import type { MeldSnapshot } from "../../models/Mentsu.js";
 import { Tile } from "../../models/Tile.js";
 import type { 四風牌, 牌 } from "../../types/MahjongTypes.js";
-import { type Decomposition, decompose } from "./Decomposer.js";
+import { type Block, type Decomposition, decompose, isConcealedTriplet } from "./Decomposer.js";
 import { calculateFu, type FuResult } from "./Fu.js";
 import { type BasicPoints, basicPoints } from "./Score.js";
 
@@ -38,6 +38,8 @@ export type Yaku = {
   // 鳴いたときの翻（食い下がり）。null なら門前でなければ付かない（門前限定）
   readonly openHan: number | null;
   readonly yakuman?: true;
+  // この役が付いたら付かなくなる役の名前（上位の役が下位の役を打ち消す。例: 二盃口が付いたら一盃口は付かない）
+  readonly supersedes?: readonly string[];
   readonly test: (context: YakuContext) => boolean;
 };
 
@@ -52,10 +54,47 @@ const hasTriplet = (context: YakuContext, tile: 牌): boolean =>
 // 雀頭にすると符が付く牌（役牌）か。三元牌・自風・場風
 const isValuePair = (context: YakuContext, tile: 牌): boolean => isDragon(tile) || tile === context.seatWind || tile === context.roundWind;
 
+// 標準形の4面子（七対子・国士無双なら空）
+const blocksOf = ({ decomposition }: YakuContext): readonly Block[] => (decomposition.kind === "standard" ? decomposition.blocks : []);
+
+// 順子のいちばん小さい牌
+const runsOf = (context: YakuContext): 牌[] =>
+  blocksOf(context)
+    .filter((block) => block.kind === "shuntsu")
+    .map((block) => block.tile);
+
+// 刻子と槓子
+const tripletsOf = (context: YakuContext): Block[] => blocksOf(context).filter((block) => block.kind !== "shuntsu");
+
+// 牌の文字列は「数字（字牌は英字）＋種類」。数牌の種類は m・p・s
+const Suits = ["m", "p", "s"] as const;
+
+// 萬子・筒子・索子の3種類に、同じ数のものがそろっているか（三色同順・三色同刻）。字牌は種類が m・p・s でないので、そろわない
+const hasSameNumberInAllSuits = (tiles: readonly 牌[]): boolean =>
+  tiles.some((tile) => Suits.every((suit) => tiles.some((other) => other[0] === tile[0] && other[1] === suit)));
+
+// 同じ順子の組の数（同じ順子が2つで1組。4つなら2組）。一盃口・二盃口
+const identicalRunPairs = (context: YakuContext): number => {
+  const counts = new Map<牌, number>();
+  for (const tile of runsOf(context)) {
+    counts.set(tile, (counts.get(tile) ?? 0) + 1);
+  }
+  return [...counts.values()].reduce((sum, count) => sum + Math.floor(count / 2), 0);
+};
+
+// 暗刻・暗槓の数（ロンで完成した双碰の刻子は数えない）
+const concealedTripletCount = (context: YakuContext): number => {
+  const { decomposition } = context;
+  if (decomposition.kind !== "standard") return 0;
+  return decomposition.blocks.filter((block) => isConcealedTriplet(block, decomposition.wait, context.winningTile, context.method)).length;
+};
+
 // ---- 役の表 ----
 
 // 平和は符の計算でも使う（平和のツモは20符）ので、名前を定数にしておく
 const PinfuName = "平和";
+// 一盃口は二盃口に打ち消されるので、名前を定数にしておく
+const IipeikouName = "一盃口";
 
 export const YakuList: readonly Yaku[] = [
   { name: "立直", han: 1, openHan: null, test: (context) => context.riichi },
@@ -77,17 +116,8 @@ export const YakuList: readonly Yaku[] = [
   },
   // 喰いタンあり（鳴いても付く）
   { name: "断么九", han: 1, openHan: 1, test: (context) => context.allTiles.every((tile) => !Tile.isTerminalOrHonourTile(tile)) },
-  {
-    name: "一盃口",
-    han: 1,
-    openHan: null,
-    // 同じ順子が2つ（二盃口はまだ扱わないので、同じ順子が2組あっても一盃口1つ）
-    test: ({ decomposition }) => {
-      if (decomposition.kind !== "standard") return false;
-      const runs = decomposition.blocks.filter((block) => block.kind === "shuntsu").map((block) => block.tile);
-      return runs.some((tile, index) => runs.indexOf(tile) !== index);
-    },
-  },
+  // 同じ順子が2つ。2組あれば二盃口になり、一盃口は付かない
+  { name: IipeikouName, han: 1, openHan: null, test: (context) => identicalRunPairs(context) >= 1 },
   { name: "役牌 白", han: 1, openHan: 1, test: (context) => hasTriplet(context, "wd") },
   { name: "役牌 發", han: 1, openHan: 1, test: (context) => hasTriplet(context, "gd") },
   { name: "役牌 中", han: 1, openHan: 1, test: (context) => hasTriplet(context, "rd") },
@@ -95,6 +125,37 @@ export const YakuList: readonly Yaku[] = [
   { name: "自風牌", han: 1, openHan: 1, test: (context) => hasTriplet(context, context.seatWind) },
   { name: "場風牌", han: 1, openHan: 1, test: (context) => hasTriplet(context, context.roundWind) },
   { name: "七対子", han: 2, openHan: null, test: ({ decomposition }) => decomposition.kind === "seven-pairs" },
+  // 萬子・筒子・索子で、同じ数の順子（例: 123m 123p 123s）
+  { name: "三色同順", han: 2, openHan: 1, test: (context) => hasSameNumberInAllSuits(runsOf(context)) },
+  // 同じ種類で 123・456・789 の順子
+  {
+    name: "一気通貫",
+    han: 2,
+    openHan: 1,
+    test: (context) => {
+      const runs = runsOf(context);
+      return Suits.some((suit) => ["1", "4", "7"].every((number) => runs.some((tile) => tile === `${number}${suit}`)));
+    },
+  },
+  // 4面子とも刻子か槓子
+  { name: "対々和", han: 2, openHan: 2, test: (context) => context.decomposition.kind === "standard" && tripletsOf(context).length === 4 },
+  // todo 暗刻が4つなら四暗刻（役満）。役満を実装するまでは三暗刻として数える
+  { name: "三暗刻", han: 2, openHan: 2, test: (context) => concealedTripletCount(context) >= 3 },
+  // 萬子・筒子・索子で、同じ数の刻子か槓子（例: 555m 555p 555s）
+  { name: "三色同刻", han: 2, openHan: 2, test: (context) => hasSameNumberInAllSuits(tripletsOf(context).map((block) => block.tile)) },
+  // todo 槓子が4つなら四槓子（役満）
+  { name: "三槓子", han: 2, openHan: 2, test: (context) => tripletsOf(context).filter((block) => block.kind === "kantsu").length >= 3 },
+  // 三元牌の刻子が2つと、三元牌の雀頭（役牌の2つは別に付く）。todo 刻子が3つなら大三元（役満）
+  {
+    name: "小三元",
+    han: 2,
+    openHan: 2,
+    test: (context) =>
+      context.decomposition.kind === "standard" &&
+      isDragon(context.decomposition.pair) &&
+      tripletsOf(context).filter((block) => isDragon(block.tile)).length === 2,
+  },
+  { name: "二盃口", han: 3, openHan: null, supersedes: [IipeikouName], test: (context) => identicalRunPairs(context) >= 2 },
   { name: "国士無双", han: 13, openHan: null, yakuman: true, test: ({ decomposition }) => decomposition.kind === "thirteen-orphans" },
 ];
 
@@ -140,7 +201,10 @@ export const createYakuContexts = (input: WinInput): YakuContext[] => {
 };
 
 const judgeDecomposition = (context: YakuContext, dora: number): YakuResult | null => {
-  const matched = YakuList.filter((yaku) => (context.menzen || yaku.openHan !== null) && yaku.test(context));
+  const candidates = YakuList.filter((yaku) => (context.menzen || yaku.openHan !== null) && yaku.test(context));
+  // 上位の役に打ち消される役を除く
+  const superseded = new Set(candidates.flatMap((yaku) => yaku.supersedes ?? []));
+  const matched = candidates.filter((yaku) => !superseded.has(yaku.name));
   if (matched.length === 0) {
     return null;
   }

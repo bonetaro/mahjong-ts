@@ -35,7 +35,7 @@ test("役がないのに和了の結果なら、例外が出る（和了の選�
   const roundHand = createRoundHand();
   const [, playerB] = roundHand.players;
   // 東の単騎待ち。南家なので、東の対子は役にならない
-  playerB.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3pew");
+  playerB.hand = new PlayerHand("1m2m3m4m5m6m1p2p3p7s8s9sew");
 
   expect(() => roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand(playerB, "toTheLeft", "ew")))).toThrow("役がないのに和了した");
 });

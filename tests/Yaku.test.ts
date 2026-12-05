@@ -6,7 +6,7 @@ import { win } from "./helpers/WinBuilder.js";
 const yakuNames = (input: WinInput) => judgeYaku(input)?.yaku.map((yaku) => yaku.name) ?? null;
 
 // 役のない形（東の単騎待ち。南家・東場なので東の対子は役牌の雀頭だが、雀頭だけでは役にならない）
-const noYakuHand = "1m2m3m4m5m6m7m8m9m1p2p3pewew";
+const noYakuHand = "1m2m3m4m5m6m1p2p3p7s8s9sewew";
 
 describe("役がないとき", () => {
   test("役がなければ null（和了できない）", () => {
@@ -18,7 +18,7 @@ describe("役がないとき", () => {
   });
 
   test("和了形でなければ null", () => {
-    expect(judgeYaku(win("1m2m3m4m5m6m7m8m9m1p2p3pewsw", { riichi: true }))).toBeNull();
+    expect(judgeYaku(win("1m2m3m4m5m6m1p2p3p7s8s9sewsw", { riichi: true }))).toBeNull();
   });
 });
 
@@ -32,7 +32,7 @@ describe("立直・門前清自摸和", () => {
   });
 
   test("鳴いていると門前清自摸和は付かない", () => {
-    expect(yakuNames(win("1m2m3m4m5m6m7m8m9mewew", { method: "tsumo", melds: [{ kind: "chi", tile: "1p", tatsu: ["2p", "3p"] }] }))).toBeNull();
+    expect(yakuNames(win("1m2m3m4m5m6m7s8s9sewew", { method: "tsumo", melds: [{ kind: "chi", tile: "1p", tatsu: ["2p", "3p"] }] }))).toBeNull();
   });
 });
 
@@ -103,16 +103,16 @@ describe("一盃口", () => {
 
 describe("役牌", () => {
   test("三元牌の刻子（鳴いていても付く）", () => {
-    expect(yakuNames(win("1m2m3m4m5m6m7m8m9mewew", { melds: [{ kind: "pon", tile: "rd", from: "opposite" }] }))).toEqual(["役牌 中"]);
+    expect(yakuNames(win("1m2m3m4m5m6m7s8s9sewew", { melds: [{ kind: "pon", tile: "rd", from: "opposite" }] }))).toEqual(["役牌 中"]);
   });
 
   test("自風と場風が同じ（東家の東場の東）なら、両方付いて2翻", () => {
-    const result = judgeYaku(win("ewewew1m2m3m4m5m6m7m8m9m9p9p", { seatWind: "ew" }));
+    const result = judgeYaku(win("ewewew1m2m3m4m5m6m7s8s9s9p9p", { seatWind: "ew" }));
     expect(result).toMatchObject({ yaku: [{ name: "自風牌" }, { name: "場風牌" }], han: 2 });
   });
 
   test("自風でも場風でもない風牌の刻子は役にならない", () => {
-    expect(judgeYaku(win("wwwwww1m2m3m4m5m6m7m8m9m9p9p"))).toBeNull();
+    expect(judgeYaku(win("wwwwww1m2m3m4m5m6m7s8s9s9p9p"))).toBeNull();
   });
 });
 
@@ -134,15 +134,99 @@ describe("分け方が複数あるとき・ドラ", () => {
     expect(result?.decomposition).toMatchObject({ kind: "standard", wait: "penchan" });
   });
 
-  test("二盃口の形は、一盃口（1翻）より七対子（2翻）を採る（二盃口はまだない）", () => {
-    expect(yakuNames(win("1m1m2m2m3m3m4p4p5p5p6p6pewew"))).toEqual(["七対子"]);
+  test("二盃口の形は、七対子（2翻）より二盃口（3翻）を採る", () => {
+    expect(judgeYaku(win("1m1m2m2m3m3m4p4p5p5p6p6pewew"))).toMatchObject({ yaku: [{ name: "二盃口" }], decomposition: { kind: "standard" } });
   });
 
   test("ドラは役があれば翻に足す。副露の牌も数える", () => {
     expect(judgeYaku(win(noYakuHand, { riichi: true, doras: ["1m", "ew"] }))).toMatchObject({ dora: 3, han: 4 });
-    expect(judgeYaku(win("1m2m3m4m5m6m7m8m9mewew", { melds: [{ kind: "pon", tile: "rd", from: "opposite" }], doras: ["rd"] }))).toMatchObject({
+    expect(judgeYaku(win("1m2m3m4m5m6m7s8s9sewew", { melds: [{ kind: "pon", tile: "rd", from: "opposite" }], doras: ["rd"] }))).toMatchObject({
       dora: 3,
       han: 4,
     });
+  });
+});
+
+describe("面子の形の役", () => {
+  test("三色同順は2翻、鳴いたら1翻", () => {
+    expect(judgeYaku(win("1m2m3m1p2p3p1s2s3s7m8m9mwwww"))).toMatchObject({ yaku: [{ name: "三色同順", han: 2 }], han: 2 });
+    expect(judgeYaku(win("1m2m3m1p2p3p7m8m9mwwww", { melds: [{ kind: "chi", tile: "1s", tatsu: ["2s", "3s"] }] }))).toMatchObject({
+      yaku: [{ name: "三色同順", han: 1 }],
+    });
+  });
+
+  test("三色同順は、数が1つでも違えば付かない", () => {
+    expect(judgeYaku(win("1m2m3m1p2p3p2s3s4s7m8m9mwwww"))).toBeNull();
+  });
+
+  test("一気通貫は2翻、鳴いたら1翻", () => {
+    expect(judgeYaku(win("1p2p3p4p5p6p7p8p9p2m3m4mwwww"))).toMatchObject({ yaku: [{ name: "一気通貫", han: 2 }], han: 2 });
+    expect(judgeYaku(win("1p2p3p4p5p6p2m3m4mwwww", { melds: [{ kind: "chi", tile: "7p", tatsu: ["8p", "9p"] }] }))).toMatchObject({
+      yaku: [{ name: "一気通貫", han: 1 }],
+    });
+  });
+
+  test("一気通貫は、同じ種類でなければ付かない", () => {
+    expect(judgeYaku(win("1p2p3p4p5p6p7s8s9s2m3m4mwwww"))).toBeNull();
+  });
+
+  test("対々和は、4面子とも刻子か槓子なら2翻（鳴いていても）", () => {
+    const melds = [
+      { kind: "pon", tile: "nw", from: "opposite" },
+      { kind: "pon", tile: "5s", from: "toTheLeft" },
+    ] as const;
+    expect(judgeYaku(win("1m1m1m9p9p9pwwww", { melds: [...melds] }))).toMatchObject({ yaku: [{ name: "対々和", han: 2 }] });
+  });
+
+  test("三暗刻は、暗刻が3つなら2翻（鳴いていても）。単騎待ちのロンなら刻子は暗刻のまま", () => {
+    expect(yakuNames(win("1m1m1m9p9p9p5s5s5s2m3m4mwwww"))).toEqual(["三暗刻"]);
+    expect(judgeYaku(win("1m1m1m9p9p9p5s5s5swwww", { melds: [{ kind: "chi", tile: "2m", tatsu: ["3m", "4m"] }] }))).toMatchObject({
+      yaku: [{ name: "三暗刻", han: 2 }],
+    });
+  });
+
+  test("三暗刻：双碰待ちをロンで完成させた刻子は暗刻に数えない（ツモなら数える）", () => {
+    const shanpon = "1m1m1m9p9p9p5s5s2m3m4mwwww5s";
+    expect(judgeYaku(win(shanpon))).toBeNull();
+    expect(yakuNames(win(shanpon, { method: "tsumo" }))).toEqual(["門前清自摸和", "三暗刻"]);
+  });
+
+  test("三色同刻は、萬子・筒子・索子で同じ数の刻子なら2翻", () => {
+    expect(judgeYaku(win("5m5m5m5p5p5p2s3s4swwww", { melds: [{ kind: "pon", tile: "5s", from: "opposite" }] }))).toMatchObject({
+      yaku: [{ name: "三色同刻", han: 2 }],
+    });
+  });
+
+  test("三槓子は、槓子が3つなら2翻。暗槓も大明槓も加槓も数える", () => {
+    const melds = [
+      { kind: "ankan", tile: "1m" },
+      { kind: "daiminkan", tile: "9p", from: "opposite" },
+      { kind: "kakan", tile: "1s", from: "toTheLeft" },
+    ] as const;
+    expect(judgeYaku(win("2m3m4mwwww", { melds: [...melds] }))).toMatchObject({ yaku: [{ name: "三槓子", han: 2 }] });
+    expect(judgeYaku(win("1s1s1s2m3m4mwwww", { melds: [...melds.slice(0, 2)] }))).toBeNull();
+  });
+
+  test("小三元は、三元牌の刻子2つと三元牌の雀頭。役牌2つと合わせて4翻", () => {
+    expect(judgeYaku(win("wdwdwdgdgdgdrdrd1m2m3m7m8m9m"))).toMatchObject({
+      yaku: [{ name: "役牌 白" }, { name: "役牌 發" }, { name: "小三元", han: 2 }],
+      han: 4,
+    });
+  });
+
+  test("小三元は、雀頭が三元牌でなければ付かない", () => {
+    expect(yakuNames(win("wdwdwdgdgdgd1m2m3m7m8m9mwwww"))).toEqual(["役牌 白", "役牌 發"]);
+  });
+
+  test("二盃口は3翻で、一盃口は付かない（打ち消される）", () => {
+    expect(judgeYaku(win("1m1m2m2m3m3m4p4p5p5p6p6pwwww"))).toMatchObject({ yaku: [{ name: "二盃口", han: 3 }], han: 3 });
+  });
+
+  test("二盃口：同じ順子が4つでも二盃口", () => {
+    expect(yakuNames(win("1m1m1m1m2m2m2m2m3m3m3m3mwwww"))).toEqual(["二盃口"]);
+  });
+
+  test("二盃口は門前だけ", () => {
+    expect(judgeYaku(win("1m2m3m4p4p5p5p6p6pwwww", { melds: [{ kind: "chi", tile: "1m", tatsu: ["2m", "3m"] }] }))).toBeNull();
   });
 });

@@ -39,6 +39,15 @@ const toLibraryMeld = (meld: MeldSnapshot, seat: number): Meld => {
         from: absoluteDirection(seat, "toTheLeft"),
         calledIndex: 0,
       } satisfies CalledMeld;
+    case "daiminkan":
+      return {
+        type: "daiminkan",
+        tiles: Array(4).fill(toLibraryTile(meld.tile)),
+        from: absoluteDirection(seat, meld.from),
+        calledIndex: 0,
+      } satisfies CalledMeld;
+    case "ankan":
+      return { type: "ankan", tiles: Array(4).fill(toLibraryTile(meld.tile)) };
     default:
       throw new Error(`答え合わせでは作らない副露: ${meld.kind}`);
   }
@@ -58,6 +67,14 @@ const yakuNames: Partial<Record<YakuName, string>> = {
   "round-wind": "場風牌",
   chiitoitsu: "七対子",
   "kokushi-musou": "国士無双",
+  sanshoku: "三色同順",
+  ittsuu: "一気通貫",
+  toitoi: "対々和",
+  sanankou: "三暗刻",
+  "sanshoku-doukou": "三色同刻",
+  sankantsu: "三槓子",
+  shousangen: "小三元",
+  ryanpeikou: "二盃口",
 };
 
 // ---- 生成器：ランダムな和了形（4面子1雀頭）と、和了の状況 ----
@@ -69,23 +86,39 @@ const runTiles = (start: 牌): 牌[] => {
   return [TileKinds[index], TileKinds[index + 1], TileKinds[index + 2]];
 };
 
-type BlockSpec = { readonly kind: "koutsu" | "shuntsu"; readonly tile: 牌; readonly open: boolean; readonly from: Exclude<PlayerDirection, "self"> };
+type BlockSpec = { readonly kind: "koutsu" | "shuntsu" | "kantsu"; readonly tile: 牌; readonly open: boolean; readonly from: Exclude<PlayerDirection, "self"> };
 
-// 面子。平和が作られやすいように、順子を刻子より多めにする。4つの面子のうち、ときどき鳴いた面子にする
+// 面子。平和が作られやすいように、順子を刻子・槓子より多めにする。4つの面子のうち、ときどき鳴いた面子にする（槓子なら大明槓、鳴いていなければ暗槓）
 const blockArb: fc.Arbitrary<BlockSpec> = fc
   .record({
     shape: fc.oneof(
       { arbitrary: fc.constantFrom(...suitStarts).map((tile) => ({ kind: "shuntsu" as const, tile })), weight: 3 },
-      { arbitrary: fc.constantFrom(...TileKinds).map((tile) => ({ kind: "koutsu" as const, tile })), weight: 1 }
+      { arbitrary: fc.constantFrom(...TileKinds).map((tile) => ({ kind: "koutsu" as const, tile })), weight: 1 },
+      { arbitrary: fc.constantFrom(...TileKinds).map((tile) => ({ kind: "kantsu" as const, tile })), weight: 1 }
     ),
     open: fc.nat(4).map((n) => n === 0),
     from: fc.constantFrom("toTheRight" as const, "opposite" as const, "toTheLeft" as const),
   })
   .map(({ shape, open, from }) => ({ ...shape, open, from }));
 
-const blockTilesOf = (block: BlockSpec): 牌[] => (block.kind === "shuntsu" ? runTiles(block.tile) : [block.tile, block.tile, block.tile]);
+const blockTilesOf = (block: BlockSpec): 牌[] => {
+  switch (block.kind) {
+    case "shuntsu":
+      return runTiles(block.tile);
+    case "koutsu":
+      return [block.tile, block.tile, block.tile];
+    case "kantsu":
+      return [block.tile, block.tile, block.tile, block.tile];
+  }
+};
+
+// 副露として手の外に出す面子か（鳴いた面子と、暗槓）
+const isMeld = (block: BlockSpec): boolean => block.open || block.kind === "kantsu";
 
 const toMeld = (block: BlockSpec): MeldSnapshot => {
+  if (block.kind === "kantsu") {
+    return block.open ? { kind: "daiminkan", tile: block.tile, from: block.from } : { kind: "ankan", tile: block.tile };
+  }
   if (block.kind === "koutsu") {
     return { kind: "pon", tile: block.tile, from: block.from };
   }
@@ -112,8 +145,8 @@ const standardWinArb = fc
   .record({ blocks: fc.tuple(blockArb, blockArb, blockArb, blockArb), pair: fc.constantFrom(...TileKinds), situation: situationArb })
   .filter(({ blocks, pair }) => isValidTiles([pair, pair, ...blocks.flatMap(blockTilesOf)]))
   .map(({ blocks, pair, situation }) => ({
-    tiles: [pair, pair, ...blocks.filter((block) => !block.open).flatMap(blockTilesOf)],
-    melds: blocks.filter((block) => block.open).map(toMeld),
+    tiles: [pair, pair, ...blocks.filter((block) => !isMeld(block)).flatMap(blockTilesOf)],
+    melds: blocks.filter(isMeld).map(toMeld),
     situation,
   }));
 
@@ -126,8 +159,8 @@ const sevenPairsWinArb = fc
 const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: MeldSnapshot[]; situation: Situation }): void => {
   const { seat, round, tsumo, discarderOffset, winIndex } = situation;
   const winningTile = tiles[winIndex % tiles.length];
-  // リーチは門前のときだけ
-  const riichi = situation.riichi && melds.length === 0;
+  // リーチは門前（暗槓だけなら門前）のときだけ
+  const riichi = situation.riichi && melds.every((meld) => meld.kind === "ankan");
 
   const ours = judgeYaku({ tiles, melds, winningTile, method: tsumo ? "tsumo" : "ron", seatWind: winds[seat], roundWind: winds[round], riichi, doras: [] });
 

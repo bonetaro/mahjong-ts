@@ -124,7 +124,7 @@ test("暗槓は、牌を出した人がいない（from が null）", () => {
 test("ツモ和了すると、和了牌と、和了牌を除いた手牌が流れる", async () => {
   // 東家は東の単騎待ちのテンパイで、最初のツモが東
   const cheatOption = new CheatOption([
-    new PlayerDrawTiles(new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3pew"), ["ew"]),
+    new PlayerDrawTiles(new PlayerHand("1m2m3m4m5m6m1p2p3p7s8s9sew"), ["ew"]),
     new PlayerDrawTiles(new PlayerHand(), []),
     new PlayerDrawTiles(new PlayerHand(), []),
     new PlayerDrawTiles(new PlayerHand(), []),
@@ -145,7 +145,7 @@ test("ツモ和了すると、和了牌と、和了牌を除いた手牌が流�
     seat: 0,
     tile: "ew",
     rinshan: false,
-    hand: Tile.parse("1m2m3m4m5m6m7m8m9m1p2p3pew"),
+    hand: Tile.parse("1m2m3m4m5m6m1p2p3p7s8s9sew"),
     melds: [],
     // ドラは山の積み方で変わるので、役だけを確かめる
     yaku: expect.objectContaining({ yaku: [{ name: "門前清自摸和", han: 1 }], yakuman: false }),
@@ -158,7 +158,7 @@ test("ロン和了すると、振り込んだ人が流れる", async () => {
   // 南家は東の単騎待ちのテンパイ。東家が最初に東をツモって捨てる
   const cheatOption = new CheatOption([
     new PlayerDrawTiles(new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p"), ["ew"]),
-    new PlayerDrawTiles(new PlayerHand("1s2s3s4s5s6s7s8s9swdwdwdew"), []),
+    new PlayerDrawTiles(new PlayerHand("1s2s3s4s5s6s7p8p9pwdwdwdew"), []),
     new PlayerDrawTiles(new PlayerHand(), []),
     new PlayerDrawTiles(new PlayerHand(), []),
   ]);
@@ -181,7 +181,7 @@ test("ロン和了すると、振り込んだ人が流れる", async () => {
     from: 0,
     tile: "ew",
     // 配牌は並べ替えてある（萬子・筒子・索子・字牌の順）
-    hand: Tile.sortTiles(Tile.parse("1s2s3s4s5s6s7s8s9swdwdwdew")),
+    hand: Tile.sortTiles(Tile.parse("1s2s3s4s5s6s7p8p9pwdwdwdew")),
     melds: [],
     yaku: expect.objectContaining({ yaku: [{ name: "役牌 白", han: 1 }], yakuman: false }),
     score: expect.objectContaining({ points: expect.objectContaining({ kind: "ron" }) }),

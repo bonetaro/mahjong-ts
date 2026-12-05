@@ -1,6 +1,6 @@
 import { Tile } from "../../models/Tile.js";
 import type { 牌 } from "../../types/MahjongTypes.js";
-import type { Block, WaitShape } from "./Decomposer.js";
+import { type Block, isConcealedTriplet, type WaitShape } from "./Decomposer.js";
 import type { YakuContext } from "./Yaku.js";
 
 // 符の計算。符の内訳（何で何符付いたか）をデータとして返し、合計と10符単位の切り上げもここで行う
@@ -73,9 +73,7 @@ export const calculateFu = (context: YakuContext, pinfu: boolean): FuResult => {
   for (const block of decomposition.blocks) {
     if (block.kind === "shuntsu") continue;
 
-    // ロンで完成した双碰の刻子は、他家の牌で作ったので明刻と同じに数える
-    const completedByRon = context.method === "ron" && wait === "shanpon" && !block.open && block.kind === "koutsu" && block.tile === context.winningTile;
-    const concealed = !block.open && !completedByRon;
+    const concealed = isConcealedTriplet(block, wait, context.winningTile, context.method);
     items.push({ kind: "meld", block, concealed, fu: meldFu(block, concealed) });
   }
 

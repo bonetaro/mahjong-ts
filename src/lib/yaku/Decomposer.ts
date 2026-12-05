@@ -154,6 +154,18 @@ const waitShapes = (pair: 牌, blocks: readonly Block[], winningTile: 牌): Wait
   return [...shapes];
 };
 
+/**
+ * 暗刻・暗槓か（符と三暗刻で使う）。順子なら false
+ * 鳴いた面子は明刻。ロンで完成した双碰の刻子も、他家の牌で作ったので明刻と同じに数える
+ */
+export const isConcealedTriplet = (block: Block, wait: WaitShape, winningTile: 牌, method: "tsumo" | "ron"): boolean => {
+  if (block.kind === "shuntsu" || block.open) {
+    return false;
+  }
+  const completedByRon = method === "ron" && wait === "shanpon" && block.kind === "koutsu" && block.tile === winningTile;
+  return !completedByRon;
+};
+
 // 副露を部品にする。チーの順子は、鳴いた牌と塔子のいちばん小さい牌で表す
 const meldToBlock = (meld: MeldSnapshot): Block => {
   switch (meld.kind) {
