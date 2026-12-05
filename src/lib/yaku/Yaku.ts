@@ -89,12 +89,29 @@ const concealedTripletCount = (context: YakuContext): number => {
   return decomposition.blocks.filter((block) => isConcealedTriplet(block, decomposition.wait, context.winningTile, context.method)).length;
 };
 
+const isYaochu = (tile: 牌): boolean => Tile.isTerminalOrHonourTile(tile);
+
+// 面子に么九牌（一・九・字牌）を含むか。順子は 123 か 789 のとき
+const blockHasYaochu = (block: Block): boolean => (block.kind === "shuntsu" ? block.tile[0] === "1" || block.tile[0] === "7" : isYaochu(block.tile));
+
+// 4面子と雀頭のすべてに么九牌を含むか（混全帯么九・純全帯么九）
+const allSetsHaveYaochu = (context: YakuContext): boolean =>
+  context.decomposition.kind === "standard" && isYaochu(context.decomposition.pair) && context.decomposition.blocks.every(blockHasYaochu);
+
+const hasHonor = (context: YakuContext): boolean => context.allTiles.some((tile) => Tile.isHonours(tile));
+
+// 数牌の種類の数（混一色・清一色）
+const suitCount = (context: YakuContext): number => new Set(context.allTiles.filter((tile) => Tile.isSuits(tile)).map((tile) => tile[1])).size;
+
 // ---- 役の表 ----
 
 // 平和は符の計算でも使う（平和のツモは20符）ので、名前を定数にしておく
 const PinfuName = "平和";
 // 一盃口は二盃口に打ち消されるので、名前を定数にしておく
 const IipeikouName = "一盃口";
+const ChantaName = "混全帯么九";
+const JunchanName = "純全帯么九";
+const HonitsuName = "混一色";
 
 export const YakuList: readonly Yaku[] = [
   { name: "立直", han: 1, openHan: null, test: (context) => context.riichi },
@@ -156,6 +173,16 @@ export const YakuList: readonly Yaku[] = [
       tripletsOf(context).filter((block) => isDragon(block.tile)).length === 2,
   },
   { name: "二盃口", han: 3, openHan: null, supersedes: [IipeikouName], test: (context) => identicalRunPairs(context) >= 2 },
+  // 4面子と雀頭のすべてに么九牌を含む（順子が1つもなければ混老頭になる）
+  { name: ChantaName, han: 2, openHan: 1, test: (context) => allSetsHaveYaochu(context) },
+  // 混全帯么九のうち、字牌を含まないもの
+  { name: JunchanName, han: 3, openHan: 2, supersedes: [ChantaName], test: (context) => allSetsHaveYaochu(context) && !hasHonor(context) },
+  // 么九牌だけ（七対子の形でも付く）。todo 字牌だけなら字一色、一・九だけなら清老頭（どちらも役満）
+  { name: "混老頭", han: 2, openHan: 2, supersedes: [ChantaName, JunchanName], test: (context) => context.allTiles.every(isYaochu) },
+  // 数牌が1種類（字牌はあってもよい）
+  { name: HonitsuName, han: 3, openHan: 2, test: (context) => suitCount(context) === 1 },
+  // 数牌が1種類で、字牌がない
+  { name: "清一色", han: 6, openHan: 5, supersedes: [HonitsuName], test: (context) => suitCount(context) === 1 && !hasHonor(context) },
   { name: "国士無双", han: 13, openHan: null, yakuman: true, test: ({ decomposition }) => decomposition.kind === "thirteen-orphans" },
 ];
 

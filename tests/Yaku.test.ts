@@ -149,8 +149,8 @@ describe("分け方が複数あるとき・ドラ", () => {
 
 describe("面子の形の役", () => {
   test("三色同順は2翻、鳴いたら1翻", () => {
-    expect(judgeYaku(win("1m2m3m1p2p3p1s2s3s7m8m9mwwww"))).toMatchObject({ yaku: [{ name: "三色同順", han: 2 }], han: 2 });
-    expect(judgeYaku(win("1m2m3m1p2p3p7m8m9mwwww", { melds: [{ kind: "chi", tile: "1s", tatsu: ["2s", "3s"] }] }))).toMatchObject({
+    expect(judgeYaku(win("1m2m3m1p2p3p1s2s3s4m5m6mwwww"))).toMatchObject({ yaku: [{ name: "三色同順", han: 2 }], han: 2 });
+    expect(judgeYaku(win("1m2m3m1p2p3p4m5m6mwwww", { melds: [{ kind: "chi", tile: "1s", tatsu: ["2s", "3s"] }] }))).toMatchObject({
       yaku: [{ name: "三色同順", han: 1 }],
     });
   });
@@ -208,14 +208,14 @@ describe("面子の形の役", () => {
   });
 
   test("小三元は、三元牌の刻子2つと三元牌の雀頭。役牌2つと合わせて4翻", () => {
-    expect(judgeYaku(win("wdwdwdgdgdgdrdrd1m2m3m7m8m9m"))).toMatchObject({
+    expect(judgeYaku(win("wdwdwdgdgdgdrdrd2m3m4m6p7p8p"))).toMatchObject({
       yaku: [{ name: "役牌 白" }, { name: "役牌 發" }, { name: "小三元", han: 2 }],
       han: 4,
     });
   });
 
   test("小三元は、雀頭が三元牌でなければ付かない", () => {
-    expect(yakuNames(win("wdwdwdgdgdgd1m2m3m7m8m9mwwww"))).toEqual(["役牌 白", "役牌 發"]);
+    expect(yakuNames(win("wdwdwdgdgdgd2m3m4m6p7p8pwwww"))).toEqual(["役牌 白", "役牌 發"]);
   });
 
   test("二盃口は3翻で、一盃口は付かない（打ち消される）", () => {
@@ -223,10 +223,69 @@ describe("面子の形の役", () => {
   });
 
   test("二盃口：同じ順子が4つでも二盃口", () => {
-    expect(yakuNames(win("1m1m1m1m2m2m2m2m3m3m3m3mwwww"))).toEqual(["二盃口"]);
+    expect(yakuNames(win("2m2m2m2m3m3m3m3m4m4m4m4m6p6p"))).toEqual(["断么九", "二盃口"]);
   });
 
   test("二盃口は門前だけ", () => {
     expect(judgeYaku(win("1m2m3m4p4p5p5p6p6pwwww", { melds: [{ kind: "chi", tile: "1m", tatsu: ["2m", "3m"] }] }))).toBeNull();
+  });
+});
+
+describe("牌の種類の役", () => {
+  test("混全帯么九は、4面子と雀頭のすべてに么九牌を含めば2翻、鳴いたら1翻", () => {
+    expect(judgeYaku(win("1m2m3m7p8p9p1s2s3swwwwww9m9m"))).toMatchObject({ yaku: [{ name: "混全帯么九", han: 2 }], han: 2 });
+    expect(judgeYaku(win("1m2m3m7p8p9pwwwwww9m9m", { melds: [{ kind: "chi", tile: "1s", tatsu: ["2s", "3s"] }] }))).toMatchObject({
+      yaku: [{ name: "混全帯么九", han: 1 }],
+    });
+  });
+
+  test("混全帯么九は、么九牌を含まない面子が1つでもあれば付かない", () => {
+    expect(judgeYaku(win("1m2m3m4p5p6p1s2s3swwwwww9m9m"))).toBeNull();
+  });
+
+  test("純全帯么九は、字牌がなければ3翻、鳴いたら2翻。混全帯么九は付かない", () => {
+    expect(judgeYaku(win("1m2m3m7p8p9p1s2s3s9s9s9s9m9m"))).toMatchObject({ yaku: [{ name: "純全帯么九", han: 3 }], han: 3 });
+    expect(judgeYaku(win("7p8p9p1s2s3s9s9s9s9m9m", { melds: [{ kind: "chi", tile: "1m", tatsu: ["2m", "3m"] }] }))).toMatchObject({
+      yaku: [{ name: "純全帯么九", han: 2 }],
+    });
+  });
+
+  test("混老頭は、么九牌だけなら2翻（鳴いても）。混全帯么九は付かない", () => {
+    const melds = [
+      { kind: "pon", tile: "ww", from: "opposite" },
+      { kind: "pon", tile: "nw", from: "toTheLeft" },
+    ] as const;
+    expect(judgeYaku(win("1m1m1m9p9p9p9m9m", { melds: [...melds] }))).toMatchObject({
+      yaku: [
+        { name: "対々和", han: 2 },
+        { name: "混老頭", han: 2 },
+      ],
+    });
+  });
+
+  test("混老頭は、七対子の形でも付く", () => {
+    expect(judgeYaku(win("1m1m9m9m1p1p9p9pewewwwwwrdrd"))).toMatchObject({ yaku: [{ name: "七対子" }, { name: "混老頭" }], han: 4 });
+  });
+
+  test("混一色は、数牌が1種類と字牌なら3翻、鳴いたら2翻", () => {
+    expect(judgeYaku(win("1m2m3m4m5m6m8m8m8mwwwwww9m9m"))).toMatchObject({ yaku: [{ name: "混一色", han: 3 }], han: 3 });
+    expect(judgeYaku(win("4m5m6m8m8m8mwwwwww9m9m", { melds: [{ kind: "chi", tile: "1m", tatsu: ["2m", "3m"] }] }))).toMatchObject({
+      yaku: [{ name: "混一色", han: 2 }],
+    });
+  });
+
+  test("混一色は、数牌が2種類なら付かない", () => {
+    expect(judgeYaku(win("1m2m3m4m5m6m8p8p8pwwwwww9m9m"))).toBeNull();
+  });
+
+  test("清一色は、数牌が1種類だけなら6翻、鳴いたら5翻。混一色は付かない", () => {
+    expect(judgeYaku(win("1m2m3m4m5m6m2m3m4m8m8m8m9m9m"))).toMatchObject({ yaku: [{ name: "清一色", han: 6 }], han: 6 });
+    expect(judgeYaku(win("4m5m6m2m3m4m8m8m8m9m9m", { melds: [{ kind: "chi", tile: "1m", tatsu: ["2m", "3m"] }] }))).toMatchObject({
+      yaku: [{ name: "清一色", han: 5 }],
+    });
+  });
+
+  test("清一色は、七対子の形でも付く", () => {
+    expect(yakuNames(win("1m1m2m2m4m4m5m5m6m6m8m8m9m9m"))).toEqual(["七対子", "清一色"]);
   });
 });

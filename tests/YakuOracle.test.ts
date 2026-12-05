@@ -75,6 +75,11 @@ const yakuNames: Partial<Record<YakuName, string>> = {
   sankantsu: "三槓子",
   shousangen: "小三元",
   ryanpeikou: "二盃口",
+  chanta: "混全帯么九",
+  junchan: "純全帯么九",
+  honroutou: "混老頭",
+  honitsu: "混一色",
+  chinitsu: "清一色",
 };
 
 // ---- 生成器：ランダムな和了形（4面子1雀頭）と、和了の状況 ----
