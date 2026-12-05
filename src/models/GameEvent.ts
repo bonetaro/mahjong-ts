@@ -1,3 +1,4 @@
+import type { HandResult } from "./HandSettlement.js";
 import type { MeldSnapshot } from "./Mentsu.js";
 import type { PlayerIndex, 牌 } from "../types/MahjongTypes.js";
 
@@ -12,14 +13,35 @@ import type { PlayerIndex, 牌 } from "../types/MahjongTypes.js";
 // 鳴きの種類（暗槓・加槓も含む）
 export type MeldKind = MeldSnapshot["kind"];
 
-// 局に座っている人
-export type SeatPlayer = { readonly id: string; readonly name: string };
+// 局に座っている人と、その時点の持ち点
+export type SeatPlayer = { readonly id: string; readonly name: string; readonly score: number };
+
+// 半荘の最終の順位（順位の高い順）
+export type RankedPlayer = { readonly id: string; readonly name: string; readonly score: number };
 
 export type GameEvent =
   | { readonly type: "game-started" }
-  | { readonly type: "game-ended" }
-  // 局が始まった（配牌のあと）。players は席の順（東家から）
-  | { readonly type: "round-hand-started"; readonly name: string; readonly players: readonly SeatPlayer[]; readonly doras: readonly 牌[] }
+  | { readonly type: "game-ended"; readonly ranking: readonly RankedPlayer[] }
+  // 局が始まった（配牌のあと）。players は席の順（東家から）。name は「東1局 1本場」のような局の名前
+  | {
+      readonly type: "round-hand-started";
+      readonly name: string;
+      readonly honba: number;
+      readonly kyotaku: number;
+      readonly players: readonly SeatPlayer[];
+      readonly doras: readonly 牌[];
+    }
+  // 局が終わり、精算した。deltas は席ごとの点の増減、scores は精算後の持ち点（どちらも席の順）
+  // honba・kyotaku は次の局の本場と供託。renchan は親が続けるか
+  | {
+      readonly type: "round-hand-ended";
+      readonly result: HandResult;
+      readonly deltas: readonly number[];
+      readonly scores: readonly number[];
+      readonly renchan: boolean;
+      readonly honba: number;
+      readonly kyotaku: number;
+    }
   | { readonly type: "turn-changed"; readonly seat: PlayerIndex }
   // 牌をツモった。kingsTile は嶺上牌か
   // todo 他家には見せない情報（ツモった牌）を含む。全員向けと本人向けに分けるのは、プレイヤーごとの見え方を作るとき

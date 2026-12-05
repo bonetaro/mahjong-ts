@@ -1,7 +1,6 @@
 import type { FourMembers, PlayerDirection, PlayerIndex, 牌 } from "../types/MahjongTypes.js";
 import { isPlayerIndex } from "../types/MahjongTypeGuards.js";
 import { DrawTile, Tile } from "./Tile.js";
-import type { Game } from "./Game.js";
 import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
 import { GameTable } from "./GameTable.js";
 import { Turn } from "./Turn.js";
@@ -9,15 +8,15 @@ import type { TurnResult } from "./TurnResult.js";
 import { CustomError } from "../lib/CustomError.js";
 import { logger } from "../lib/logging.js";
 import * as Commands from "./Command.js";
-import { WindNameList } from "../constants.js";
 import type { PlayerInput } from "./PlayerInput.js";
 import { listDiscardTiles } from "./Choices.js";
 import { EventBus } from "../lib/EventBus.js";
 import type { GameEvent } from "./GameEvent.js";
+import type { HandResult } from "./HandSettlement.js";
 
 // 局
 export class GameRoundHand {
-  private _isDraw = false; // 流局
+  private _result: HandResult | null = null; // 局の結果。局が終わるまでは null
   private _playerIndex: PlayerIndex = 0;
 
   constructor(
@@ -30,8 +29,22 @@ export class GameRoundHand {
     logger.debug("gameRoundHand create");
   }
 
+  // 局の結果。局が終わる前に読むのは誤りなので、例外にする
+  get result(): HandResult {
+    if (this._result === null) {
+      throw new CustomError("局がまだ終わっていない");
+    }
+
+    return this._result;
+  }
+
+  get isEnded(): boolean {
+    return this._result !== null;
+  }
+
+  // 流局
   get isDraw(): boolean {
-    return this._isDraw;
+    return this._result?.kind === "exhaustive-draw";
   }
 
   get currentPlayer(): GameRoundHandPlayer {
@@ -54,10 +67,6 @@ export class GameRoundHand {
     const doras = this.table.kingsWall.doras.map((dora) => Tile.toEmojiMoji(dora)).join(" ");
 
     return `残り：${this.table.restTilesCount}牌 ドラ: ${doras}`;
-  }
-
-  name(game: Game): string {
-    return `${WindNameList[game.roundCount - 1]}${game.currentRound.hands.length}局`;
   }
 
   dealTiles(num: number): Array<牌> {
@@ -189,7 +198,7 @@ export class GameRoundHand {
     }
   }
 
-  // ツモ和了の出来事を流す（和了した人・和了牌・手牌と副露）。点数計算と連荘はまだない
+  // ツモ和了。結果を覚え、出来事を流す（和了した人・和了牌・手牌と副露）。精算（点の移動・連荘）は Game が行う
   tsumoEnd(command: Commands.TsumoCommand): void {
     const winner = command.who;
     const drawingTile = winner.hand.drawingTile;
@@ -201,6 +210,7 @@ export class GameRoundHand {
     const hand = [...winner.hand.tiles];
     hand.splice(hand.lastIndexOf(drawingTile.tile), 1);
 
+    this._result = { kind: "tsumo", winner: winner.seat };
     this.events.publish({
       type: "won",
       method: "tsumo",
@@ -212,24 +222,29 @@ export class GameRoundHand {
     });
   }
 
-  // ロン和了の出来事を流す（ロンした人・振り込んだ人・和了牌・手牌と副露）。点数計算と連荘はまだない
+  // ロン和了。結果を覚え、出来事を流す（ロンした人・振り込んだ人・和了牌・手牌と副露）。精算は Game が行う
   ronEnd(command: Commands.RonCommand | Commands.ChankanRonCommand): void {
     const winner = command.who;
+    const from = command.whomPlayer(this).seat;
+    this._result = { kind: "ron", winner: winner.seat, from };
 
     // 和了牌は手牌に入っていないので、手牌はそのまま載せる
     this.events.publish({
       type: "won",
       method: "ron",
       seat: winner.seat,
-      from: command.whomPlayer(this).seat,
+      from,
       tile: command.tile,
       hand: [...winner.hand.tiles],
       melds: winner.hand.openMentsuList.map((mentsu) => mentsu.toSnapshot()),
     });
   }
 
+  // 流局（山が尽きた）。テンパイの人（13枚でシャンテン数が0）を結果に入れる
+  // todo 待ちの牌を自分で4枚とも持っている形などの細かい例外は、まだ扱わない
   drawEnd(): void {
-    this._isDraw = true;
+    const tenpai = this.players.filter((player) => player.hand.calculateShanten() === 0).map((player) => player.seat);
+    this._result = { kind: "exhaustive-draw", tenpai };
 
     this.events.publish({ type: "exhaustive-draw" });
   }

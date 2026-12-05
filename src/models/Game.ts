@@ -15,10 +15,21 @@ import { EventBus } from "../lib/EventBus.js";
 import type { GameEvent } from "./GameEvent.js";
 import type { FourMembers } from "../types/MahjongTypes.js";
 import { WindNameList } from "../constants.js";
+import { settleHand } from "./HandSettlement.js";
+import { ScoreBoard } from "./ScoreBoard.js";
+
+// 半荘は、親が8回移ったら（南4局で親が移ったら）終わる
+const DealerMovesToEnd = 8;
 
 export class Game {
   private _dices = [new Dice(), new Dice()];
   private _rounds: GameRound[] = [];
+
+  // 親が移った回数（0 が東1局、7 が南4局）。場と局はここから計算する（別々に持つと食い違いうるので、持たない）
+  private _dealerMoves = 0;
+  private _honba = 0; // 本場
+  private _kyotaku = 0; // 供託（リーチ棒）の本数
+  readonly scoreBoard: ScoreBoard;
 
   // 入力は外から受け取る（app.ts ではコンソール、テストでは決めた答えを返すもの）
   // 出来事を流す先（イベントバス）も外から受け取る。表示などは、ここを購読する。省略したら新しく作る
@@ -28,6 +39,8 @@ export class Game {
     public readonly events = new EventBus<GameEvent>()
   ) {
     logger.debug(`game create`);
+
+    this.scoreBoard = new ScoreBoard(gameOption.players);
   }
 
   get players(): FourMembers<Person> {
@@ -50,6 +63,27 @@ export class Game {
 
   get roundCount(): number {
     return this._rounds.length;
+  }
+
+  get honba(): number {
+    return this._honba;
+  }
+
+  get kyotaku(): number {
+    return this._kyotaku;
+  }
+
+  // 局の名前。例: "東1局"、"南2局 1本場"
+  get roundHandName(): string {
+    const wind = WindNameList[Math.floor(this._dealerMoves / 4)];
+    const honba = this._honba > 0 ? ` ${this._honba}本場` : "";
+
+    return `${wind}${(this._dealerMoves % 4) + 1}局${honba}`;
+  }
+
+  // 半荘が終わったか（南4局で親が移った）
+  get isOver(): boolean {
+    return this._dealerMoves >= DealerMovesToEnd;
   }
 
   rollDices(): number {
@@ -84,7 +118,33 @@ export class Game {
 
   roundHandLoop = async (): Promise<void> => {
     await this.currentRoundHand.mainLoop();
+    this.settleRoundHand();
   };
+
+  // 局の精算。ルールの判断は settleHand（純粋な関数）に任せ、ここでは結果を当てはめる
+  settleRoundHand(): void {
+    const roundHand = this.currentRoundHand;
+    const settlement = settleHand(roundHand.result, { honba: this._honba, kyotaku: this._kyotaku });
+
+    roundHand.players.forEach((player) => {
+      this.scoreBoard.add(player.person, settlement.deltas[player.seat]);
+    });
+    this._honba = settlement.honba;
+    this._kyotaku = settlement.kyotaku;
+    if (!settlement.renchan) {
+      this._dealerMoves++;
+    }
+
+    this.events.publish({
+      type: "round-hand-ended",
+      result: roundHand.result,
+      deltas: [...settlement.deltas],
+      scores: roundHand.players.map((player) => this.scoreBoard.scoreOf(player.person)),
+      renchan: settlement.renchan,
+      honba: settlement.honba,
+      kyotaku: settlement.kyotaku,
+    });
+  }
 
   startRoundHand = (): void => {
     logger.debug("startRoundHand");
@@ -116,20 +176,26 @@ export class Game {
     const roundHand = this.currentRoundHand;
     this.events.publish({
       type: "round-hand-started",
-      name: roundHand.name(this),
-      players: roundHand.players.map((player) => ({ id: player.id, name: player.name })),
+      name: this.roundHandName,
+      honba: this._honba,
+      kyotaku: this._kyotaku,
+      players: roundHand.players.map((player) => ({ id: player.id, name: player.name, score: this.scoreBoard.scoreOf(player.person) })),
       doras: [...roundHand.table.kingsWall.doras],
     });
   };
 
+  // 次の局へ進む。半荘が終わっていたら false
+  // 連荘なら親が移っていない（_dealerMoves が同じ）ので、同じ親の局がもう一度作られる
   nextRoundHand = async (): Promise<boolean> => {
-    if (this.isLastRoundHand()) {
+    if (!this.currentRoundHand.isEnded) {
+      throw new CustomError("局が終わる前に、次の局に進もうとした");
+    }
+
+    if (this.isOver) {
       return false;
     }
 
     await this.input.confirmNextHand();
-
-    // todo 連荘未実装
     this.createRoundHand();
 
     return true;
@@ -137,20 +203,16 @@ export class Game {
 
   // 局生成
   createRoundHand() {
-    if (this.roundCount === 0 || this.currentRound.hands.length % 4 === 0) {
+    // 半荘の最初の局か（場を作る前に判定する）
+    const isFirstRoundHand = this._rounds.length === 0;
+
+    // 場（東・南）が変わったら、場を作る
+    if (this._rounds.length <= Math.floor(this._dealerMoves / 4)) {
       this.createRound();
     }
 
-    // 半荘の最初の局か（局を追加する前に判定する）
-    const isFirstRoundHand = this.roundCount === 1 && this.currentRound.hands.length === 0;
-
-    const players = this.createRoundHandPlayers(this.currentRound.hands.length + 1);
+    const players = this.createRoundHandPlayers((this._dealerMoves % 4) + 1);
     this.currentRound.hands.push(new GameRoundHand(players, this.input, this.createGameTable(isFirstRoundHand), this.events));
-  }
-
-  isLastRoundHand(): boolean {
-    // 南4局で終わり
-    return this._rounds.length === 2 && this.currentRound.hands.length === 4;
   }
 
   // チート（配牌固定）は、半荘の最初の局だけに使う
@@ -185,7 +247,7 @@ export class Game {
     option ??= { round: true, player: true, dora: true };
 
     if (option.round) {
-      label.push(this.currentRoundHand.name(this));
+      label.push(this.roundHandName);
     }
 
     if (option.dora) {
@@ -218,8 +280,9 @@ export class Game {
     this.createRoundHand();
   }
 
-  // 半荘終了
+  // 半荘終了。最終の持ち点と順位を流す（同じ点なら起家に近い人が上）
   end(): void {
-    this.events.publish({ type: "game-ended" });
+    const ranking = this.scoreBoard.ranking(this.players).map(({ person, score }) => ({ id: person.id, name: person.name, score }));
+    this.events.publish({ type: "game-ended", ranking });
   }
 }

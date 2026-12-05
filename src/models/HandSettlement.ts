@@ -1,0 +1,79 @@
+import type { FourMembers, PlayerIndex } from "../types/MahjongTypes.js";
+
+// 局の精算（局の結果から、点の増減・次の本場・供託・連荘かを決める）
+// ルールの判断だけを行う純粋な関数にする（入力だけで結果が決まり、何も書き換えない）。当てはめるのは Game の仕事
+//
+// | 結果             | 点の移動                         | 親                                  | 本場   |
+// | 親が和了         | 本場（と和了の点。todo）・供託   | 連荘                                | +1     |
+// | 子が和了         | 本場（と和了の点。todo）・供託   | 次の人へ                            | 0      |
+// | 流局（山が尽きた）| ノーテン罰符（場に3000点）       | 親がテンパイなら連荘、ノーテンなら次へ | +1     |
+
+export const StartingScore = 25000; // 持ち点の初期値
+export const HonbaRonPoints = 300; // ロンのとき、本場1本につき振り込んだ人が払う点
+export const HonbaTsumoPoints = 100; // ツモのとき、本場1本につき和了した人以外の3人がそれぞれ払う点
+export const KyotakuPoints = 1000; // 供託（リーチ棒）1本の点
+export const NotenPenalty = 3000; // ノーテン罰符（場に）
+
+// 親は、局の中ではいつも席 0（東家）
+const DealerSeat: PlayerIndex = 0;
+const Seats: readonly PlayerIndex[] = [0, 1, 2, 3];
+
+// 局の結果。人は席の番号で表す
+export type HandResult =
+  | { readonly kind: "tsumo"; readonly winner: PlayerIndex }
+  | { readonly kind: "ron"; readonly winner: PlayerIndex; readonly from: PlayerIndex }
+  | { readonly kind: "exhaustive-draw"; readonly tenpai: readonly PlayerIndex[] };
+
+export type HandSettlement = {
+  readonly deltas: Readonly<FourMembers<number>>; // 席ごとの点の増減
+  readonly renchan: boolean; // 連荘か（親が移らないか）
+  readonly honba: number; // 次の局の本場
+  readonly kyotaku: number; // 次の局に持ち越す供託の本数
+};
+
+export const settleHand = (result: HandResult, current: { readonly honba: number; readonly kyotaku: number }): HandSettlement => {
+  const deltas: FourMembers<number> = [0, 0, 0, 0];
+  const { honba, kyotaku } = current;
+
+  switch (result.kind) {
+    case "tsumo": {
+      // todo 和了の点（点数計算を作ったら足す）
+      // 本場：和了した人以外の3人が、100点×本場ずつ払う
+      Seats.filter((seat) => seat !== result.winner).forEach((seat) => {
+        deltas[seat] -= HonbaTsumoPoints * honba;
+        deltas[result.winner] += HonbaTsumoPoints * honba;
+      });
+      // 供託は、和了した人がもらう
+      deltas[result.winner] += KyotakuPoints * kyotaku;
+
+      return winSettlement(deltas, result.winner, honba);
+    }
+
+    case "ron":
+      // todo 和了の点（点数計算を作ったら足す）
+      // 本場：振り込んだ人が、300点×本場を払う
+      deltas[result.from] -= HonbaRonPoints * honba;
+      deltas[result.winner] += HonbaRonPoints * honba + KyotakuPoints * kyotaku;
+
+      return winSettlement(deltas, result.winner, honba);
+
+    case "exhaustive-draw": {
+      // ノーテン罰符：テンパイの人とノーテンの人がどちらもいるときだけ。ノーテンの人が等分して払い、テンパイの人が等分して受け取る
+      const tenpaiCount = result.tenpai.length;
+      if (tenpaiCount > 0 && tenpaiCount < 4) {
+        Seats.forEach((seat) => {
+          deltas[seat] += result.tenpai.includes(seat) ? NotenPenalty / tenpaiCount : -NotenPenalty / (4 - tenpaiCount);
+        });
+      }
+
+      // 親がテンパイなら連荘。本場は、親が移ってもいつも積む。供託は次の局に持ち越す
+      return { deltas, renchan: result.tenpai.includes(DealerSeat), honba: honba + 1, kyotaku };
+    }
+  }
+};
+
+// 和了したとき：親が和了なら連荘して本場を積み、子が和了なら親が移って本場は0に戻る。供託は和了した人がもらったので0
+const winSettlement = (deltas: FourMembers<number>, winner: PlayerIndex, honba: number): HandSettlement => {
+  const renchan = winner === DealerSeat;
+  return { deltas, renchan, honba: renchan ? honba + 1 : 0, kyotaku: 0 };
+};

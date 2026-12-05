@@ -44,7 +44,7 @@ test("ツモ切りだけの局は、開始 → 局開始 → ツモと打牌の�
 
   const types = events.map((event) => event.type);
   expect(types.slice(0, 2)).toEqual(["game-started", "round-hand-started"]);
-  expect(types.slice(-2)).toEqual(["exhaustive-draw", "game-ended"]);
+  expect(types.slice(-3)).toEqual(["exhaustive-draw", "round-hand-ended", "game-ended"]);
 
   // 山の牌を1枚ずつツモって捨てる。手番は、最後の1枚のあとには変わらない
   expect(types.filter((type) => type === "tile-drawn")).toHaveLength(restTilesCount);
@@ -55,7 +55,7 @@ test("ツモ切りだけの局は、開始 → 局開始 → ツモと打牌の�
   expect(types.slice(2, 6)).toEqual(["tile-drawn", "tile-discarded", "turn-changed", "tile-drawn"]);
 });
 
-test("局開始の出来事に、席の順の名前とドラが載る", () => {
+test("局開始の出来事に、局の名前・本場・供託、席の順の名前と持ち点、ドラが載る", () => {
   const game = new Game(new GameOption(createPlayers()), new ScriptedInput());
   const events = record(game);
   game.init();
@@ -65,7 +65,9 @@ test("局開始の出来事に、席の順の名前とドラが載る", () => {
   expect(events.find((event) => event.type === "round-hand-started")).toEqual({
     type: "round-hand-started",
     name: "東1局",
-    players: roundHand.players.map((player) => ({ id: player.id, name: player.name })),
+    honba: 0,
+    kyotaku: 0,
+    players: roundHand.players.map((player) => ({ id: player.id, name: player.name, score: 25000 })),
     doras: roundHand.table.kingsWall.doras,
   });
 });
@@ -136,7 +138,8 @@ test("ツモ和了すると、和了牌と、和了牌を除いた手牌が流�
 
   await game.roundHandLoop();
 
-  expect(events.at(-1)).toEqual({
+  // 和了のあとに、精算（round-hand-ended）が流れる
+  expect(events.find((event) => event.type === "won")).toEqual({
     type: "won",
     method: "tsumo",
     seat: 0,
@@ -166,7 +169,8 @@ test("ロン和了すると、振り込んだ人が流れる", async () => {
 
   await game.roundHandLoop();
 
-  expect(events.at(-1)).toEqual({
+  // 和了のあとに、精算（round-hand-ended）が流れる
+  expect(events.find((event) => event.type === "won")).toEqual({
     type: "won",
     method: "ron",
     seat: 1,

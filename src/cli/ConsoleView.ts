@@ -3,6 +3,7 @@ import type { EventBus } from "../lib/EventBus.js";
 import { Helper } from "../lib/helper.js";
 import { logger } from "../lib/logging.js";
 import type { GameEvent, MeldKind } from "../models/GameEvent.js";
+import type { HandResult } from "../models/HandSettlement.js";
 import { meldFromSnapshot } from "../models/Mentsu.js";
 import { Tile } from "../models/Tile.js";
 
@@ -15,9 +16,17 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
     case "game-started":
       return "半荘開始";
     case "game-ended":
-      return "半荘終了";
-    case "round-hand-started":
-      return `${event.name}\nドラ: ${event.doras.map((dora) => Tile.toEmojiMoji(dora)).join(" ")}`;
+      return ["半荘終了", ...event.ranking.map((player, index) => `${index + 1}位 ${player.name} ${player.score}`)].join("\n");
+    case "round-hand-started": {
+      const kyotaku = event.kyotaku > 0 ? ` 供託: ${event.kyotaku}本` : "";
+      const scores = event.players.map((player, seat) => `${WindNameList[seat]}家 ${player.name} ${player.score}`).join("  ");
+      return `${event.name}\nドラ: ${event.doras.map((dora) => Tile.toEmojiMoji(dora)).join(" ")}${kyotaku}\n持ち点: ${scores}`;
+    }
+    case "round-hand-ended": {
+      const lines = event.deltas.map((delta, seat) => `  ${fullName(seat)} ${formatDelta(delta)} → ${event.scores[seat]}`);
+      const next = event.renchan ? `連荘します（次は${event.honba}本場）` : "親が移ります";
+      return [`局の結果: ${formatResult(event.result, fullName)}`, ...lines, next].join("\n");
+    }
     case "turn-changed":
       return `${fullName(event.seat)}の手番です`;
     case "tile-drawn":
@@ -50,6 +59,29 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
       // 出来事を増やして、ここに書き足すのを忘れると、型チェックで気づける
       return Helper.assertNever(event);
   }
+};
+
+// 局の結果の要約。例: "流局（テンパイ: 東家 Aさん）"、"南家 Bさんのロン和了（東家 Aさんから）"
+const formatResult = (result: HandResult, fullName: (seat: number) => string): string => {
+  switch (result.kind) {
+    case "tsumo":
+      return `${fullName(result.winner)}のツモ和了`;
+    case "ron":
+      return `${fullName(result.winner)}のロン和了（${fullName(result.from)}から）`;
+    case "exhaustive-draw": {
+      const tenpai = result.tenpai.length > 0 ? result.tenpai.map((seat) => fullName(seat)).join("、") : "なし";
+      return `流局（テンパイ: ${tenpai}）`;
+    }
+    default:
+      return Helper.assertNever(result);
+  }
+};
+
+// 点の増減。例: "+3000"、"-1000"、"±0"
+const formatDelta = (delta: number): string => {
+  if (delta > 0) return `+${delta}`;
+  if (delta < 0) return `${delta}`;
+  return "±0";
 };
 
 const meldKindNames = { pon: "ポン", chi: "チー", daiminkan: "大明槓", kakan: "加槓", ankan: "暗槓" } satisfies Record<MeldKind, string>;

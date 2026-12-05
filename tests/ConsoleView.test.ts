@@ -52,11 +52,72 @@ test("ConsoleView は、局開始の出来事で名前を覚え、以降の出�
 
   bus.publish({
     type: "round-hand-started",
-    name: "東1局",
-    players: names.map((name, index) => ({ id: `${index}`, name })),
+    name: "東1局 1本場",
+    honba: 1,
+    kyotaku: 0,
+    players: names.map((name, index) => ({ id: `${index}`, name, score: 25000 })),
     doras: ["1m"],
   });
   bus.publish({ type: "turn-changed", seat: 1 });
 
-  expect(written).toEqual([`東1局\nドラ: ${em("1m")}`, "南家 Bさんの手番です"]);
+  expect(written).toEqual([
+    `東1局 1本場\nドラ: ${em("1m")}\n持ち点: 東家 Aさん 25000  南家 Bさん 25000  西家 Cさん 25000  北家 Dさん 25000`,
+    "南家 Bさんの手番です",
+  ]);
+});
+
+test("局の終わりは、結果と、席ごとの点の増減・精算後の持ち点、連荘かを出す", () => {
+  const event: GameEvent = {
+    type: "round-hand-ended",
+    result: { kind: "exhaustive-draw", tenpai: [0] },
+    deltas: [3000, -1000, -1000, -1000],
+    scores: [28000, 24000, 24000, 24000],
+    renchan: true,
+    honba: 1,
+    kyotaku: 0,
+  };
+
+  expect(formatEvent(event, names).split("\n")).toEqual([
+    "局の結果: 流局（テンパイ: 東家 Aさん）",
+    "  東家 Aさん +3000 → 28000",
+    "  南家 Bさん -1000 → 24000",
+    "  西家 Cさん -1000 → 24000",
+    "  北家 Dさん -1000 → 24000",
+    "連荘します（次は1本場）",
+  ]);
+});
+
+test("局の結果の要約：ロンは振り込んだ人、流局でテンパイがいなければ「なし」。親が移るとき", () => {
+  const ron: GameEvent = {
+    type: "round-hand-ended",
+    result: { kind: "ron", winner: 1, from: 0 },
+    deltas: [0, 0, 0, 0],
+    scores: [25000, 25000, 25000, 25000],
+    renchan: false,
+    honba: 0,
+    kyotaku: 0,
+  };
+  const draw: GameEvent = { ...ron, result: { kind: "exhaustive-draw", tenpai: [] } };
+
+  expect(formatEvent(ron, names).split("\n")).toEqual([
+    "局の結果: 南家 Bさんのロン和了（東家 Aさんから）",
+    "  東家 Aさん ±0 → 25000",
+    "  南家 Bさん ±0 → 25000",
+    "  西家 Cさん ±0 → 25000",
+    "  北家 Dさん ±0 → 25000",
+    "親が移ります",
+  ]);
+  expect(formatEvent(draw, names).split("\n")[0]).toBe("局の結果: 流局（テンパイ: なし）");
+});
+
+test("半荘の終わりは、順位を出す", () => {
+  const event: GameEvent = {
+    type: "game-ended",
+    ranking: [
+      { id: "1", name: "Bさん", score: 28000 },
+      { id: "0", name: "Aさん", score: 24000 },
+    ],
+  };
+
+  expect(formatEvent(event, names)).toBe("半荘終了\n1位 Bさん 28000\n2位 Aさん 24000");
 });
