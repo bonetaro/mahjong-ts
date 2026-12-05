@@ -175,8 +175,6 @@ export class PlayerHand {
     return copy;
   }
 
-  // この牌を足すと和了形になるか
-  // 牌を足して和了を考えるのは、牌を捨てたあと（3n+1枚）の手だけ。打牌前（3n+2枚）の手に足すと、余分な1枚があっても和了形に見えてしまう
   // 牌を1枚除いた手牌の写し（もとの手牌は変えない）。「この牌を捨てたらテンパイか」を確かめるのに使う
   withoutTile(tile: 牌): PlayerHand {
     const copy = new PlayerHand(this);
@@ -192,6 +190,8 @@ export class PlayerHand {
     return copy;
   }
 
+  // この牌を足すと和了形になるか
+  // 牌を足して和了を考えるのは、牌を捨てたあと（3n+1枚）の手だけ。打牌前（3n+2枚）の手に足すと、余分な1枚があっても和了形に見えてしまう
   canWinWith(tile: 牌): boolean {
     if (this.tiles.length % 3 !== 1) {
       return false;
