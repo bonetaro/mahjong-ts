@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { ConsoleView, formatEvent } from "../src/cli/ConsoleView.js";
 import { EventBus } from "../src/lib/EventBus.js";
-import type { GameEvent } from "../src/models/GameEvent.js";
+import type { GameEvent, WonYaku } from "../src/models/GameEvent.js";
 import { Tile } from "../src/models/Tile.js";
 
 const names = ["Aさん", "Bさん", "Cさん", "Dさん"];
@@ -31,18 +31,39 @@ test("ツモ和了は、嶺上開花かどうかと、手牌・副露を出す",
     rinshan: true,
     hand: Tile.parse("1m2m3m4m5m6m7m8m9mew"),
     melds: [{ kind: "ankan", tile: "nw" }],
+    yaku: { yaku: [{ name: "門前清自摸和", han: 1 }], yakuman: false, dora: 0, han: 1 },
   };
 
   const lines = formatEvent(event, names).split("\n");
 
   expect(lines[0]).toBe(`東家 Aさんが${em("ew")}でツモ和了しました（嶺上開花）`);
   expect(lines[1]).toMatch(/^Aさんの手牌 \[.+\(123456789m ew\)\] 副露 \[暗槓 .+ nw\]$/);
+  expect(lines[2]).toBe("役: 門前清自摸和 1翻  計1翻");
 });
 
+const ronEvent = (yaku: WonYaku): GameEvent => ({ type: "won", method: "ron", seat: 1, from: 0, tile: "ew", hand: [], melds: [], yaku });
+
 test("ロン和了は、振り込んだ人を出す", () => {
-  const event: GameEvent = { type: "won", method: "ron", seat: 1, from: 0, tile: "ew", hand: [], melds: [] };
+  const event = ronEvent({ yaku: [{ name: "立直", han: 1 }], yakuman: false, dora: 0, han: 1 });
 
   expect(formatEvent(event, names).split("\n")[0]).toBe(`南家 Bさんが東家 Aさんから${em("ew")}でロン和了しました`);
+});
+
+test("和了の役は、役ごとの翻とドラ、合計を出す。役満なら役の名前と「役満」", () => {
+  const yakuLine = (yaku: WonYaku) => formatEvent(ronEvent(yaku), names).split("\n")[2];
+
+  expect(
+    yakuLine({
+      yaku: [
+        { name: "立直", han: 1 },
+        { name: "断么九", han: 1 },
+      ],
+      yakuman: false,
+      dora: 2,
+      han: 4,
+    })
+  ).toBe("役: 立直 1翻、断么九 1翻、ドラ 2  計4翻");
+  expect(yakuLine({ yaku: [{ name: "国士無双", han: 13 }], yakuman: true, dora: 0, han: 13 })).toBe("役: 国士無双  役満");
 });
 
 test("ConsoleView は、局開始の出来事で名前を覚え、以降の出来事の表示に使う", () => {

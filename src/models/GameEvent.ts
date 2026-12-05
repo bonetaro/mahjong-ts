@@ -19,6 +19,15 @@ export type SeatPlayer = { readonly id: string; readonly name: string; readonly 
 // 半荘の最終の順位（順位の高い順）
 export type RankedPlayer = { readonly id: string; readonly name: string; readonly score: number };
 
+// 和了の役。yakuman なら役満で、ドラは数えない。han は役の翻とドラの合計
+// 役の判定の結果（YakuResult）から、分け方（decomposition）を除いたもの
+export type WonYaku = {
+  readonly yaku: readonly { readonly name: string; readonly han: number }[];
+  readonly yakuman: boolean;
+  readonly dora: number;
+  readonly han: number;
+};
+
 export type GameEvent =
   | { readonly type: "game-started" }
   | { readonly type: "game-ended"; readonly ranking: readonly RankedPlayer[] }
@@ -55,10 +64,14 @@ export type GameEvent =
   | { readonly type: "dora-revealed"; readonly doras: readonly 牌[] }
   // ロンできたのに見逃した（同巡内フリテンになる）
   | { readonly type: "ron-passed"; readonly seat: PlayerIndex }
-  // 和了した。hand は和了牌を除いた手牌、melds は副露
-  | ({ readonly type: "won"; readonly seat: PlayerIndex; readonly tile: 牌; readonly hand: readonly 牌[]; readonly melds: readonly MeldSnapshot[] } & (
-      | { readonly method: "tsumo"; readonly rinshan: boolean }
-      | { readonly method: "ron"; readonly from: PlayerIndex }
-    ))
+  // 和了した。hand は和了牌を除いた手牌、melds は副露、yaku は役・ドラ・翻
+  | ({
+      readonly type: "won";
+      readonly seat: PlayerIndex;
+      readonly tile: 牌;
+      readonly hand: readonly 牌[];
+      readonly melds: readonly MeldSnapshot[];
+      readonly yaku: WonYaku;
+    } & ({ readonly method: "tsumo"; readonly rinshan: boolean } | { readonly method: "ron"; readonly from: PlayerIndex }))
   // 流局（山が尽きた）
   | { readonly type: "exhaustive-draw" };

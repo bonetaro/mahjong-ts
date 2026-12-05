@@ -2,7 +2,7 @@ import { ChiCalculator, KanCalculator, PonCalculator } from "../lib/calculator/M
 import { CustomError } from "../lib/CustomError.js";
 import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
 import type { OtherPlayersChoice, PlayerChoice } from "./PlayerInput.js";
-import type { 牌 } from "../types/MahjongTypes.js";
+import type { 四風牌, 牌 } from "../types/MahjongTypes.js";
 import { KyotakuPoints } from "./HandSettlement.js";
 
 // リーチできるのは、山が4枚以上残っているとき（自分のツモがまだ残っている）
@@ -12,14 +12,15 @@ const MinRestTilesForRiichi = 4;
 // UI は一覧を見せて1つ選んで返すだけ。ゲームの側は、返ってきたものが一覧にあるか（isSameChoice）だけを確かめる
 
 // 手番のプレイヤー（牌をツモったあと）の選択肢。並びは ツモ → 暗槓 → 加槓 → リーチ → 打牌
-// restTilesCount は山の残り枚数（リーチできるかに使う）
-export const listPlayerChoices = (player: GameRoundHandPlayer, restTilesCount: number): PlayerChoice[] => {
+// restTilesCount は山の残り枚数（リーチできるかに使う）。roundWind は場風（役があるか＝和了できるかに使う）
+export const listPlayerChoices = (player: GameRoundHandPlayer, restTilesCount: number, roundWind: 四風牌): PlayerChoice[] => {
   const hand = player.hand;
   const choices: PlayerChoice[] = [];
 
-  // ツモ和了。打牌前の手牌全体でシャンテン数が -1 なら和了形（七対子・国士無双も含む）
-  // 役の判定はまだないので、形ができていれば和了できる。打牌の選択肢も残すので、見逃すこともできる
-  if (hand.calculateShanten() === -1) {
+  // ツモ和了。ツモ牌で和了形になり、役があれば和了できる（役がなければ和了できない）。打牌の選択肢も残すので、見逃すこともできる
+  // ポン・チーの直後はツモ牌がないので、和了できない
+  const drawingTile = hand.drawingTile;
+  if (drawingTile !== null && player.judgeWin(drawingTile.tile, "tsumo", roundWind) !== null) {
     choices.push({ kind: "tsumo" });
   }
 
@@ -27,7 +28,6 @@ export const listPlayerChoices = (player: GameRoundHandPlayer, restTilesCount: n
   if (player.isRiichi) {
     choices.push(...listAnkanTilesAfterRiichi(player).map((tile): PlayerChoice => ({ kind: "ankan", tile })));
 
-    const drawingTile = hand.drawingTile;
     if (drawingTile === null) {
       throw new CustomError({ message: "リーチの後なのにツモ牌がない", who: player.name });
     }
@@ -82,15 +82,24 @@ export const listDiscardTiles = (player: GameRoundHandPlayer): 牌[] => [...new 
 
 // 捨てられた牌に対する、他家の選択肢。並びは 何もしない → ロン → ポン → 大明槓 → チー
 // ロンは鳴きより優先するので先に並べる。同じ種類の中では、打牌者に近い人（下家 → 対面 → 上家）から並べる
-export const listOtherPlayersChoices = (discarder: GameRoundHandPlayer, otherPlayers: GameRoundHandPlayer[], tile: 牌): OtherPlayersChoice[] => {
+export const listOtherPlayersChoices = (
+  discarder: GameRoundHandPlayer,
+  otherPlayers: GameRoundHandPlayer[],
+  tile: 牌,
+  roundWind: 四風牌
+): OtherPlayersChoice[] => {
   // 打牌者から見た席の近さ（下家が1、対面が2、上家が3）
   const distance = (player: GameRoundHandPlayer) => (player.index - discarder.index + 4) % 4;
   const players = [...otherPlayers].sort((a, b) => distance(a) - distance(b));
 
   const choices: OtherPlayersChoice[] = [{ kind: "nothing" }];
 
-  // ロン。捨て牌を足して和了形になるなら（ツモと同じく、役がなくても和了でき、見逃すこともできる）。フリテンならできない
-  choices.push(...players.filter((who) => !who.isFuriten && who.hand.canWinWith(tile)).map((who): OtherPlayersChoice => ({ kind: "ron", who })));
+  // ロン。捨て牌を足して和了形になり、役があるなら（見逃すこともできる）。フリテンならできない
+  // フリテンの確かめ（待ち牌を34種調べる）は重いので、軽い役の判定を先にする
+  // todo 役がなくてロンできない待ち牌を見逃したときのフリテン（今はロンの選択肢が出ないので、見逃しにならない）
+  choices.push(
+    ...players.filter((who) => who.judgeWin(tile, "ron", roundWind) !== null && !who.isFuriten).map((who): OtherPlayersChoice => ({ kind: "ron", who }))
+  );
 
   // ここから下は鳴き。リーチしている人は鳴けない
   const canMeld = players.filter((who) => !who.isRiichi);

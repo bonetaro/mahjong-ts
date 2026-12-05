@@ -214,7 +214,9 @@ export class Game {
     }
 
     const players = this.createRoundHandPlayers((this._dealerMoves % 4) + 1);
-    this.currentRound.hands.push(new GameRoundHand(players, this.input, this.createGameTable(isFirstRoundHand), this.events));
+    // 場風は、親が4回移るごとに東 → 南と変わる
+    const roundWind = Tile.windOf(Math.floor(this._dealerMoves / 4));
+    this.currentRound.hands.push(new GameRoundHand(players, this.input, this.createGameTable(isFirstRoundHand), this.events, roundWind));
   }
 
   // チート（配牌固定）は、半荘の最初の局だけに使う

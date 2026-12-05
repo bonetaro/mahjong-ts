@@ -171,8 +171,8 @@ test("暗槓のあとの嶺上牌で和了できる（嶺上開花）", async ()
 const ronHands = {
   east: "1m2m3m4m5m6m7m8m9m1p2p3p4p",
   draw: "ew",
-  south: "1s2s3s4s5s6s7s8s9s5p6p7pew",
-  west: "1s2s3s4s5s6s7s8s9s5p6p7pew",
+  south: "1s2s3s4s5s6s7s8s9swdwdwdew",
+  west: "1s2s3s4s5s6s7s8s9srdrdrdew",
   north: "1m2m3m4m5m6m7m8m9m1p2p3p4p",
 } as const;
 
@@ -218,8 +218,8 @@ test("ロンできない人をロンの主体にすると、例外になる", as
 });
 
 test("捨て牌フリテン：待ち牌の1つが自分の河にあると、別の待ち牌でもロンできない", async () => {
-  // 南家は 1p・4p 待ち。1p を河に捨ててある。西家が 4p を捨てる（南家は西家の上家なのでチーもできない）
-  const { roundHand, turn, south } = setup({ ...noReactionHands, south: "1s2s3s4s5s6s7s8s9s2p3pewew", north: "1m2m3m4m5m6m7m8m9m1s1s9s9s" });
+  // 南家は 1p・4p 待ち（平和）。1p を河に捨ててある。西家が 4p を捨てる（南家は西家の上家なのでチーもできない）
+  const { roundHand, turn, south } = setup({ ...noReactionHands, south: "1s2s3s4s5s6s7s8s9s2p3pwwww", north: "1m2m3m4m5m6m7m8m9m1s1s9s9s" });
   south.drawTile(new DrawTile("1p"));
   south.discardTile("1p");
   expect(south.isFuriten).toBe(true);

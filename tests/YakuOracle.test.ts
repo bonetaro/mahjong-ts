@@ -1,0 +1,172 @@
+import fc from "fast-check";
+import { type CalledMeld, calculate, createGameState, type Direction, type MahjongTile, type Meld, type YakuName } from "riichi-score";
+import { expect, test } from "vitest";
+import { judgeYaku } from "../src/lib/yaku/Yaku.js";
+import type { MeldSnapshot } from "../src/models/Mentsu.js";
+import { Tile, TileKinds } from "../src/models/Tile.js";
+import type { PlayerDirection, 四風牌, 牌 } from "../src/types/MahjongTypes.js";
+
+// 答え合わせ（テストオラクル）：役の判定を、別の人が作ったライブラリ riichi-score の結果と突き合わせる
+// ランダムな和了形について、実装した役だけが付く手なら、翻と役の名前が一致するはず
+// ライブラリはテストだけで使う（devDependencies）。役の判定そのものは自分で実装する
+
+// ---- アダプター：このプロジェクトの書き方を、ライブラリの書き方に変える ----
+
+// 字牌は 1z〜7z（東南西北白發中）
+const honorNumbers: Record<string, number> = { ew: 1, sw: 2, ww: 3, nw: 4, wd: 5, gd: 6, rd: 7 };
+
+const toLibraryTile = (tile: 牌): MahjongTile => {
+  const libraryTile = Tile.isSuits(tile) ? tile : `${honorNumbers[tile]}z`;
+  // 文字列の形はライブラリの型と同じなので、ここで型を付け直す（ライブラリの書き方への変換の境目）
+  return libraryTile as MahjongTile;
+};
+
+const directions = ["east", "south", "west", "north"] as const satisfies readonly Direction[];
+
+// 鳴いた相手の向き（自分から見た相対の向き）を、ライブラリの絶対の向き（東南西北）にする
+const directionOffsets: Record<PlayerDirection, number> = { self: 0, toTheRight: 1, opposite: 2, toTheLeft: 3 };
+const absoluteDirection = (seat: number, direction: PlayerDirection): Direction => directions[(seat + directionOffsets[direction]) % 4];
+
+const toLibraryMeld = (meld: MeldSnapshot, seat: number): Meld => {
+  switch (meld.kind) {
+    case "pon":
+      return { type: "triplet", tiles: Array(3).fill(toLibraryTile(meld.tile)), from: absoluteDirection(seat, meld.from), calledIndex: 0 } satisfies CalledMeld;
+    case "chi":
+      return {
+        type: "run",
+        tiles: [meld.tile, ...meld.tatsu].map(toLibraryTile),
+        from: absoluteDirection(seat, "toTheLeft"),
+        calledIndex: 0,
+      } satisfies CalledMeld;
+    default:
+      throw new Error(`答え合わせでは作らない副露: ${meld.kind}`);
+  }
+};
+
+// ライブラリの役の名前と、このプロジェクトの役の名前（実装した役だけ）
+const yakuNames: Partial<Record<YakuName, string>> = {
+  riichi: "立直",
+  "menzen-tsumo": "門前清自摸和",
+  pinfu: "平和",
+  tanyao: "断么九",
+  iipeiko: "一盃口",
+  haku: "役牌 白",
+  hatsu: "役牌 發",
+  chun: "役牌 中",
+  "seat-wind": "自風牌",
+  "round-wind": "場風牌",
+  chiitoitsu: "七対子",
+  "kokushi-musou": "国士無双",
+};
+
+// ---- 生成器：ランダムな和了形（4面子1雀頭）と、和了の状況 ----
+
+const winds = ["ew", "sw", "ww", "nw"] as const satisfies readonly 四風牌[];
+const suitStarts = TileKinds.filter((_, index) => index < 27 && index % 9 <= 6);
+const runTiles = (start: 牌): 牌[] => {
+  const index = TileKinds.indexOf(start);
+  return [TileKinds[index], TileKinds[index + 1], TileKinds[index + 2]];
+};
+
+type BlockSpec = { readonly kind: "koutsu" | "shuntsu"; readonly tile: 牌; readonly open: boolean; readonly from: Exclude<PlayerDirection, "self"> };
+
+// 面子。平和が作られやすいように、順子を刻子より多めにする。4つの面子のうち、ときどき鳴いた面子にする
+const blockArb: fc.Arbitrary<BlockSpec> = fc
+  .record({
+    shape: fc.oneof(
+      { arbitrary: fc.constantFrom(...suitStarts).map((tile) => ({ kind: "shuntsu" as const, tile })), weight: 3 },
+      { arbitrary: fc.constantFrom(...TileKinds).map((tile) => ({ kind: "koutsu" as const, tile })), weight: 1 }
+    ),
+    open: fc.nat(4).map((n) => n === 0),
+    from: fc.constantFrom("toTheRight" as const, "opposite" as const, "toTheLeft" as const),
+  })
+  .map(({ shape, open, from }) => ({ ...shape, open, from }));
+
+const blockTilesOf = (block: BlockSpec): 牌[] => (block.kind === "shuntsu" ? runTiles(block.tile) : [block.tile, block.tile, block.tile]);
+
+const toMeld = (block: BlockSpec): MeldSnapshot => {
+  if (block.kind === "koutsu") {
+    return { kind: "pon", tile: block.tile, from: block.from };
+  }
+  const [first, second, third] = runTiles(block.tile).map((tile) => Tile.toSuits(tile));
+  return { kind: "chi", tile: first, tatsu: [second, third] };
+};
+
+// 同じ牌は4枚まで
+const isValidTiles = (tiles: readonly 牌[]): boolean => TileKinds.every((kind) => tiles.filter((tile) => tile === kind).length <= 4);
+
+// 和了の状況（どの席か・場風・ツモかロンか・リーチか・誰が捨てたか・どの牌で和了したか）
+const situationArb = fc.record({
+  seat: fc.nat(3),
+  round: fc.nat(1),
+  tsumo: fc.boolean(),
+  riichi: fc.boolean(),
+  discarderOffset: fc.integer({ min: 1, max: 3 }),
+  winIndex: fc.nat(),
+});
+type Situation = typeof situationArb extends fc.Arbitrary<infer T> ? T : never;
+
+// 雀頭＋4面子の和了形
+const standardWinArb = fc
+  .record({ blocks: fc.tuple(blockArb, blockArb, blockArb, blockArb), pair: fc.constantFrom(...TileKinds), situation: situationArb })
+  .filter(({ blocks, pair }) => isValidTiles([pair, pair, ...blocks.flatMap(blockTilesOf)]))
+  .map(({ blocks, pair, situation }) => ({
+    tiles: [pair, pair, ...blocks.filter((block) => !block.open).flatMap(blockTilesOf)],
+    melds: blocks.filter((block) => block.open).map(toMeld),
+    situation,
+  }));
+
+// 七対子の和了形（違う7種の対子）
+const sevenPairsWinArb = fc
+  .record({ pairs: fc.uniqueArray(fc.constantFrom(...TileKinds), { minLength: 7, maxLength: 7 }), situation: situationArb })
+  .map(({ pairs, situation }) => ({ tiles: pairs.flatMap((pair) => [pair, pair]), melds: [], situation }));
+
+// 自分の判定とライブラリの判定を突き合わせる
+const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: MeldSnapshot[]; situation: Situation }): void => {
+  const { seat, round, tsumo, discarderOffset, winIndex } = situation;
+  const winningTile = tiles[winIndex % tiles.length];
+  // リーチは門前のときだけ
+  const riichi = situation.riichi && melds.length === 0;
+
+  const ours = judgeYaku({ tiles, melds, winningTile, method: tsumo ? "tsumo" : "ron", seatWind: winds[seat], roundWind: winds[round], riichi, doras: [] });
+
+  // ライブラリは、和了牌を除いた手牌と、和了牌を別に受け取る
+  const closedWithoutWinning = [...tiles];
+  closedWithoutWinning.splice(closedWithoutWinning.indexOf(winningTile), 1);
+  const analysis = calculate({
+    closedTiles: closedWithoutWinning.map(toLibraryTile),
+    openMelds: melds.map((meld) => toLibraryMeld(meld, seat)),
+    winningTile: tsumo
+      ? { tile: toLibraryTile(winningTile), isTsumo: true }
+      : { tile: toLibraryTile(winningTile), from: directions[(seat + discarderOffset) % 4] },
+    gameState: createGameState({ roundWind: directions[round], seatWind: directions[seat], isRiichi: riichi }),
+  });
+
+  // 役が1つもない（ライブラリが和了と認めない）なら、こちらも和了できない
+  if (!analysis.valid) {
+    expect(ours, analysis.errors.join("\n")).toBeNull();
+    return;
+  }
+
+  // まだ実装していない役が付く解釈がある手は、比べられないので飛ばす
+  const interpretations = analysis.handInterpretations;
+  fc.pre(interpretations.every((interpretation) => interpretation.yaku.every((yaku) => yakuNames[yaku.name] !== undefined)));
+
+  // 翻がいちばん多い解釈（ドラは渡していないので、役の翻だけ）
+  const maxHan = Math.max(...interpretations.map((interpretation) => interpretation.han));
+  const best = interpretations
+    .filter((interpretation) => interpretation.han === maxHan)
+    .map((interpretation) => interpretation.yaku.map((yaku) => yakuNames[yaku.name]).toSorted());
+
+  expect(ours).not.toBeNull();
+  expect(ours?.han).toBe(maxHan);
+  expect(best).toContainEqual(ours?.yaku.map((yaku) => yaku.name).toSorted());
+};
+
+test("性質：実装した役だけが付く和了形なら、役と翻が riichi-score と一致する（雀頭＋4面子）", () => {
+  fc.assert(fc.property(standardWinArb, compareWithLibrary), { numRuns: 500 });
+});
+
+test("性質：七対子でも、役と翻が riichi-score と一致する", () => {
+  fc.assert(fc.property(sevenPairsWinArb, compareWithLibrary), { numRuns: 200 });
+});

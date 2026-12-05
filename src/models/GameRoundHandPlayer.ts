@@ -2,7 +2,8 @@ import { DiscardTile, type DrawTile, Tile } from "./Tile.js";
 import { PlayerHand } from "./PlayerHand.js";
 import { CustomError } from "../lib/CustomError.js";
 import { logger } from "../lib/logging.js";
-import type { PlayerDirection, PlayerIndex, 牌 } from "../types/MahjongTypes.js";
+import type { PlayerDirection, PlayerIndex, 四風牌, 牌 } from "../types/MahjongTypes.js";
+import { judgeYaku, type YakuResult } from "../lib/yaku/Yaku.js";
 import { isPlayerIndex } from "../types/MahjongTypeGuards.js";
 import { PlayerDirectionList, WindNameList } from "../constants.js";
 import type { Person } from "./Person.js";
@@ -60,6 +61,36 @@ export class GameRoundHandPlayer {
   get isDiscardFuriten(): boolean {
     const discards = this._discardTiles.map((discard) => discard.tile);
     return this.hand.waitingTiles().some((tile) => discards.includes(tile));
+  }
+
+  // 自風（東家なら東）
+  get seatWind(): 四風牌 {
+    return Tile.windOf(this.seat);
+  }
+
+  /**
+   * この牌で和了したときの役。和了形でないか、役がなければ null（和了できない）
+   * ツモなら和了牌は手牌に入っている（ツモ牌）。ロンなら手牌に足して考える
+   * ドラは役の有無に関係しないので、和了できるかを確かめるだけなら省略してよい
+   */
+  judgeWin(winningTile: 牌, method: "tsumo" | "ron", roundWind: 四風牌, doras: readonly 牌[] = []): YakuResult | null {
+    const tiles = method === "tsumo" ? this.hand.tiles : [...this.hand.tiles, winningTile];
+
+    // 和了の枚数（3n+2枚）でなければ和了形ではない（打牌前の手に、捨て牌を足して考えたときなど）
+    if (tiles.length % 3 !== 2) {
+      return null;
+    }
+
+    return judgeYaku({
+      tiles,
+      melds: this.hand.openMentsuList.map((mentsu) => mentsu.toSnapshot()),
+      winningTile,
+      method,
+      seatWind: this.seatWind,
+      roundWind,
+      riichi: this.isRiichi,
+      doras,
+    });
   }
 
   // フリテンならロンできない（ツモ和了はできる）

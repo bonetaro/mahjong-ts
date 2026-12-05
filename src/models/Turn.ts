@@ -108,7 +108,7 @@ export class Turn {
   // 手番のプレイヤーに選ばせ、選んだものが一覧にあるかを確かめてからコマンドにする
   private async decidePlayerCommand(): Promise<Commands.PlayerCommand> {
     const player = this.roundHand.currentPlayer;
-    const choices = listPlayerChoices(player, this.roundHand.table.restTilesCount);
+    const choices = listPlayerChoices(player, this.roundHand.table.restTilesCount, this.roundHand.roundWind);
 
     // 選べるものが1つ（リーチの後のツモ切りなど）なら、聞かずに進める
     const choice = choices.length === 1 ? choices[0] : await this.input.choosePlayerAction(this.roundHand, player, choices);
@@ -141,7 +141,7 @@ export class Turn {
   private async decideOtherPlayersCommand(discardTile: 牌): Promise<Commands.OtherPlayersCommand> {
     const currentPlayer = this.roundHand.currentPlayer;
     const otherPlayers = this.roundHand.players.filter((player) => player.id !== currentPlayer.id);
-    const choices = listOtherPlayersChoices(currentPlayer, otherPlayers, discardTile);
+    const choices = listOtherPlayersChoices(currentPlayer, otherPlayers, discardTile, this.roundHand.roundWind);
 
     // 「何もしない」しか選べないなら、聞かずに進める（河やほかのプレイヤーの表示も出さない）
     if (choices.length === 1) {

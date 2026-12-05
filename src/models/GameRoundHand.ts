@@ -1,4 +1,4 @@
-import type { FourMembers, PlayerDirection, PlayerIndex, 牌 } from "../types/MahjongTypes.js";
+import type { FourMembers, PlayerDirection, PlayerIndex, 四風牌, 牌 } from "../types/MahjongTypes.js";
 import { isPlayerIndex } from "../types/MahjongTypeGuards.js";
 import { DrawTile, Tile } from "./Tile.js";
 import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
@@ -11,7 +11,7 @@ import * as Commands from "./Command.js";
 import type { PlayerInput } from "./PlayerInput.js";
 import { listDiscardTiles } from "./Choices.js";
 import { EventBus } from "../lib/EventBus.js";
-import type { GameEvent } from "./GameEvent.js";
+import type { GameEvent, WonYaku } from "./GameEvent.js";
 import type { HandResult } from "./HandSettlement.js";
 
 // 局
@@ -24,7 +24,9 @@ export class GameRoundHand {
     private readonly input: PlayerInput,
     public readonly table = new GameTable(),
     // 出来事を流す先。省略したら新しく作る（誰も購読していないので、流しても何も起きない）
-    public readonly events = new EventBus<GameEvent>()
+    public readonly events = new EventBus<GameEvent>(),
+    // 場風（東場なら東）。役（場風牌・平和）の判定に使う
+    public readonly roundWind: 四風牌 = "ew"
   ) {
     logger.debug("gameRoundHand create");
   }
@@ -219,6 +221,7 @@ export class GameRoundHand {
       rinshan: drawingTile.kingsTile,
       hand,
       melds: winner.hand.openMentsuList.map((mentsu) => mentsu.toSnapshot()),
+      yaku: this.judgeWinningYaku(winner, drawingTile.tile, "tsumo"),
     });
   }
 
@@ -243,7 +246,19 @@ export class GameRoundHand {
       tile: command.tile,
       hand: [...winner.hand.tiles],
       melds: winner.hand.openMentsuList.map((mentsu) => mentsu.toSnapshot()),
+      yaku: this.judgeWinningYaku(winner, command.tile, "ron"),
     });
+  }
+
+  // 和了した人の役（ドラも数える）。和了は選択肢（役があるときだけ出る）から選ぶので、役がないのは誤り
+  private judgeWinningYaku(winner: GameRoundHandPlayer, tile: 牌, method: "tsumo" | "ron"): WonYaku {
+    const result = winner.judgeWin(tile, method, this.roundWind, this.table.kingsWall.doras);
+    if (result === null) {
+      throw new CustomError({ message: "役がないのに和了した", who: winner.name, tile, method });
+    }
+
+    const { yaku, yakuman, dora, han } = result;
+    return { yaku, yakuman, dora, han };
   }
 
   // 流局（山が尽きた）。テンパイの人（13枚でシャンテン数が0）を結果に入れる

@@ -96,7 +96,7 @@ test("子がロン和了すると親が移り、本場は0のまま「東2局」
   // 南家は東の単騎待ちのテンパイ。東家が最初に東をツモって捨てる
   const cheatOption = new CheatOption([
     new PlayerDrawTiles(new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p"), ["ew"]),
-    new PlayerDrawTiles(new PlayerHand("1s2s3s4s5s6s7s8s9s5p6p7pew"), []),
+    new PlayerDrawTiles(new PlayerHand("1s2s3s4s5s6s7s8s9swdwdwdew"), []),
     new PlayerDrawTiles(new PlayerHand(), []),
     new PlayerDrawTiles(new PlayerHand(), []),
   ]);
@@ -142,7 +142,12 @@ test("流局で親だけがテンパイなら、ノーテン罰符を受け取�
 test("半荘は南4局で親が移ったら終わり、最後に順位が流れる（点の合計は変わらない）", async () => {
   const game = new Game(new GameOption(createPersons()), new TsumogiriInput());
   const names: string[] = [];
-  game.events.subscribe("round-hand-started", (event) => names.push(event.name));
+  // 局の名前と、そのときの場風
+  const winds: string[] = [];
+  game.events.subscribe("round-hand-started", (event) => {
+    names.push(event.name);
+    winds.push(game.currentRoundHand.roundWind);
+  });
   const rankings: number[][] = [];
   game.events.subscribe("game-ended", (event) => rankings.push(event.ranking.map((player) => player.score)));
 
@@ -161,6 +166,8 @@ test("半荘は南4局で親が移ったら終わり、最後に順位が流れ�
   expect(game.isOver).toBe(true);
   expect(names[0]).toBe("東1局");
   expect(names.at(-1)).toMatch(/^南4局/);
+  // 場風は、東場なら東、南場なら南
+  expect(names.map((name, index) => [name[0], winds[index]])).toEqual(names.map((name) => [name[0], name[0] === "東" ? "ew" : "sw"]));
   expect(rankings).toHaveLength(1);
   expect(rankings[0].reduce((a, b) => a + b, 0)).toBe(100000);
 }, 60000);

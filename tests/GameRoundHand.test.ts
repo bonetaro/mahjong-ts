@@ -24,9 +24,36 @@ const createRoundHand = () => {
 test("ツモ和了の結果なら、局を終えられる（例外が出ない）", () => {
   const roundHand = createRoundHand();
   const [playerA] = roundHand.players;
-  playerA.drawTile(new DrawTile("1m"));
+  // 東の単騎待ちで、東をツモる（門前清自摸和）
+  playerA.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3pew");
+  playerA.drawTile(new DrawTile("ew"));
 
   expect(() => roundHand.playerWinEnd(new PlayerTurnResult(new TsumoCommand(playerA)))).not.toThrow();
+});
+
+test("役がないのに和了の結果なら、例外が出る（和了の選択肢は役があるときだけ出るので、起きないはず）", () => {
+  const roundHand = createRoundHand();
+  const [, playerB] = roundHand.players;
+  // 東の単騎待ち。南家なので、東の対子は役にならない
+  playerB.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3pew");
+
+  expect(() => roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand(playerB, "toTheLeft", "ew")))).toThrow("役がないのに和了した");
+});
+
+test("和了の出来事の役には、ドラも数える（副露していなければ手牌の中のドラ）", () => {
+  const roundHand = createRoundHand();
+  const [playerA] = roundHand.players;
+  const [dora] = roundHand.table.kingsWall.doras;
+  const won: number[] = [];
+  roundHand.events.subscribe("won", (event) => won.push(event.yaku.dora));
+
+  // ドラの単騎待ちで、ドラをツモる（門前清自摸和。ドラは少なくとも2枚）
+  playerA.hand = new PlayerHand(`1m2m3m4m5m6m7m8m9m1p2p3p${dora}`);
+  playerA.drawTile(new DrawTile(dora));
+  roundHand.playerWinEnd(new PlayerTurnResult(new TsumoCommand(playerA)));
+
+  expect(won).toEqual([playerA.hand.tiles.filter((tile) => roundHand.table.kingsWall.doras.includes(tile)).length]);
+  expect(won[0]).toBeGreaterThanOrEqual(2);
 });
 
 test("ツモ牌がないのにツモ和了の結果なら、例外が出る", () => {
@@ -40,8 +67,9 @@ test("ロン和了の結果なら、局を終えられる（例外が出ない�
   const roundHand = createRoundHand();
   const [, playerB] = roundHand.players;
 
-  // Bさんが、上家のAさんが捨てた 1m でロンする
-  expect(() => roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand(playerB, "toTheLeft", "1m")))).not.toThrow();
+  // Bさんが、上家のAさんが捨てた東でロンする（白の刻子があるので役牌）
+  playerB.hand = new PlayerHand("1s2s3s4s5s6s7s8s9swdwdwdew");
+  expect(() => roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand(playerB, "toTheLeft", "ew")))).not.toThrow();
 });
 
 test("和了ではない結果なら、例外が出る", () => {
@@ -143,7 +171,7 @@ test("東家の1打目で南家がロン和了すると、局が終わる", asyn
   // チートの配牌：南家は東の単騎待ちのテンパイ。起家（東家）は最初に東をツモって、それを捨てる
   const cheatOption = new CheatOption([
     new PlayerDrawTiles(new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p"), ["ew"]),
-    new PlayerDrawTiles(new PlayerHand("1s2s3s4s5s6s7s8s9s5p6p7pew"), []),
+    new PlayerDrawTiles(new PlayerHand("1s2s3s4s5s6s7s8s9swdwdwdew"), []),
     new PlayerDrawTiles(new PlayerHand(), []),
     new PlayerDrawTiles(new PlayerHand(), []),
   ]);

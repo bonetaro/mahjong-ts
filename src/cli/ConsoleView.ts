@@ -2,7 +2,7 @@ import { WindNameList } from "../constants.js";
 import type { EventBus } from "../lib/EventBus.js";
 import { Helper } from "../lib/helper.js";
 import { logger } from "../lib/logging.js";
-import type { GameEvent, MeldKind } from "../models/GameEvent.js";
+import type { GameEvent, MeldKind, WonYaku } from "../models/GameEvent.js";
 import type { HandResult } from "../models/HandSettlement.js";
 import { meldFromSnapshot } from "../models/Mentsu.js";
 import { Tile } from "../models/Tile.js";
@@ -53,7 +53,7 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
       const melds = event.melds.length > 0 ? ` 副露 [${event.melds.map((meld) => meldFromSnapshot(meld).status()).join("  ")}]` : "";
       const hand = `${names[event.seat]}の手牌 [${emojis}${Tile.paddingAfter(emojis)}(${Tile.toMojiArray([...event.hand])})]${melds}`;
 
-      return `${fullName(event.seat)}が${how}\n${hand}`;
+      return `${fullName(event.seat)}が${how}\n${hand}\n${formatYaku(event.yaku)}`;
     }
     case "exhaustive-draw":
       return "流局しました";
@@ -77,6 +77,16 @@ const formatResult = (result: HandResult, fullName: (seat: number) => string): s
     default:
       return Helper.assertNever(result);
   }
+};
+
+// 和了の役。例: "役: 立直 1翻、門前清自摸和 1翻、ドラ 2  計4翻"、"役: 国士無双  役満"
+const formatYaku = (yaku: WonYaku): string => {
+  if (yaku.yakuman) {
+    return `役: ${yaku.yaku.map(({ name }) => name).join("、")}  役満`;
+  }
+
+  const items = [...yaku.yaku.map(({ name, han }) => `${name} ${han}翻`), ...(yaku.dora > 0 ? [`ドラ ${yaku.dora}`] : [])];
+  return `役: ${items.join("、")}  計${yaku.han}翻`;
 };
 
 // 点の増減。例: "+3000"、"-1000"、"±0"

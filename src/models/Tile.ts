@@ -48,6 +48,11 @@ export class Tile {
     throw new Error(`${value} NOT 風牌`);
   }
 
+  // 席や場の番号（0 が東）を風牌にする。自風（東家なら東）と場風（東場なら東）に使う
+  static windOf(index: number): 四風牌 {
+    return Tile.toKazehai(`${Constants.WindChars[index]}${Constants.WindChar}`);
+  }
+
   static toSangenpai(value: unknown): 三元牌 {
     if (Tile.isSangenpai(value)) return value;
     throw new Error(`${value} NOT 三元牌`);
