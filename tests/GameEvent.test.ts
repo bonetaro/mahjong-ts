@@ -1,0 +1,179 @@
+import { expect, test } from "vitest";
+import { AnKanCommand, DaiMinKanCommand, DiscardCommand, PonCommand } from "../src/models/Command.js";
+import { Game } from "../src/models/Game.js";
+import type { GameEvent } from "../src/models/GameEvent.js";
+import { CheatOption, GameOption } from "../src/models/GameOption.js";
+import { Person } from "../src/models/Person.js";
+import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
+import { PlayerHand } from "../src/models/PlayerHand.js";
+import { DrawTile, Tile } from "../src/models/Tile.js";
+import type { FourMembers } from "../src/types/MahjongTypes.js";
+import { ScriptedInput } from "./helpers/ScriptedInput.js";
+import { TsumogiriInput } from "./helpers/TsumogiriInput.js";
+
+// モデルが流す出来事を確かめる。バスを全部購読して、流れた出来事を集める
+
+const createPlayers = (): FourMembers<Person> => [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
+
+const record = (game: Game): GameEvent[] => {
+  const events: GameEvent[] = [];
+  game.events.subscribeAll((event) => events.push(event));
+  return events;
+};
+
+const createRoundHand = () => {
+  const game = new Game(new GameOption(createPlayers()), new ScriptedInput());
+  const events = record(game);
+  game.init();
+  game.startRoundHand();
+  events.length = 0; // 局が始まるまでの出来事は、ここでは見ない
+
+  return { roundHand: game.currentRoundHand, events };
+};
+
+test("ツモ切りだけの局は、開始 → 局開始 → ツモと打牌の繰り返し → 流局 → 終了 の順に流れる", async () => {
+  const game = new Game(new GameOption(createPlayers()), new TsumogiriInput());
+  const events = record(game);
+
+  game.init();
+  game.startRoundHand();
+  const roundHand = game.currentRoundHand;
+  const restTilesCount = roundHand.table.restTilesCount;
+  await game.roundHandLoop();
+  game.end();
+
+  const types = events.map((event) => event.type);
+  expect(types.slice(0, 2)).toEqual(["game-started", "round-hand-started"]);
+  expect(types.slice(-2)).toEqual(["exhaustive-draw", "game-ended"]);
+
+  // 山の牌を1枚ずつツモって捨てる。手番は、最後の1枚のあとには変わらない
+  expect(types.filter((type) => type === "tile-drawn")).toHaveLength(restTilesCount);
+  expect(types.filter((type) => type === "tile-discarded")).toHaveLength(restTilesCount);
+  expect(types.filter((type) => type === "turn-changed")).toHaveLength(restTilesCount - 1);
+
+  // ツモ → 打牌 → 手番の交代 の順
+  expect(types.slice(2, 6)).toEqual(["tile-drawn", "tile-discarded", "turn-changed", "tile-drawn"]);
+});
+
+test("局開始の出来事に、席の順の名前とドラが載る", () => {
+  const game = new Game(new GameOption(createPlayers()), new ScriptedInput());
+  const events = record(game);
+  game.init();
+  game.startRoundHand();
+  const roundHand = game.currentRoundHand;
+
+  expect(events.find((event) => event.type === "round-hand-started")).toEqual({
+    type: "round-hand-started",
+    name: "東1局",
+    players: roundHand.players.map((player) => ({ id: player.id, name: player.name })),
+    doras: roundHand.table.kingsWall.doras,
+  });
+});
+
+test("牌を捨てると、誰が何を捨てたかが流れる", () => {
+  const { roundHand, events } = createRoundHand();
+  const [east] = roundHand.players;
+  const tile = east.hand.tiles[0];
+
+  roundHand.executeCommand(new DiscardCommand(east, tile));
+
+  expect(events).toEqual([{ type: "tile-discarded", seat: 0, tile }]);
+});
+
+test("ポンすると、誰が誰から何をポンしたかが流れる", () => {
+  const { roundHand, events } = createRoundHand();
+  const [east, , west] = roundHand.players;
+  east.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
+  east.discardTile("1m");
+  west.hand = new PlayerHand("1m1m2m3m4m5m6m7m8m9m1p2p3p");
+
+  // 西家から見て、東家は対面
+  roundHand.executeCommand(new PonCommand(west, "opposite", "1m"));
+
+  expect(events).toEqual([{ type: "melded", seat: 2, kind: "pon", tile: "1m", from: 0 }]);
+});
+
+test("大明槓すると、鳴き → ドラが増える → 嶺上牌のツモ の順に流れる", () => {
+  const { roundHand, events } = createRoundHand();
+  const [east, south] = roundHand.players;
+  east.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
+  east.discardTile("1m");
+  south.hand = new PlayerHand("1m1m1m2p3p4p5p6p7p8p9p1s2s");
+
+  roundHand.executeCommand(new DaiMinKanCommand(south, "toTheLeft", "1m"));
+
+  expect(events.map((event) => event.type)).toEqual(["melded", "dora-revealed", "tile-drawn"]);
+  expect(events[0]).toEqual({ type: "melded", seat: 1, kind: "daiminkan", tile: "1m", from: 0 });
+  expect(events[1]).toEqual({ type: "dora-revealed", doras: roundHand.table.kingsWall.doras });
+  expect(events[2]).toMatchObject({ type: "tile-drawn", seat: 1, kingsTile: true });
+});
+
+test("暗槓は、牌を出した人がいない（from が null）", () => {
+  const { roundHand, events } = createRoundHand();
+  const [east] = roundHand.players;
+  east.hand = new PlayerHand("1m1m1m1m2m3m4m5m6m7m8m9m1p");
+  east.drawTile(new DrawTile("2p"));
+
+  roundHand.executeCommand(new AnKanCommand(east, "1m"));
+
+  expect(events[0]).toEqual({ type: "melded", seat: 0, kind: "ankan", tile: "1m", from: null });
+});
+
+test("ツモ和了すると、和了牌と、和了牌を除いた手牌が流れる", async () => {
+  // 東家は東の単騎待ちのテンパイで、最初のツモが東
+  const cheatOption = new CheatOption([
+    new PlayerDrawTiles(new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3pew"), ["ew"]),
+    new PlayerDrawTiles(new PlayerHand(), []),
+    new PlayerDrawTiles(new PlayerHand(), []),
+    new PlayerDrawTiles(new PlayerHand(), []),
+  ]);
+  const input = new ScriptedInput();
+  input.playerActions.push({ kind: "tsumo" });
+  const game = new Game(new GameOption(createPlayers(), cheatOption), input);
+  const events = record(game);
+  game.init();
+  game.startRoundHand();
+
+  await game.roundHandLoop();
+
+  expect(events.at(-1)).toEqual({
+    type: "won",
+    method: "tsumo",
+    seat: 0,
+    tile: "ew",
+    rinshan: false,
+    hand: Tile.parse("1m2m3m4m5m6m7m8m9m1p2p3pew"),
+    melds: [],
+  });
+});
+
+test("ロン和了すると、振り込んだ人が流れる", async () => {
+  // 南家は東の単騎待ちのテンパイ。東家が最初に東をツモって捨てる
+  const cheatOption = new CheatOption([
+    new PlayerDrawTiles(new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p"), ["ew"]),
+    new PlayerDrawTiles(new PlayerHand("1s2s3s4s5s6s7s8s9s5p6p7pew"), []),
+    new PlayerDrawTiles(new PlayerHand(), []),
+    new PlayerDrawTiles(new PlayerHand(), []),
+  ]);
+  const input = new ScriptedInput();
+  const game = new Game(new GameOption(createPlayers(), cheatOption), input);
+  const events = record(game);
+  game.init();
+  game.startRoundHand();
+  const [, south] = game.currentRoundHand.players;
+  input.playerActions.push({ kind: "discard", tile: "ew" });
+  input.otherPlayersActions.push({ kind: "ron", who: south });
+
+  await game.roundHandLoop();
+
+  expect(events.at(-1)).toEqual({
+    type: "won",
+    method: "ron",
+    seat: 1,
+    from: 0,
+    tile: "ew",
+    // 配牌は並べ替えてある（萬子・筒子・索子・字牌の順）
+    hand: Tile.sortTiles(Tile.parse("1s2s3s4s5s6s7s8s9s5p6p7pew")),
+    melds: [],
+  });
+});

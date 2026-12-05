@@ -193,14 +193,18 @@ test("他家がロンを選ぶと、和了の結果を返す。振り込んだ�
 });
 
 test("2人がロンできるとき、打牌者から遠い人も選べる（近い人は見逃したことになる）", async () => {
-  const { input, turn, west } = setup(ronHands);
+  const { input, roundHand, turn, south, west } = setup(ronHands);
   input.playerActions.push({ kind: "discard", tile: "ew" });
   input.otherPlayersActions.push({ kind: "ron", who: west });
+  const passed: number[] = [];
+  roundHand.events.subscribe("ron-passed", (event) => passed.push(event.seat));
 
   await turn.playerTurn();
   const result = await turn.otherPlayersTurn("ew");
 
   expect(expectRon(result).who.id).toBe(west.id);
+  // 見逃した南家（席 1）が、出来事として流れる
+  expect(passed).toEqual([south.seat]);
 });
 
 test("ロンできない人をロンの主体にすると、例外になる", async () => {

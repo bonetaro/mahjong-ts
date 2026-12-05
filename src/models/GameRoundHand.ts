@@ -12,6 +12,8 @@ import * as Commands from "./Command.js";
 import { WindNameList } from "../constants.js";
 import type { PlayerInput } from "./PlayerInput.js";
 import { listDiscardTiles } from "./Choices.js";
+import { EventBus } from "../lib/EventBus.js";
+import type { GameEvent } from "./GameEvent.js";
 
 // 局
 export class GameRoundHand {
@@ -21,7 +23,9 @@ export class GameRoundHand {
   constructor(
     public players: FourMembers<GameRoundHandPlayer>,
     private readonly input: PlayerInput,
-    public readonly table = new GameTable()
+    public readonly table = new GameTable(),
+    // 出来事を流す先。省略したら新しく作る（誰も購読していないので、流しても何も起きない）
+    public readonly events = new EventBus<GameEvent>()
   ) {
     logger.debug("gameRoundHand create");
   }
@@ -104,8 +108,16 @@ export class GameRoundHand {
     // 山の最終牌を王牌に足して、嶺上牌をツモる
     const lastTile = this.table.popTile();
     const tile = this.table.kingsWall.pickTile(lastTile);
+    // 嶺上牌をとると、ドラが1つ増える（KingsWall.pickTile の中で増やしている）
+    this.events.publish({ type: "dora-revealed", doras: [...this.table.kingsWall.doras] });
 
     return new DrawTile(tile, true);
+  }
+
+  // プレイヤーに牌をツモらせ、出来事を流す（山からも嶺上牌も、ツモはすべてここを通す）
+  drawTile(player: GameRoundHandPlayer, tile: DrawTile): void {
+    player.drawTile(tile);
+    this.events.publish({ type: "tile-drawn", seat: player.seat, tile: tile.tile, kingsTile: tile.kingsTile });
   }
 
   // 局のループ
@@ -137,7 +149,7 @@ export class GameRoundHand {
     if (isPlayerIndex(newIndex)) {
       this._playerIndex = newIndex;
 
-      logger.info(`${this.currentPlayer.fullName}の手番です`);
+      this.events.publish({ type: "turn-changed", seat: newIndex });
     } else {
       throw new CustomError(index);
     }
@@ -177,29 +189,48 @@ export class GameRoundHand {
     }
   }
 
-  // 和了した人の手牌（副露を含む）と和了牌を表示する。点数計算と連荘はまだない
+  // ツモ和了の出来事を流す（和了した人・和了牌・手牌と副露）。点数計算と連荘はまだない
   tsumoEnd(command: Commands.TsumoCommand): void {
-    const drawingTile = command.who.hand.drawingTile;
+    const winner = command.who;
+    const drawingTile = winner.hand.drawingTile;
     if (drawingTile === null) {
-      throw new CustomError({ message: "ツモ牌がないのにツモ和了した", who: command.who.name });
+      throw new CustomError({ message: "ツモ牌がないのにツモ和了した", who: winner.name });
     }
 
-    const rinshan = drawingTile.kingsTile ? "（嶺上開花）" : "";
-    logger.info(`${command.who.fullName}が${Tile.toEmojiMoji(drawingTile.tile)}でツモ和了しました${rinshan}`);
-    logger.info(command.who.status);
+    // 和了牌（ツモ牌）は手牌に入っているので、除いた手牌を載せる
+    const hand = [...winner.hand.tiles];
+    hand.splice(hand.lastIndexOf(drawingTile.tile), 1);
+
+    this.events.publish({
+      type: "won",
+      method: "tsumo",
+      seat: winner.seat,
+      tile: drawingTile.tile,
+      rinshan: drawingTile.kingsTile,
+      hand,
+      melds: winner.hand.openMentsuList.map((mentsu) => mentsu.toSnapshot()),
+    });
   }
 
-  // ロンした人（who）・振り込んだ人（whomPlayer）・和了牌と、ロンした人の手牌を表示する。点数計算と連荘はまだない
+  // ロン和了の出来事を流す（ロンした人・振り込んだ人・和了牌・手牌と副露）。点数計算と連荘はまだない
   ronEnd(command: Commands.RonCommand | Commands.ChankanRonCommand): void {
     const winner = command.who;
-    logger.info(`${winner.fullName}が${command.whomPlayer(this).fullName}から${Tile.toEmojiMoji(command.tile)}でロン和了しました`);
-    // 和了牌は手牌に入れていないので、足した手牌を作って表示する
-    logger.info(`${winner.name}の手牌 ${winner.hand.withTile(command.tile).status}`);
+
+    // 和了牌は手牌に入っていないので、手牌はそのまま載せる
+    this.events.publish({
+      type: "won",
+      method: "ron",
+      seat: winner.seat,
+      from: command.whomPlayer(this).seat,
+      tile: command.tile,
+      hand: [...winner.hand.tiles],
+      melds: winner.hand.openMentsuList.map((mentsu) => mentsu.toSnapshot()),
+    });
   }
 
   drawEnd(): void {
-    logger.info("流局しました");
-
     this._isDraw = true;
+
+    this.events.publish({ type: "exhaustive-draw" });
   }
 }

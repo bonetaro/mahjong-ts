@@ -20,7 +20,7 @@ export class Turn {
   ) {}
 
   run = async (): Promise<TurnResult> => {
-    this.roundHand.currentPlayer.drawTile(this.roundHand.pickWallTile());
+    this.roundHand.drawTile(this.roundHand.currentPlayer, this.roundHand.pickWallTile());
 
     // 牌をツモったプレイヤーのターン（ツモか牌を捨てるか）
     const playerTurnResult = await this.playerTurn();
@@ -152,6 +152,7 @@ export class Turn {
     choices.forEach((other) => {
       if (other.kind === "ron" && !isSameChoice(other, choice)) {
         other.who.passRon();
+        this.roundHand.events.publish({ type: "ron-passed", seat: other.who.seat });
       }
     });
 

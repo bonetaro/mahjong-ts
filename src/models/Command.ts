@@ -1,9 +1,7 @@
 import { AnKanMentsu, ChiMentsu, type IMentsu, MinKanMentsu, MinKouMentsu } from "./Mentsu.js";
 import type { GameRoundHand } from "./GameRoundHand.js";
 import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
-import { Tile } from "./Tile.js";
 import { CustomError } from "../lib/CustomError.js";
-import { logger } from "../lib/logging.js";
 import type { PlayerDirection, 塔子like, 数牌, 牌 } from "../types/MahjongTypes.js";
 
 // コマンドの種類は、各クラスの kind（リテラル型）で見分ける。kind はクラスごとに一意
@@ -35,9 +33,11 @@ export class DiscardCommand extends BasePlayerCommand {
     super(who);
   }
 
-  execute(_roundHand: GameRoundHand): void {
+  execute(roundHand: GameRoundHand): void {
     this.who.discardTile(this.tile);
     this.who.sortHandTiles();
+
+    roundHand.events.publish({ type: "tile-discarded", seat: this.who.seat, tile: this.tile });
   }
 }
 
@@ -69,12 +69,12 @@ export class AnKanCommand extends BasePlayerCommand {
   }
 
   execute(roundHand: GameRoundHand): void {
-    logger.info(`「${this.who.name}」が${Tile.toPaddedEmoji(this.tile)}を暗槓しました`);
-
     this.furo();
+    roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "ankan", tile: this.tile, from: null });
+
     // 打牌せずに嶺上牌をツモるので、もとのツモ牌を手牌に並べてからツモる（手牌は打牌のときにしか並べ替えないため）
     this.who.sortHandTiles();
-    this.who.drawTile(roundHand.pickKingsTile());
+    roundHand.drawTile(this.who, roundHand.pickKingsTile());
   }
 }
 
@@ -109,11 +109,11 @@ export class KaKanCommand extends BasePlayerCommand {
 
   execute(roundHand: GameRoundHand): void {
     this.furo();
+    roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "kakan", tile: this.tile, from: null });
+
     // 暗槓と同じく、もとのツモ牌を手牌に並べてから嶺上牌をツモる
     this.who.sortHandTiles();
-    this.who.drawTile(roundHand.pickKingsTile());
-
-    logger.info(`「${this.who.name}」が${Tile.toPaddedEmoji(this.tile)}を加槓しました`);
+    roundHand.drawTile(this.who, roundHand.pickKingsTile());
   }
 }
 
@@ -181,10 +181,7 @@ export class PonCommand extends BaseOtherPlayersCommand {
     // 牌を捨てた人の捨て牌から取り除く（実際はflagをたてるだけ）
     this.whomPlayer(roundHand).discardTiles.slice(-1)[0].meld = true;
 
-    logger.info(`「${this.who.name}」が${Tile.toPaddedEmoji(this.tile)}をポンしました`, {
-      hand: this.who.hand.debugStatus(),
-      discards: this.who.debugDiscardStatus(),
-    });
+    roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "pon", tile: this.tile, from: this.whomPlayer(roundHand).seat });
   }
 }
 
@@ -204,11 +201,11 @@ export class DaiMinKanCommand extends BaseOtherPlayersCommand {
     // 牌を捨てた人の捨て牌から取り除く（実際はflagをたてるだけ）
     this.whomPlayer(roundHand).discardTiles.slice(-1)[0].meld = true;
 
-    logger.info(`「${this.who.name}」が${Tile.toPaddedEmoji(this.tile)}を大明槓しました`);
+    roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "daiminkan", tile: this.tile, from: this.whomPlayer(roundHand).seat });
 
     // 嶺上牌をツモる
     // todo 嶺上開花（ツモ和了）と続けてのカンは未対応。executeMeldCommand は打牌しか選ばせない
-    this.who.drawTile(roundHand.pickKingsTile());
+    roundHand.drawTile(this.who, roundHand.pickKingsTile());
   }
 }
 
@@ -236,10 +233,7 @@ export class ChiCommand extends BaseOtherPlayersCommand {
     // 牌を捨てた人の捨て牌から取り除く（実際はflagをたてるだけ）
     this.whomPlayer(roundHand).discardTiles.slice(-1)[0].meld = true;
 
-    logger.info(`「${this.who.name}」が${Tile.toEmojiMoji(this.tile)}をチーしました`, {
-      hand: this.who.hand.debugStatus(),
-      discards: this.who.debugDiscardStatus(),
-    });
+    roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "chi", tile: this.tile, from: this.whomPlayer(roundHand).seat });
   }
 }
 

@@ -15,7 +15,7 @@ export class KingsWall {
 
     this._wall = wall;
 
-    logger.info(`ドラ: ${this.doras.map((x) => Tile.toEmojiMoji(x)).join(" ")}`);
+    logger.debug(`ドラ: ${this.doras.map((x) => Tile.toEmojiMoji(x)).join(" ")}`);
   }
 
   get doras(): 牌[] {

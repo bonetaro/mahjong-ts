@@ -29,6 +29,15 @@ export class GameRoundHandPlayer {
     return this.person.name;
   }
 
+  // 局の中の席の番号（0 が東家）。出来事（GameEvent）では人をこれで表す
+  get seat(): PlayerIndex {
+    if (isPlayerIndex(this.index)) {
+      return this.index;
+    }
+
+    throw new CustomError({ message: "席の番号が0〜3ではない", index: this.index });
+  }
+
   get status(): string {
     return `${this.name}の手牌 ${this.hand.status}${this.isFuriten ? " フリテン" : ""}`;
   }
@@ -47,7 +56,7 @@ export class GameRoundHandPlayer {
   // ロンできたのに見逃した（同巡内フリテンになる）
   passRon(): void {
     this._passedRon = true;
-    logger.info(`${this.name}はロンを見逃したので、次に牌を捨てるまでフリテンです`);
+    logger.debug(`${this.name}はロンを見逃したので、次に牌を捨てるまでフリテンです`);
   }
 
   // 河（1人分）。例: "東家 Aさん: [🀇 🀙 1m 1p]"
@@ -136,13 +145,13 @@ export class GameRoundHandPlayer {
     // 自分が牌を捨てたら、同巡内フリテンは解ける（鳴いたあとの打牌も含む）
     this._passedRon = false;
 
-    logger.info(`${this.name}が${Tile.toEmojiMoji(tile)}を捨てました`, { hand: this.hand.debugStatus(), discards: this.debugDiscardStatus() });
+    logger.debug(`${this.name}が${Tile.toEmojiMoji(tile)}を捨てました`, { hand: this.hand.debugStatus(), discards: this.debugDiscardStatus() });
   }
 
   drawTile(tile: DrawTile) {
     this.hand.drawTile(tile);
 
-    logger.info(`${this.name}が${tile.kingsTile ? "王牌から" : ""}${Tile.toEmojiMoji(tile.tile)}をツモりました`, this.hand.debugStatus());
+    logger.debug(`${this.name}が${tile.kingsTile ? "王牌から" : ""}${Tile.toEmojiMoji(tile.tile)}をツモりました`, this.hand.debugStatus());
   }
 
   drawTiles(tiles: Array<牌>) {

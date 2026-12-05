@@ -11,6 +11,8 @@ import { CheatTableBuilder } from "../lib/CheatTableBuilder.js";
 import { CustomError } from "../lib/CustomError.js";
 import { logger } from "../lib/logging.js";
 import type { PlayerInput } from "./PlayerInput.js";
+import { EventBus } from "../lib/EventBus.js";
+import type { GameEvent } from "./GameEvent.js";
 import type { FourMembers } from "../types/MahjongTypes.js";
 import { WindNameList } from "../constants.js";
 
@@ -19,9 +21,11 @@ export class Game {
   private _rounds: GameRound[] = [];
 
   // 入力は外から受け取る（app.ts ではコンソール、テストでは決めた答えを返すもの）
+  // 出来事を流す先（イベントバス）も外から受け取る。表示などは、ここを購読する。省略したら新しく作る
   constructor(
     public readonly gameOption: GameOption,
-    private readonly input: PlayerInput
+    private readonly input: PlayerInput,
+    public readonly events = new EventBus<GameEvent>()
   ) {
     logger.debug(`game create`);
   }
@@ -85,8 +89,6 @@ export class Game {
   startRoundHand = (): void => {
     logger.debug("startRoundHand");
 
-    logger.info(this.currentRoundHand.name(this));
-
     // プレイヤーの状態を初期化
     this.currentRoundHand.players.forEach((player) => {
       player.init();
@@ -108,6 +110,15 @@ export class Game {
     // 牌を整列
     this.currentRoundHand.players.forEach((player) => {
       player.sortHandTiles();
+    });
+
+    // 配牌まで終わったら、局が始まったことを流す（ドラは王牌を作ったあとでないと決まらない）
+    const roundHand = this.currentRoundHand;
+    this.events.publish({
+      type: "round-hand-started",
+      name: roundHand.name(this),
+      players: roundHand.players.map((player) => ({ id: player.id, name: player.name })),
+      doras: [...roundHand.table.kingsWall.doras],
     });
   };
 
@@ -134,7 +145,7 @@ export class Game {
     const isFirstRoundHand = this.roundCount === 1 && this.currentRound.hands.length === 0;
 
     const players = this.createRoundHandPlayers(this.currentRound.hands.length + 1);
-    this.currentRound.hands.push(new GameRoundHand(players, this.input, this.createGameTable(isFirstRoundHand)));
+    this.currentRound.hands.push(new GameRoundHand(players, this.input, this.createGameTable(isFirstRoundHand), this.events));
   }
 
   isLastRoundHand(): boolean {
@@ -198,7 +209,7 @@ export class Game {
 
   // 半荘開始
   init(): void {
-    logger.info("半荘開始");
+    this.events.publish({ type: "game-started" });
 
     // 起家決め
     this.decideFirstDealer();
@@ -209,6 +220,6 @@ export class Game {
 
   // 半荘終了
   end(): void {
-    logger.info("半荘終了");
+    this.events.publish({ type: "game-ended" });
   }
 }
