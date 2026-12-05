@@ -289,3 +289,97 @@ describe("牌の種類の役", () => {
     expect(yakuNames(win("1m1m2m2m4m4m5m5m6m6m8m8m9m9m"))).toEqual(["七対子", "清一色"]);
   });
 });
+
+describe("役満", () => {
+  // 役満の名前と、役満の数（0なら役満でない）
+  const yakumanOf = (input: WinInput) => {
+    const result = judgeYaku(input);
+    return { names: result?.yaku.map((yaku) => yaku.name), yakuman: result?.yakuman, basic: result?.basicPoints.points };
+  };
+
+  test("四暗刻は、暗刻が4つ（単騎待ちならロンでもよい）", () => {
+    expect(yakumanOf(win("1m1m1m9p9p9p5s5s5s2s2s2swwww"))).toEqual({ names: ["四暗刻"], yakuman: 1, basic: 8000 });
+  });
+
+  test("四暗刻：双碰待ちをロンで完成させたら、三暗刻と対々和。ツモなら四暗刻", () => {
+    const shanpon = "1m1m1m9p9p9p5s5s5s2s2swwww2s";
+    expect(yakumanOf(win(shanpon))).toMatchObject({ names: ["対々和", "三暗刻"], yakuman: 0 });
+    expect(yakumanOf(win(shanpon, { method: "tsumo" }))).toMatchObject({ names: ["四暗刻"], yakuman: 1 });
+  });
+
+  test("大三元は、三元牌の刻子が3つ（鳴いていてもよい）", () => {
+    expect(yakumanOf(win("wdwdwdgdgdgd1m2m3m9p9p", { melds: [{ kind: "pon", tile: "rd", from: "opposite" }] }))).toEqual({
+      names: ["大三元"],
+      yakuman: 1,
+      basic: 8000,
+    });
+  });
+
+  test("小四喜は風牌の刻子3つと風牌の雀頭、大四喜は風牌の刻子4つ", () => {
+    const pon = [{ kind: "pon", tile: "ww", from: "opposite" }] as const;
+    expect(yakumanOf(win("ewewewswswswnwnw1m2m3m", { melds: [...pon] }))).toMatchObject({ names: ["小四喜"], yakuman: 1 });
+    expect(yakumanOf(win("ewewewswswswnwnwnw1m1m", { melds: [...pon] }))).toMatchObject({ names: ["大四喜"], yakuman: 1 });
+  });
+
+  test("字一色は字牌だけ。七対子の形でも付く", () => {
+    expect(yakumanOf(win("ewewswswwwwwnwnwwdwdgdgdrdrd"))).toMatchObject({ names: ["字一色"], yakuman: 1 });
+  });
+
+  test("緑一色は、索子の 2・3・4・6・8 と發だけ。發がなくてもよい", () => {
+    expect(yakumanOf(win("2s3s4s2s3s4s6s6s6sgdgdgd8s8s"))).toMatchObject({ names: ["緑一色"], yakuman: 1 });
+    expect(yakumanOf(win("2s2s3s3s4s4s6s6s6s8s8s8s4s4s"))).toMatchObject({ names: ["緑一色"], yakuman: 1 });
+  });
+
+  test("緑一色は、緑でない牌（5s など）があれば付かない", () => {
+    expect(yakumanOf(win("2s3s4s3s4s5s6s6s6sgdgdgd8s8s"))).toMatchObject({ yakuman: 0 });
+  });
+
+  test("清老頭は、一と九だけ", () => {
+    expect(yakumanOf(win("1m1m1m9m9m9m1p1p1p1s1s", { melds: [{ kind: "pon", tile: "9p", from: "opposite" }] }))).toMatchObject({
+      names: ["清老頭"],
+      yakuman: 1,
+    });
+  });
+
+  test("四槓子は、槓子が4つ（暗槓・大明槓・加槓のどれでもよい）", () => {
+    const melds = [
+      { kind: "ankan", tile: "1m" },
+      { kind: "daiminkan", tile: "9p", from: "opposite" },
+      { kind: "kakan", tile: "5s", from: "toTheLeft" },
+      { kind: "daiminkan", tile: "2s", from: "toTheRight" },
+    ] as const;
+    expect(yakumanOf(win("wwww", { melds: [...melds] }))).toMatchObject({ names: ["四槓子"], yakuman: 1 });
+  });
+
+  test("九蓮宝燈は、1種類の数牌で 1112345678999 ともう1枚", () => {
+    expect(yakumanOf(win("1m1m1m2m3m4m5m6m7m8m9m9m9m5m"))).toMatchObject({ names: ["九蓮宝燈"], yakuman: 1 });
+  });
+
+  test("九蓮宝燈は、数が1つでも欠けているか、一・九が3枚未満なら付かない（清一色になる）", () => {
+    expect(yakumanOf(win("1m1m1m2m3m4m6m6m7m8m9m9m9m6m"))).toMatchObject({ yakuman: 0 });
+    // 一が2枚しかない（九は4枚）
+    expect(yakumanOf(win("1m1m2m3m4m5m6m7m7m8m9m9m9m9m"))).toMatchObject({ yakuman: 0 });
+  });
+
+  test("九蓮宝燈は門前だけ（鳴いたら清一色）", () => {
+    expect(yakumanOf(win("1m1m1m4m5m6m7m8m9m9m9m", { melds: [{ kind: "chi", tile: "2m", tatsu: ["3m", "4m"] }] }))).toMatchObject({
+      yakuman: 0,
+    });
+  });
+
+  test("九蓮宝燈は、暗槓があれば付かない（一〜九の枚数がそろっていても）", () => {
+    expect(yakumanOf(win("1m1m1m2m3m4m5m6m7m8m8m", { melds: [{ kind: "ankan", tile: "9m" }] }))).toMatchObject({ yakuman: 0 });
+  });
+
+  test("違う役満が2つならダブル役満（字一色・大四喜）", () => {
+    expect(yakumanOf(win("ewewewswswswnwnwnwwdwd", { melds: [{ kind: "pon", tile: "ww", from: "opposite" }] }))).toEqual({
+      names: ["大四喜", "字一色"],
+      yakuman: 2,
+      basic: 16000,
+    });
+  });
+
+  test("違う役満が3つならトリプル役満（四暗刻・大三元・字一色）", () => {
+    expect(yakumanOf(win("wdwdwdgdgdgdrdrdrdewewewnwnw"))).toEqual({ names: ["四暗刻", "大三元", "字一色"], yakuman: 3, basic: 24000 });
+  });
+});

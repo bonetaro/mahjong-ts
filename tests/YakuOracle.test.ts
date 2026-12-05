@@ -80,6 +80,15 @@ const yakuNames: Partial<Record<YakuName, string>> = {
   honroutou: "混老頭",
   honitsu: "混一色",
   chinitsu: "清一色",
+  suuankou: "四暗刻",
+  daisangen: "大三元",
+  shousuushii: "小四喜",
+  daisuushii: "大四喜",
+  tsuuiisou: "字一色",
+  ryuuiisou: "緑一色",
+  chinroutou: "清老頭",
+  suukantsu: "四槓子",
+  "chuuren-poutou": "九蓮宝燈",
 };
 
 // ---- 生成器：ランダムな和了形（4面子1雀頭）と、和了の状況 ----
@@ -93,18 +102,24 @@ const runTiles = (start: 牌): 牌[] => {
 
 type BlockSpec = { readonly kind: "koutsu" | "shuntsu" | "kantsu"; readonly tile: 牌; readonly open: boolean; readonly from: Exclude<PlayerDirection, "self"> };
 
-// 面子。平和が作られやすいように、順子を刻子・槓子より多めにする。4つの面子のうち、ときどき鳴いた面子にする（槓子なら大明槓、鳴いていなければ暗槓）
-const blockArb: fc.Arbitrary<BlockSpec> = fc
-  .record({
-    shape: fc.oneof(
-      { arbitrary: fc.constantFrom(...suitStarts).map((tile) => ({ kind: "shuntsu" as const, tile })), weight: 3 },
-      { arbitrary: fc.constantFrom(...TileKinds).map((tile) => ({ kind: "koutsu" as const, tile })), weight: 1 },
-      { arbitrary: fc.constantFrom(...TileKinds).map((tile) => ({ kind: "kantsu" as const, tile })), weight: 1 }
-    ),
-    open: fc.nat(4).map((n) => n === 0),
-    from: fc.constantFrom("toTheRight" as const, "opposite" as const, "toTheLeft" as const),
-  })
-  .map(({ shape, open, from }) => ({ ...shape, open, from }));
+// 面子。使う牌（pool）の中から作る。平和が作られやすいように、順子を刻子・槓子より多めにする
+// 4つの面子のうち、ときどき鳴いた面子にする（槓子なら大明槓、鳴いていなければ暗槓）
+const blockArbOf = (pool: readonly 牌[]): fc.Arbitrary<BlockSpec> => {
+  const starts = suitStarts.filter((start) => runTiles(start).every((tile) => pool.includes(tile)));
+  const runs = starts.length > 0 ? [{ arbitrary: fc.constantFrom(...starts).map((tile) => ({ kind: "shuntsu" as const, tile })), weight: 3 }] : [];
+
+  return fc
+    .record({
+      shape: fc.oneof(
+        ...runs,
+        { arbitrary: fc.constantFrom(...pool).map((tile) => ({ kind: "koutsu" as const, tile })), weight: 1 },
+        { arbitrary: fc.constantFrom(...pool).map((tile) => ({ kind: "kantsu" as const, tile })), weight: 1 }
+      ),
+      open: fc.nat(4).map((n) => n === 0),
+      from: fc.constantFrom("toTheRight" as const, "opposite" as const, "toTheLeft" as const),
+    })
+    .map(({ shape, open, from }) => ({ ...shape, open, from }));
+};
 
 const blockTilesOf = (block: BlockSpec): 牌[] => {
   switch (block.kind) {
@@ -146,19 +161,52 @@ const situationArb = fc.record({
 type Situation = typeof situationArb extends fc.Arbitrary<infer T> ? T : never;
 
 // 雀頭＋4面子の和了形
-const standardWinArb = fc
-  .record({ blocks: fc.tuple(blockArb, blockArb, blockArb, blockArb), pair: fc.constantFrom(...TileKinds), situation: situationArb })
-  .filter(({ blocks, pair }) => isValidTiles([pair, pair, ...blocks.flatMap(blockTilesOf)]))
-  .map(({ blocks, pair, situation }) => ({
-    tiles: [pair, pair, ...blocks.filter((block) => !isMeld(block)).flatMap(blockTilesOf)],
-    melds: blocks.filter(isMeld).map(toMeld),
+const standardWinArbOf = (pool: readonly 牌[]) => {
+  const blockArb = blockArbOf(pool);
+  return fc
+    .record({ blocks: fc.tuple(blockArb, blockArb, blockArb, blockArb), pair: fc.constantFrom(...pool), situation: situationArb })
+    .filter(({ blocks, pair }) => isValidTiles([pair, pair, ...blocks.flatMap(blockTilesOf)]))
+    .map(({ blocks, pair, situation }) => ({
+      tiles: [pair, pair, ...blocks.filter((block) => !isMeld(block)).flatMap(blockTilesOf)],
+      melds: blocks.filter(isMeld).map(toMeld),
+      situation,
+    }));
+};
+
+// 七対子の和了形（違う7種の対子）
+const sevenPairsWinArbOf = (pool: readonly 牌[]) =>
+  fc
+    .record({ pairs: fc.uniqueArray(fc.constantFrom(...pool), { minLength: 7, maxLength: 7 }), situation: situationArb })
+    .map(({ pairs, situation }) => ({ tiles: pairs.flatMap((pair) => [pair, pair]), melds: [], situation }));
+
+// 役満が出やすいように、使う牌を絞る（字牌だけ・么九牌だけ・一と九だけ・緑の牌だけ・1種類の数牌だけ・1種類の数牌と風牌・1種類の数牌と三元牌）
+const honors = TileKinds.filter((tile) => Tile.isHonours(tile));
+const suitOf = (suit: string) => TileKinds.filter((tile) => Tile.isSuits(tile) && tile[1] === suit);
+const yakumanPools: readonly (readonly 牌[])[] = [
+  honors,
+  TileKinds.filter((tile) => Tile.isTerminalOrHonourTile(tile)),
+  TileKinds.filter((tile) => Tile.isTerminalOrHonourTile(tile) && !Tile.isHonours(tile)),
+  ["2s", "3s", "4s", "6s", "8s", "gd"],
+  suitOf("m"),
+  [...suitOf("p"), ...honors.filter((tile) => Tile.isKazehai(tile))],
+  [...suitOf("s"), ...honors.filter((tile) => Tile.isSangenpai(tile))],
+];
+const pooledWinArb = fc
+  .constantFrom(...yakumanPools)
+  .chain((pool) =>
+    pool.length >= 7 ? fc.oneof({ arbitrary: standardWinArbOf(pool), weight: 4 }, { arbitrary: sevenPairsWinArbOf(pool), weight: 1 }) : standardWinArbOf(pool)
+  );
+
+// 九蓮宝燈は、絞った牌でもまず出ないので、形を決めて作る（1112345678999 ともう1枚）
+const nineGatesWinArb = fc
+  .record({ suit: fc.constantFrom("m", "p", "s"), extra: fc.integer({ min: 1, max: 9 }), situation: situationArb })
+  .map(({ suit, extra, situation }) => ({
+    tiles: [1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, extra].map((number) => Tile.toTile(`${number}${suit}`)),
+    melds: [],
     situation,
   }));
 
-// 七対子の和了形（違う7種の対子）
-const sevenPairsWinArb = fc
-  .record({ pairs: fc.uniqueArray(fc.constantFrom(...TileKinds), { minLength: 7, maxLength: 7 }), situation: situationArb })
-  .map(({ pairs, situation }) => ({ tiles: pairs.flatMap((pair) => [pair, pair]), melds: [], situation }));
+const yakumanWinArb = fc.oneof({ arbitrary: pooledWinArb, weight: 9 }, { arbitrary: nineGatesWinArb, weight: 1 });
 
 // 自分の判定とライブラリの判定を突き合わせる
 const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: MeldSnapshot[]; situation: Situation }): void => {
@@ -200,7 +248,8 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
   expect(ours.basicPoints.points).toBe(maxBasic);
 
   // 役の名前・翻・符（役満は符を使わないので比べない）
-  const summary = (names: (string | undefined)[], han: number, fu: number) => ({ names: names.toSorted(), han, fu: ours.yakuman > 0 ? 0 : fu });
+  // 役満の翻は、ライブラリは0、こちらは役満1つにつき13にしているので比べない（役満の数は基本点で比べる）
+  const summary = (names: (string | undefined)[], han: number, fu: number) => ({ names: names.toSorted(), ...(ours.yakuman > 0 ? {} : { han, fu }) });
   expect(
     best.map((interpretation) =>
       summary(
@@ -239,9 +288,13 @@ const paymentOf = (points: WinPoints, payerIsDealer: boolean): number => {
 const bySeat = (a: { seat: Direction }, b: { seat: Direction }) => directions.indexOf(a.seat) - directions.indexOf(b.seat);
 
 test("性質：実装した役だけが付く和了形なら、役・翻・符・点数が riichi-score と一致する（雀頭＋4面子）", () => {
-  fc.assert(fc.property(standardWinArb, compareWithLibrary), { numRuns: 500 });
+  fc.assert(fc.property(standardWinArbOf(TileKinds), compareWithLibrary), { numRuns: 500 });
 });
 
 test("性質：七対子でも、役・翻・符・点数が riichi-score と一致する", () => {
-  fc.assert(fc.property(sevenPairsWinArb, compareWithLibrary), { numRuns: 200 });
+  fc.assert(fc.property(sevenPairsWinArbOf(TileKinds), compareWithLibrary), { numRuns: 200 });
+});
+
+test("性質：使う牌を絞った和了形（役満が出やすい）でも、役・点数が riichi-score と一致する", () => {
+  fc.assert(fc.property(yakumanWinArb, compareWithLibrary), { numRuns: 300 });
 });

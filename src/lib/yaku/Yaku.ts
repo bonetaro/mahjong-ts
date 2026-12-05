@@ -103,6 +103,21 @@ const hasHonor = (context: YakuContext): boolean => context.allTiles.some((tile)
 // 数牌の種類の数（混一色・清一色）
 const suitCount = (context: YakuContext): number => new Set(context.allTiles.filter((tile) => Tile.isSuits(tile)).map((tile) => tile[1])).size;
 
+const isWind = (tile: 牌): boolean => Tile.isKazehai(tile);
+
+// 刻子・槓子のうち、条件に合う牌のものの数（三元牌の刻子の数など）
+const tripletCountOf = (context: YakuContext, match: (tile: 牌) => boolean): number => tripletsOf(context).filter((block) => match(block.tile)).length;
+
+// 緑一色に使える牌（索子の 2・3・4・6・8 と發）
+const GreenTiles: readonly 牌[] = ["2s", "3s", "4s", "6s", "8s", "gd"];
+
+// 九蓮宝燈：副露なしで1種類の数牌だけ、一と九が3枚以上、二〜八が1枚以上（14枚なので、どれか1つがもう1枚ある）
+const isNineGates = (context: YakuContext): boolean => {
+  if (context.melds.length > 0 || suitCount(context) !== 1 || hasHonor(context)) return false;
+  const counts = Array.from({ length: 9 }, (_, index) => context.allTiles.filter((tile) => tile[0] === `${index + 1}`).length);
+  return counts.every((count, index) => count >= (index === 0 || index === 8 ? 3 : 1));
+};
+
 // ---- 役の表 ----
 
 // 平和は符の計算でも使う（平和のツモは20符）ので、名前を定数にしておく
@@ -156,34 +171,52 @@ export const YakuList: readonly Yaku[] = [
   },
   // 4面子とも刻子か槓子
   { name: "対々和", han: 2, openHan: 2, test: (context) => context.decomposition.kind === "standard" && tripletsOf(context).length === 4 },
-  // todo 暗刻が4つなら四暗刻（役満）。役満を実装するまでは三暗刻として数える
+  // 暗刻が4つなら四暗刻（役満）になり、ふつうの役は数えない
   { name: "三暗刻", han: 2, openHan: 2, test: (context) => concealedTripletCount(context) >= 3 },
   // 萬子・筒子・索子で、同じ数の刻子か槓子（例: 555m 555p 555s）
   { name: "三色同刻", han: 2, openHan: 2, test: (context) => hasSameNumberInAllSuits(tripletsOf(context).map((block) => block.tile)) },
-  // todo 槓子が4つなら四槓子（役満）
+  // 槓子が4つなら四槓子（役満）
   { name: "三槓子", han: 2, openHan: 2, test: (context) => tripletsOf(context).filter((block) => block.kind === "kantsu").length >= 3 },
-  // 三元牌の刻子が2つと、三元牌の雀頭（役牌の2つは別に付く）。todo 刻子が3つなら大三元（役満）
+  // 三元牌の刻子が2つと、三元牌の雀頭（役牌の2つは別に付く）。刻子が3つなら大三元（役満）
   {
     name: "小三元",
     han: 2,
     openHan: 2,
-    test: (context) =>
-      context.decomposition.kind === "standard" &&
-      isDragon(context.decomposition.pair) &&
-      tripletsOf(context).filter((block) => isDragon(block.tile)).length === 2,
+    test: (context) => context.decomposition.kind === "standard" && isDragon(context.decomposition.pair) && tripletCountOf(context, isDragon) === 2,
   },
   { name: "二盃口", han: 3, openHan: null, supersedes: [IipeikouName], test: (context) => identicalRunPairs(context) >= 2 },
   // 4面子と雀頭のすべてに么九牌を含む（順子が1つもなければ混老頭になる）
   { name: ChantaName, han: 2, openHan: 1, test: (context) => allSetsHaveYaochu(context) },
   // 混全帯么九のうち、字牌を含まないもの
   { name: JunchanName, han: 3, openHan: 2, supersedes: [ChantaName], test: (context) => allSetsHaveYaochu(context) && !hasHonor(context) },
-  // 么九牌だけ（七対子の形でも付く）。todo 字牌だけなら字一色、一・九だけなら清老頭（どちらも役満）
+  // 么九牌だけ（七対子の形でも付く）。字牌だけなら字一色、一・九だけなら清老頭（どちらも役満）
   { name: "混老頭", han: 2, openHan: 2, supersedes: [ChantaName, JunchanName], test: (context) => context.allTiles.every(isYaochu) },
   // 数牌が1種類（字牌はあってもよい）
   { name: HonitsuName, han: 3, openHan: 2, test: (context) => suitCount(context) === 1 },
   // 数牌が1種類で、字牌がない
   { name: "清一色", han: 6, openHan: 5, supersedes: [HonitsuName], test: (context) => suitCount(context) === 1 && !hasHonor(context) },
+  // ---- 役満（違う役満が複数あれば複合する。1つの役だけでダブル役満にはしない） ----
   { name: "国士無双", han: 13, openHan: null, yakuman: true, test: ({ decomposition }) => decomposition.kind === "thirteen-orphans" },
+  // 暗刻が4つ（ロンで完成した双碰の刻子は暗刻に数えないので、三暗刻・対々和になる）
+  { name: "四暗刻", han: 13, openHan: null, yakuman: true, test: (context) => concealedTripletCount(context) === 4 },
+  { name: "大三元", han: 13, openHan: 13, yakuman: true, test: (context) => tripletCountOf(context, isDragon) === 3 },
+  // 風牌の刻子が3つと、風牌の雀頭
+  {
+    name: "小四喜",
+    han: 13,
+    openHan: 13,
+    yakuman: true,
+    test: (context) => context.decomposition.kind === "standard" && isWind(context.decomposition.pair) && tripletCountOf(context, isWind) === 3,
+  },
+  { name: "大四喜", han: 13, openHan: 13, yakuman: true, test: (context) => tripletCountOf(context, isWind) === 4 },
+  // 字牌だけ（七対子の形でも付く）
+  { name: "字一色", han: 13, openHan: 13, yakuman: true, test: (context) => context.allTiles.every((tile) => Tile.isHonours(tile)) },
+  // 發がなくてもよい
+  { name: "緑一色", han: 13, openHan: 13, yakuman: true, test: (context) => context.allTiles.every((tile) => GreenTiles.includes(tile)) },
+  // 一と九だけ
+  { name: "清老頭", han: 13, openHan: 13, yakuman: true, test: (context) => context.allTiles.every((tile) => isYaochu(tile) && !Tile.isHonours(tile)) },
+  { name: "四槓子", han: 13, openHan: 13, yakuman: true, test: (context) => tripletsOf(context).filter((block) => block.kind === "kantsu").length === 4 },
+  { name: "九蓮宝燈", han: 13, openHan: null, yakuman: true, test: isNineGates },
 ];
 
 // ---- 判定 ----
