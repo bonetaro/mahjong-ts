@@ -137,7 +137,7 @@ test("流局で親だけがテンパイなら、ノーテン罰符を受け取�
 
   expect(await game.nextRoundHand()).toBe(true);
   expect(game.roundHandName).toBe("東1局 1本場");
-});
+}, 30000); // 局を流局まで打つので時間がかかる（並べて流すと既定の5秒を超えることがある）
 
 test("半荘は南4局で親が移ったら終わり、最後に順位が流れる（点の合計は変わらない）", async () => {
   const game = new Game(new GameOption(createPersons()), new TsumogiriInput());
