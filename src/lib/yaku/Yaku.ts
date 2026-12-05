@@ -2,6 +2,8 @@ import type { MeldSnapshot } from "../../models/Mentsu.js";
 import { Tile } from "../../models/Tile.js";
 import type { 四風牌, 牌 } from "../../types/MahjongTypes.js";
 import { type Decomposition, decompose } from "./Decomposer.js";
+import { calculateFu, type FuResult } from "./Fu.js";
+import { type BasicPoints, basicPoints } from "./Score.js";
 
 // 役の判定。役は「名前・翻・条件」を持つデータにして、表（配列）に並べる（Specification パターン）
 // 役を足すときは、表に1行足すだけでよい。判定の流れ（judgeYaku）は変えない
@@ -52,11 +54,14 @@ const isValuePair = (context: YakuContext, tile: 牌): boolean => isDragon(tile)
 
 // ---- 役の表 ----
 
+// 平和は符の計算でも使う（平和のツモは20符）ので、名前を定数にしておく
+const PinfuName = "平和";
+
 export const YakuList: readonly Yaku[] = [
   { name: "立直", han: 1, openHan: null, test: (context) => context.riichi },
   { name: "門前清自摸和", han: 1, openHan: null, test: (context) => context.method === "tsumo" },
   {
-    name: "平和",
+    name: PinfuName,
     han: 1,
     openHan: null,
     // 4つとも順子、雀頭が役牌でない、両面待ち
@@ -102,10 +107,12 @@ export type YakuResult = {
   readonly dora: number;
   // 役の翻とドラの合計（役満なら役の翻だけ）
   readonly han: number;
+  readonly fu: FuResult;
+  readonly basicPoints: BasicPoints;
 };
 
 /**
- * 和了形の役を判定する。分け方ごとに役を当てはめ、翻がいちばん多いものを返す
+ * 和了形の役を判定する。分け方ごとに役・符・点数を出し、点数（基本点）がいちばん高いものを返す
  * 和了形でないか、役が1つもなければ null（ドラは役ではないので、ドラだけでは和了できない）
  */
 export const judgeYaku = (input: WinInput): YakuResult | null => {
@@ -113,8 +120,15 @@ export const judgeYaku = (input: WinInput): YakuResult | null => {
     .map((context) => judgeDecomposition(context, context.allTiles.filter((tile) => input.doras.includes(tile)).length))
     .filter((result) => result !== null);
 
-  // 翻がいちばん多いもの。同じなら先に見つかったもの（符で比べるのは、点数計算を作るとき）
-  return results.reduce<YakuResult | null>((best, result) => (best === null || result.han > best.han ? result : best), null);
+  return results.reduce<YakuResult | null>((best, result) => (best === null || isHigher(result, best) ? result : best), null);
+};
+
+// 点数が高いほうを採る。同じ点数なら翻が多いほう。それも同じなら先に見つかったもの
+const isHigher = (a: YakuResult, b: YakuResult): boolean => {
+  if (a.basicPoints.points !== b.basicPoints.points) {
+    return a.basicPoints.points > b.basicPoints.points;
+  }
+  return a.han > b.han;
 };
 
 // 分け方ごとの、役の判定の材料。和了形でなければ空（符の計算のテストでも使う）
@@ -135,11 +149,18 @@ const judgeDecomposition = (context: YakuContext, dora: number): YakuResult | nu
   const yakuman = matched.filter((yaku) => yaku.yakuman);
   if (yakuman.length > 0) {
     const yaku = yakuman.map(({ name, han }) => ({ name, han }));
-    return { decomposition: context.decomposition, yaku, yakuman: true, dora: 0, han: sumHan(yaku) };
+    const han = sumHan(yaku);
+    return { decomposition: context.decomposition, yaku, yakuman: true, dora: 0, han, fu: calculateFu(context, false), basicPoints: basicPoints(han, 0, true) };
   }
 
   const yaku = matched.map(({ name, han, openHan }) => ({ name, han: context.menzen ? han : (openHan ?? han) }));
-  return { decomposition: context.decomposition, yaku, yakuman: false, dora, han: sumHan(yaku) + dora };
+  const han = sumHan(yaku) + dora;
+  const fu = calculateFu(
+    context,
+    // 平和のツモは、ツモの2符を付けない
+    matched.some((yaku) => yaku.name === PinfuName)
+  );
+  return { decomposition: context.decomposition, yaku, yakuman: false, dora, han, fu, basicPoints: basicPoints(han, fu.total, false) };
 };
 
 const sumHan = (yaku: readonly { han: number }[]): number => yaku.reduce((sum, { han }) => sum + han, 0);
