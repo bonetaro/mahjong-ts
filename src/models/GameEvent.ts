@@ -1,4 +1,6 @@
 import type { HandResult } from "./HandSettlement.js";
+import type { FuResult } from "../lib/yaku/Fu.js";
+import type { Limit, WinPoints } from "../lib/yaku/Score.js";
 import type { MeldSnapshot } from "./Mentsu.js";
 import type { PlayerIndex, 牌 } from "../types/MahjongTypes.js";
 
@@ -26,6 +28,13 @@ export type WonYaku = {
   readonly yakuman: boolean;
   readonly dora: number;
   readonly han: number;
+};
+
+// 和了の点数。符の内訳、満貫などの上限（届いていなければ null）、誰がいくら払うか（本場・供託は含まない）
+export type WonScore = {
+  readonly fu: FuResult;
+  readonly limit: Limit | null;
+  readonly points: WinPoints;
 };
 
 export type GameEvent =
@@ -72,6 +81,7 @@ export type GameEvent =
       readonly hand: readonly 牌[];
       readonly melds: readonly MeldSnapshot[];
       readonly yaku: WonYaku;
+      readonly score: WonScore;
     } & ({ readonly method: "tsumo"; readonly rinshan: boolean } | { readonly method: "ron"; readonly from: PlayerIndex }))
   // 流局（山が尽きた）
   | { readonly type: "exhaustive-draw" };

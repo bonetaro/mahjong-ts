@@ -2,7 +2,10 @@ import { WindNameList } from "../constants.js";
 import type { EventBus } from "../lib/EventBus.js";
 import { Helper } from "../lib/helper.js";
 import { logger } from "../lib/logging.js";
-import type { GameEvent, MeldKind, WonYaku } from "../models/GameEvent.js";
+import type { GameEvent, MeldKind, WonScore, WonYaku } from "../models/GameEvent.js";
+import type { WaitShape } from "../lib/yaku/Decomposer.js";
+import type { FuItem, FuResult } from "../lib/yaku/Fu.js";
+import type { Limit, WinPoints } from "../lib/yaku/Score.js";
 import type { HandResult } from "../models/HandSettlement.js";
 import { meldFromSnapshot } from "../models/Mentsu.js";
 import { Tile } from "../models/Tile.js";
@@ -53,7 +56,8 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
       const melds = event.melds.length > 0 ? ` 副露 [${event.melds.map((meld) => meldFromSnapshot(meld).status()).join("  ")}]` : "";
       const hand = `${names[event.seat]}の手牌 [${emojis}${Tile.paddingAfter(emojis)}(${Tile.toMojiArray([...event.hand])})]${melds}`;
 
-      return `${fullName(event.seat)}が${how}\n${hand}\n${formatYaku(event.yaku)}`;
+      const score = formatScore(event.yaku, event.score, event.seat === 0, event.method);
+      return [`${fullName(event.seat)}が${how}`, hand, formatYaku(event.yaku), ...score].join("\n");
     }
     case "exhaustive-draw":
       return "流局しました";
@@ -88,6 +92,63 @@ const formatYaku = (yaku: WonYaku): string => {
   const items = [...yaku.yaku.map(({ name, han }) => `${name} ${han}翻`), ...(yaku.dora > 0 ? [`ドラ ${yaku.dora}`] : [])];
   return `役: ${items.join("、")}  計${yaku.han}翻`;
 };
+
+// 符の内訳と点数の行。役満なら符は使わないので、点数の行だけ
+// 例: "符: 副底 20、門前加符 10、嵌張待ち 2 → 32 → 40符"、"40符 2翻 子のロン 2600点"、"5翻 満貫 親のツモ 4000点オール"
+const formatScore = (yaku: WonYaku, score: WonScore, dealer: boolean, method: "tsumo" | "ron"): string[] => {
+  const head = yaku.yakuman ? "役満" : score.limit === null ? `${score.fu.total}符 ${yaku.han}翻` : `${yaku.han}翻 ${limitNames[score.limit]}`;
+  const pointsLine = `${head} ${dealer ? "親" : "子"}の${method === "tsumo" ? "ツモ" : "ロン"} ${formatWinPoints(score.points)}`;
+
+  return yaku.yakuman ? [pointsLine] : [formatFu(score.fu), pointsLine];
+};
+
+// 符の内訳。内訳の合計と、10符単位に切り上げた符が違えば、両方を出す
+const formatFu = (fu: FuResult): string => {
+  const sum = fu.items.reduce((total, item) => total + item.fu, 0);
+  const rounded = sum === fu.total ? "" : ` → ${sum}`;
+  return `符: ${fu.items.map((item) => `${fuItemName(item)} ${item.fu}`).join("、")}${rounded} → ${fu.total}符`;
+};
+
+const fuItemName = (item: FuItem): string => {
+  switch (item.kind) {
+    case "base":
+      return "副底";
+    case "menzen-ron":
+      return "門前加符";
+    case "tsumo":
+      return "ツモ";
+    case "wait":
+      return waitNames[item.wait];
+    case "pair":
+      return `雀頭 ${Tile.toEmojiMoji(item.tile)}`;
+    case "meld":
+      return `${item.concealed ? "暗" : "明"}${item.block.kind === "kantsu" ? "槓" : "刻"} ${Tile.toEmojiMoji(item.block.tile)}`;
+    case "open-pinfu":
+      return "鳴いた平和形";
+    case "seven-pairs":
+      return "七対子";
+    default:
+      return Helper.assertNever(item);
+  }
+};
+
+// 誰がいくら払うか。例: "3900点"、"2000点オール"、"500・1000点"（子・親）
+const formatWinPoints = (points: WinPoints): string => {
+  switch (points.kind) {
+    case "ron":
+      return `${points.points}点`;
+    case "dealer-tsumo":
+      return `${points.each}点オール`;
+    case "non-dealer-tsumo":
+      return `${points.nonDealer}・${points.dealer}点`;
+    default:
+      return Helper.assertNever(points);
+  }
+};
+
+const limitNames = { mangan: "満貫", haneman: "跳満", baiman: "倍満", sanbaiman: "三倍満", yakuman: "役満" } satisfies Record<Limit, string>;
+
+const waitNames = { ryanmen: "両面待ち", kanchan: "嵌張待ち", penchan: "辺張待ち", tanki: "単騎待ち", shanpon: "双碰待ち" } satisfies Record<WaitShape, string>;
 
 // 点の増減。例: "+3000"、"-1000"、"±0"
 const formatDelta = (delta: number): string => {

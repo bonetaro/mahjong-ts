@@ -123,9 +123,9 @@ test("河の宣言牌は [ ] で囲み、名前の後ろに「リーチ」を付
 });
 
 test("リーチ棒：リーチした人は1000点を出し、和了した人がもらう。流局なら持ち越す", () => {
-  // 南家と西家がリーチし、西家がロン和了
-  expect(settleHand({ kind: "ron", winner: 2, from: 0 }, { honba: 0, kyotaku: 0, riichi: [1, 2] })).toMatchObject({
-    deltas: [0, -1000, 1000, 0],
+  // 南家と西家がリーチし、西家が東家から1000点をロン和了。西家は和了の1000点と、自分の分を含む供託2本をもらう
+  expect(settleHand({ kind: "ron", winner: 2, from: 0, points: { kind: "ron", points: 1000 } }, { honba: 0, kyotaku: 0, riichi: [1, 2] })).toMatchObject({
+    deltas: [-1000, -1000, 2000, 0],
     kyotaku: 0,
   });
   // 東家だけがリーチしてテンパイで流局
@@ -212,6 +212,9 @@ test("宣言牌でロンされると、リーチは成立せず、リーチ棒�
   await game.roundHandLoop();
 
   expect(east.isRiichi).toBe(false);
-  expect(roundHand.players.map((player) => game.scoreBoard.scoreOf(player.person))).toEqual([25000, 25000, 25000, 25000]);
+  // 東家は和了の点だけを払う（リーチ棒の1000点は出さない）
+  const { result } = roundHand;
+  const paid = result.kind === "ron" && result.points.kind === "ron" ? result.points.points : Number.NaN;
+  expect(roundHand.players.map((player) => game.scoreBoard.scoreOf(player.person))).toEqual([25000 - paid, 25000 + paid, 25000, 25000]);
   expect(game.kyotaku).toBe(0);
 });

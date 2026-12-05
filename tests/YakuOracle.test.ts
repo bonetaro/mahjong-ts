@@ -1,13 +1,14 @@
 import fc from "fast-check";
 import { type CalledMeld, calculate, createGameState, type Direction, type MahjongTile, type Meld, type YakuName } from "riichi-score";
 import { expect, test } from "vitest";
+import { type WinPoints, winPoints } from "../src/lib/yaku/Score.js";
 import { judgeYaku } from "../src/lib/yaku/Yaku.js";
 import type { MeldSnapshot } from "../src/models/Mentsu.js";
 import { Tile, TileKinds } from "../src/models/Tile.js";
 import type { PlayerDirection, 四風牌, 牌 } from "../src/types/MahjongTypes.js";
 
 // 答え合わせ（テストオラクル）：役の判定を、別の人が作ったライブラリ riichi-score の結果と突き合わせる
-// ランダムな和了形について、実装した役だけが付く手なら、翻と役の名前が一致するはず
+// ランダムな和了形について、実装した役だけが付く手なら、役の名前・翻・符・基本点・支払いが一致するはず
 // ライブラリはテストだけで使う（devDependencies）。役の判定そのものは自分で実装する
 
 // ---- アダプター：このプロジェクトの書き方を、ライブラリの書き方に変える ----
@@ -152,21 +153,57 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
   const interpretations = analysis.handInterpretations;
   fc.pre(interpretations.every((interpretation) => interpretation.yaku.every((yaku) => yakuNames[yaku.name] !== undefined)));
 
-  // 翻がいちばん多い解釈（ドラは渡していないので、役の翻だけ）
-  const maxHan = Math.max(...interpretations.map((interpretation) => interpretation.han));
-  const best = interpretations
-    .filter((interpretation) => interpretation.han === maxHan)
-    .map((interpretation) => interpretation.yaku.map((yaku) => yakuNames[yaku.name]).toSorted());
-
   expect(ours).not.toBeNull();
-  expect(ours?.han).toBe(maxHan);
-  expect(best).toContainEqual(ours?.yaku.map((yaku) => yaku.name).toSorted());
+  if (ours === null) return;
+
+  // 点数（基本点）がいちばん高い解釈と比べる。同じ基本点の解釈が複数あれば、そのどれかと一致すればよい
+  const maxBasic = Math.max(...interpretations.map((interpretation) => interpretation.basicPoints));
+  const best = interpretations.filter((interpretation) => interpretation.basicPoints === maxBasic);
+  expect(ours.basicPoints.points).toBe(maxBasic);
+
+  // 役の名前・翻・符（役満は符を使わないので比べない）
+  const summary = (names: (string | undefined)[], han: number, fu: number) => ({ names: names.toSorted(), han, fu: ours.yakuman ? 0 : fu });
+  expect(
+    best.map((interpretation) =>
+      summary(
+        interpretation.yaku.map((yaku) => yakuNames[yaku.name]),
+        interpretation.han,
+        interpretation.fu
+      )
+    )
+  ).toContainEqual(
+    summary(
+      ours.yaku.map((yaku) => yaku.name),
+      ours.han,
+      ours.fu.total
+    )
+  );
+
+  // 誰がいくら払うか（親は東家。本場は0）
+  const points = winPoints(ours.basicPoints.points, seat === 0, tsumo ? "tsumo" : "ron");
+  const payers = tsumo ? [1, 2, 3].map((offset) => (seat + offset) % 4) : [(seat + discarderOffset) % 4];
+  const ourPayments = payers.map((payer) => ({ seat: directions[payer], value: paymentOf(points, payer === 0) })).toSorted(bySeat);
+  expect(best.map((interpretation) => interpretation.seatPayments.toSorted(bySeat))).toContainEqual(ourPayments);
 };
 
-test("性質：実装した役だけが付く和了形なら、役と翻が riichi-score と一致する（雀頭＋4面子）", () => {
+// 払う人が払う点（ロンなら振り込んだ人が全部、親のツモなら子が同じ点ずつ、子のツモなら親と子で違う）
+const paymentOf = (points: WinPoints, payerIsDealer: boolean): number => {
+  switch (points.kind) {
+    case "ron":
+      return points.points;
+    case "dealer-tsumo":
+      return points.each;
+    case "non-dealer-tsumo":
+      return payerIsDealer ? points.dealer : points.nonDealer;
+  }
+};
+
+const bySeat = (a: { seat: Direction }, b: { seat: Direction }) => directions.indexOf(a.seat) - directions.indexOf(b.seat);
+
+test("性質：実装した役だけが付く和了形なら、役・翻・符・点数が riichi-score と一致する（雀頭＋4面子）", () => {
   fc.assert(fc.property(standardWinArb, compareWithLibrary), { numRuns: 500 });
 });
 
-test("性質：七対子でも、役と翻が riichi-score と一致する", () => {
+test("性質：七対子でも、役・翻・符・点数が riichi-score と一致する", () => {
   fc.assert(fc.property(sevenPairsWinArb, compareWithLibrary), { numRuns: 200 });
 });

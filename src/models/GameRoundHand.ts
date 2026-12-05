@@ -11,7 +11,8 @@ import * as Commands from "./Command.js";
 import type { PlayerInput } from "./PlayerInput.js";
 import { listDiscardTiles } from "./Choices.js";
 import { EventBus } from "../lib/EventBus.js";
-import type { GameEvent, WonYaku } from "./GameEvent.js";
+import type { GameEvent, WonScore, WonYaku } from "./GameEvent.js";
+import { winPoints } from "../lib/yaku/Score.js";
 import type { HandResult } from "./HandSettlement.js";
 
 // 局
@@ -212,7 +213,8 @@ export class GameRoundHand {
     const hand = [...winner.hand.tiles];
     hand.splice(hand.lastIndexOf(drawingTile.tile), 1);
 
-    this._result = { kind: "tsumo", winner: winner.seat };
+    const { yaku, score } = this.judgeWinningScore(winner, drawingTile.tile, "tsumo");
+    this._result = { kind: "tsumo", winner: winner.seat, points: score.points };
     this.events.publish({
       type: "won",
       method: "tsumo",
@@ -221,7 +223,8 @@ export class GameRoundHand {
       rinshan: drawingTile.kingsTile,
       hand,
       melds: winner.hand.openMentsuList.map((mentsu) => mentsu.toSnapshot()),
-      yaku: this.judgeWinningYaku(winner, drawingTile.tile, "tsumo"),
+      yaku,
+      score,
     });
   }
 
@@ -230,7 +233,8 @@ export class GameRoundHand {
     const winner = command.who;
     const whom = command.whomPlayer(this);
     const from = whom.seat;
-    this._result = { kind: "ron", winner: winner.seat, from };
+    const { yaku, score } = this.judgeWinningScore(winner, command.tile, "ron");
+    this._result = { kind: "ron", winner: winner.seat, from, points: score.points };
 
     // リーチの宣言牌でロンされたら、リーチは成立しない（リーチ棒を出さない）
     if (whom.isRiichi && whom.isLastDiscardRiichiTile) {
@@ -246,19 +250,22 @@ export class GameRoundHand {
       tile: command.tile,
       hand: [...winner.hand.tiles],
       melds: winner.hand.openMentsuList.map((mentsu) => mentsu.toSnapshot()),
-      yaku: this.judgeWinningYaku(winner, command.tile, "ron"),
+      yaku,
+      score,
     });
   }
 
-  // 和了した人の役（ドラも数える）。和了は選択肢（役があるときだけ出る）から選ぶので、役がないのは誤り
-  private judgeWinningYaku(winner: GameRoundHandPlayer, tile: 牌, method: "tsumo" | "ron"): WonYaku {
+  // 和了した人の役（ドラも数える）と点数。和了は選択肢（役があるときだけ出る）から選ぶので、役がないのは誤り
+  // 親は、局の中ではいつも席 0（東家）
+  private judgeWinningScore(winner: GameRoundHandPlayer, tile: 牌, method: "tsumo" | "ron"): { yaku: WonYaku; score: WonScore } {
     const result = winner.judgeWin(tile, method, this.roundWind, this.table.kingsWall.doras);
     if (result === null) {
       throw new CustomError({ message: "役がないのに和了した", who: winner.name, tile, method });
     }
 
-    const { yaku, yakuman, dora, han } = result;
-    return { yaku, yakuman, dora, han };
+    const { yaku, yakuman, dora, han, fu, basicPoints } = result;
+    const points = winPoints(basicPoints.points, winner.seat === 0, method);
+    return { yaku: { yaku, yakuman, dora, han }, score: { fu, limit: basicPoints.limit, points } };
   }
 
   // 流局（山が尽きた）。テンパイの人（13枚でシャンテン数が0）を結果に入れる

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { ConsoleView, formatEvent } from "../src/cli/ConsoleView.js";
 import { EventBus } from "../src/lib/EventBus.js";
-import type { GameEvent, WonYaku } from "../src/models/GameEvent.js";
+import type { GameEvent, WonScore, WonYaku } from "../src/models/GameEvent.js";
 import { Tile } from "../src/models/Tile.js";
 
 const names = ["Aさん", "Bさん", "Cさん", "Dさん"];
@@ -22,7 +22,7 @@ test("鳴きは、誰から鳴いたかを出す。暗槓・加槓は出さな�
   expect(formatEvent({ type: "melded", seat: 0, kind: "ankan", tile: "nw", from: null }, names)).toBe(`東家 Aさんが${em("nw")}を暗槓しました`);
 });
 
-test("ツモ和了は、嶺上開花かどうかと、手牌・副露を出す", () => {
+test("ツモ和了は、嶺上開花かどうかと、手牌・副露・役・符・点数を出す", () => {
   const event: GameEvent = {
     type: "won",
     method: "tsumo",
@@ -32,6 +32,20 @@ test("ツモ和了は、嶺上開花かどうかと、手牌・副露を出す",
     hand: Tile.parse("1m2m3m4m5m6m7m8m9mew"),
     melds: [{ kind: "ankan", tile: "nw" }],
     yaku: { yaku: [{ name: "門前清自摸和", han: 1 }], yakuman: false, dora: 0, han: 1 },
+    score: {
+      fu: {
+        items: [
+          { kind: "base", fu: 20 },
+          { kind: "tsumo", fu: 2 },
+          { kind: "wait", wait: "tanki", fu: 2 },
+          { kind: "meld", block: { kind: "kantsu", tile: "nw", open: false }, concealed: true, fu: 32 },
+        ],
+        raw: 56,
+        total: 60,
+      },
+      limit: null,
+      points: { kind: "dealer-tsumo", each: 1000 },
+    },
   };
 
   const lines = formatEvent(event, names).split("\n");
@@ -39,14 +53,39 @@ test("ツモ和了は、嶺上開花かどうかと、手牌・副露を出す",
   expect(lines[0]).toBe(`東家 Aさんが${em("ew")}でツモ和了しました（嶺上開花）`);
   expect(lines[1]).toMatch(/^Aさんの手牌 \[.+\(123456789m ew\)\] 副露 \[暗槓 .+ nw\]$/);
   expect(lines[2]).toBe("役: 門前清自摸和 1翻  計1翻");
+  expect(lines[3]).toBe(`符: 副底 20、ツモ 2、単騎待ち 2、暗槓 ${em("nw")} 32 → 56 → 60符`);
+  expect(lines[4]).toBe("60符 1翻 親のツモ 1000点オール");
 });
 
-const ronEvent = (yaku: WonYaku): GameEvent => ({ type: "won", method: "ron", seat: 1, from: 0, tile: "ew", hand: [], melds: [], yaku });
+const pinfuRonScore: WonScore = {
+  fu: {
+    items: [
+      { kind: "base", fu: 20 },
+      { kind: "menzen-ron", fu: 10 },
+    ],
+    raw: 30,
+    total: 30,
+  },
+  limit: null,
+  points: { kind: "ron", points: 1000 },
+};
+const riichiOnly: WonYaku = { yaku: [{ name: "立直", han: 1 }], yakuman: false, dora: 0, han: 1 };
+
+// 南家が東家からロン和了した出来事
+const ronEvent = (yaku: WonYaku, score: WonScore = pinfuRonScore): GameEvent => ({
+  type: "won",
+  method: "ron",
+  seat: 1,
+  from: 0,
+  tile: "ew",
+  hand: [],
+  melds: [],
+  yaku,
+  score,
+});
 
 test("ロン和了は、振り込んだ人を出す", () => {
-  const event = ronEvent({ yaku: [{ name: "立直", han: 1 }], yakuman: false, dora: 0, han: 1 });
-
-  expect(formatEvent(event, names).split("\n")[0]).toBe(`南家 Bさんが東家 Aさんから${em("ew")}でロン和了しました`);
+  expect(formatEvent(ronEvent(riichiOnly), names).split("\n")[0]).toBe(`南家 Bさんが東家 Aさんから${em("ew")}でロン和了しました`);
 });
 
 test("和了の役は、役ごとの翻とドラ、合計を出す。役満なら役の名前と「役満」", () => {
@@ -64,6 +103,39 @@ test("和了の役は、役ごとの翻とドラ、合計を出す。役満な�
     })
   ).toBe("役: 立直 1翻、断么九 1翻、ドラ 2  計4翻");
   expect(yakuLine({ yaku: [{ name: "国士無双", han: 13 }], yakuman: true, dora: 0, han: 13 })).toBe("役: 国士無双  役満");
+});
+
+test("符の内訳は、合計が切り上げで変わらなければ、合計を1回だけ出す", () => {
+  const lines = formatEvent(ronEvent(riichiOnly), names).split("\n");
+  expect(lines[3]).toBe("符: 副底 20、門前加符 10 → 30符");
+  expect(lines[4]).toBe("30符 1翻 子のロン 1000点");
+
+  const sevenPairs = formatEvent(ronEvent(riichiOnly, { ...pinfuRonScore, fu: { items: [{ kind: "seven-pairs", fu: 25 }], raw: 25, total: 25 } }), names);
+  expect(sevenPairs.split("\n")[3]).toBe("符: 七対子 25 → 25符");
+});
+
+test("点数の行：満貫以上は翻と上限の名前、子のツモは「子・親」の順、役満は符の行を出さない", () => {
+  const mangan = ronEvent({ ...riichiOnly, han: 5 }, { ...pinfuRonScore, limit: "mangan", points: { kind: "ron", points: 8000 } });
+  expect(formatEvent(mangan, names).split("\n")[4]).toBe("5翻 満貫 子のロン 8000点");
+
+  const nonDealerTsumo: GameEvent = {
+    type: "won",
+    method: "tsumo",
+    seat: 1,
+    tile: "ew",
+    rinshan: false,
+    hand: [],
+    melds: [],
+    yaku: riichiOnly,
+    score: { ...pinfuRonScore, points: { kind: "non-dealer-tsumo", dealer: 1000, nonDealer: 500 } },
+  };
+  expect(formatEvent(nonDealerTsumo, names).split("\n")[4]).toBe("30符 1翻 子のツモ 500・1000点");
+
+  const yakuman = ronEvent(
+    { yaku: [{ name: "国士無双", han: 13 }], yakuman: true, dora: 0, han: 13 },
+    { ...pinfuRonScore, limit: "yakuman", points: { kind: "ron", points: 32000 } }
+  );
+  expect(formatEvent(yakuman, names).split("\n").slice(2)).toEqual(["役: 国士無双  役満", "役満 子のロン 32000点"]);
 });
 
 test("ConsoleView は、局開始の出来事で名前を覚え、以降の出来事の表示に使う", () => {
@@ -111,7 +183,7 @@ test("局の終わりは、結果と、席ごとの点の増減・精算後の�
 test("局の結果の要約：ロンは振り込んだ人、流局でテンパイがいなければ「なし」。親が移るとき", () => {
   const ron: GameEvent = {
     type: "round-hand-ended",
-    result: { kind: "ron", winner: 1, from: 0 },
+    result: { kind: "ron", winner: 1, from: 0, points: { kind: "ron", points: 1000 } },
     deltas: [0, 0, 0, 0],
     scores: [25000, 25000, 25000, 25000],
     renchan: false,

@@ -1,11 +1,12 @@
 import type { FourMembers, PlayerIndex } from "../types/MahjongTypes.js";
+import type { WinPoints } from "../lib/yaku/Score.js";
 
 // 局の精算（局の結果から、点の増減・次の本場・供託・連荘かを決める）
 // ルールの判断だけを行う純粋な関数にする（入力だけで結果が決まり、何も書き換えない）。当てはめるのは Game の仕事
 //
 // | 結果             | 点の移動                         | 親                                  | 本場   |
-// | 親が和了         | 本場（と和了の点。todo）・供託   | 連荘                                | +1     |
-// | 子が和了         | 本場（と和了の点。todo）・供託   | 次の人へ                            | 0      |
+// | 親が和了         | 和了の点・本場・供託             | 連荘                                | +1     |
+// | 子が和了         | 和了の点・本場・供託             | 次の人へ                            | 0      |
 // | 流局（山が尽きた）| ノーテン罰符（場に3000点）       | 親がテンパイなら連荘、ノーテンなら次へ | +1     |
 //
 // リーチ棒：リーチが成立した人は1000点を供託に出す。和了した人がもらい、流局なら次の局に持ち越す
@@ -20,10 +21,10 @@ export const NotenPenalty = 3000; // ノーテン罰符（場に）
 const DealerSeat: PlayerIndex = 0;
 const Seats: readonly PlayerIndex[] = [0, 1, 2, 3];
 
-// 局の結果。人は席の番号で表す
+// 局の結果。人は席の番号で表す。和了なら、誰がいくら払うか（points。本場・供託は含まない）も持つ
 export type HandResult =
-  | { readonly kind: "tsumo"; readonly winner: PlayerIndex }
-  | { readonly kind: "ron"; readonly winner: PlayerIndex; readonly from: PlayerIndex }
+  | { readonly kind: "tsumo"; readonly winner: PlayerIndex; readonly points: WinPoints }
+  | { readonly kind: "ron"; readonly winner: PlayerIndex; readonly from: PlayerIndex; readonly points: WinPoints }
   | { readonly kind: "exhaustive-draw"; readonly tenpai: readonly PlayerIndex[] };
 
 export type HandSettlement = {
@@ -49,11 +50,11 @@ export const settleHand = (
 
   switch (result.kind) {
     case "tsumo": {
-      // todo 和了の点（点数計算を作ったら足す）
-      // 本場：和了した人以外の3人が、100点×本場ずつ払う
+      // 和了の点と本場：和了した人以外の3人が、それぞれの点と100点×本場を払う
       Seats.filter((seat) => seat !== result.winner).forEach((seat) => {
-        deltas[seat] -= HonbaTsumoPoints * honba;
-        deltas[result.winner] += HonbaTsumoPoints * honba;
+        const payment = tsumoPayment(result.points, seat) + HonbaTsumoPoints * honba;
+        deltas[seat] -= payment;
+        deltas[result.winner] += payment;
       });
       // 供託は、和了した人がもらう
       deltas[result.winner] += KyotakuPoints * kyotaku;
@@ -61,13 +62,14 @@ export const settleHand = (
       return winSettlement(deltas, result.winner, honba);
     }
 
-    case "ron":
-      // todo 和了の点（点数計算を作ったら足す）
-      // 本場：振り込んだ人が、300点×本場を払う
-      deltas[result.from] -= HonbaRonPoints * honba;
-      deltas[result.winner] += HonbaRonPoints * honba + KyotakuPoints * kyotaku;
+    case "ron": {
+      // 和了の点と本場：振り込んだ人が、和了の点と300点×本場を払う
+      const payment = ronPayment(result.points) + HonbaRonPoints * honba;
+      deltas[result.from] -= payment;
+      deltas[result.winner] += payment + KyotakuPoints * kyotaku;
 
       return winSettlement(deltas, result.winner, honba);
+    }
 
     case "exhaustive-draw": {
       // ノーテン罰符：テンパイの人とノーテンの人がどちらもいるときだけ。ノーテンの人が等分して払い、テンパイの人が等分して受け取る
@@ -82,6 +84,25 @@ export const settleHand = (
       return { deltas, renchan: result.tenpai.includes(DealerSeat), honba: honba + 1, kyotaku };
     }
   }
+};
+
+// ツモのとき、この席の人が払う和了の点。親のツモなら子が同じ点ずつ、子のツモなら親と子で違う
+const tsumoPayment = (points: WinPoints, seat: PlayerIndex): number => {
+  switch (points.kind) {
+    case "dealer-tsumo":
+      return points.each;
+    case "non-dealer-tsumo":
+      return seat === DealerSeat ? points.dealer : points.nonDealer;
+    case "ron":
+      throw new Error("ツモの結果に、ロンの点数が入っている");
+  }
+};
+
+const ronPayment = (points: WinPoints): number => {
+  if (points.kind !== "ron") {
+    throw new Error("ロンの結果に、ツモの点数が入っている");
+  }
+  return points.points;
 };
 
 // 和了したとき：親が和了なら連荘して本場を積み、子が和了なら親が移って本場は0に戻る。供託は和了した人がもらったので0
