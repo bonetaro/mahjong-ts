@@ -31,9 +31,9 @@ export class Turn {
     }
 
     const command = playerTurnResult.command;
-    if (command.kind === "discard") {
+    if (command.kind === "discard" || command.kind === "riichi") {
       // 牌をツモったプレイヤー以外のプレイヤーのターン(プレイヤーが捨てた牌へのアクション。鳴いた後に捨てた牌をさらに鳴く処理も含まれる)
-      // kind で絞られているので、command は DiscardCommand 型になり、tile が使える
+      // kind で絞られているので、command は DiscardCommand か RiichiCommand 型になり、tile が使える
       return await this.otherPlayersTurn(command.tile);
     }
 
@@ -48,6 +48,7 @@ export class Turn {
       switch (playerCommand.kind) {
         case "tsumo":
         case "discard":
+        case "riichi":
           this.roundHand.executeCommand(playerCommand);
           return new PlayerTurnResult(playerCommand);
 
@@ -107,14 +108,17 @@ export class Turn {
   // 手番のプレイヤーに選ばせ、選んだものが一覧にあるかを確かめてからコマンドにする
   private async decidePlayerCommand(): Promise<Commands.PlayerCommand> {
     const player = this.roundHand.currentPlayer;
-    const choices = listPlayerChoices(player);
+    const choices = listPlayerChoices(player, this.roundHand.table.restTilesCount);
 
-    const choice = await this.input.choosePlayerAction(this.roundHand, player, choices);
+    // 選べるものが1つ（リーチの後のツモ切りなど）なら、聞かずに進める
+    const choice = choices.length === 1 ? choices[0] : await this.input.choosePlayerAction(this.roundHand, player, choices);
     ensureInChoices(choices, choice);
 
     switch (choice.kind) {
       case "discard":
         return new Commands.DiscardCommand(player, choice.tile);
+      case "riichi":
+        return new Commands.RiichiCommand(player, choice.tile);
       case "tsumo":
         return new Commands.TsumoCommand(player);
       case "ankan":

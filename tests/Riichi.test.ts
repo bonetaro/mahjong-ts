@@ -1,0 +1,209 @@
+import { describe, expect, test } from "vitest";
+import { playerChoiceLabel } from "../src/cli/ConsoleInput.js";
+import { formatEvent } from "../src/cli/ConsoleView.js";
+import { listOtherPlayersChoices, listPlayerChoices } from "../src/models/Choices.js";
+import { Game } from "../src/models/Game.js";
+import type { GameRoundHand } from "../src/models/GameRoundHand.js";
+import { CheatOption, GameOption } from "../src/models/GameOption.js";
+import { GameRoundHandPlayer } from "../src/models/GameRoundHandPlayer.js";
+import { settleHand } from "../src/models/HandSettlement.js";
+import { MinKouMentsu } from "../src/models/Mentsu.js";
+import { Person } from "../src/models/Person.js";
+import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
+import { PlayerHand } from "../src/models/PlayerHand.js";
+import type { PlayerChoice, PlayerInput } from "../src/models/PlayerInput.js";
+import { DrawTile, Tile } from "../src/models/Tile.js";
+import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
+import { ScriptedInput } from "./helpers/ScriptedInput.js";
+import { TsumogiriInput } from "./helpers/TsumogiriInput.js";
+
+// 山の残り枚数（リーチできる枚数）
+const rest = 70;
+
+const createPlayer = (index: number, tiles: string, startScore?: number) =>
+  new GameRoundHandPlayer(new Person(`P${index}`), index, new PlayerHand(tiles), startScore);
+
+// 13枚の手牌に1枚ツモったプレイヤー
+const drawnPlayer = (tiles: string, draw: 牌, startScore?: number) => {
+  const player = createPlayer(0, tiles, startScore);
+  player.drawTile(new DrawTile(draw));
+  return player;
+};
+
+// 13枚のテンパイの手で、ツモった牌（declareTile）をそのまま捨ててリーチしたプレイヤー
+const riichiPlayer = (tiles: string, declareTile: 牌, index = 0) => {
+  const player = createPlayer(index, tiles);
+  player.drawTile(new DrawTile(declareTile));
+  player.declareRiichi(declareTile);
+  return player;
+};
+
+const kinds = (choices: PlayerChoice[]) => choices.map((choice) => ("tile" in choice ? `${choice.kind} ${choice.tile}` : choice.kind));
+
+describe("リーチの選択肢", () => {
+  test("捨てるとテンパイになる牌ごとに、リーチが並ぶ。並びは暗槓・加槓の後、打牌の前", () => {
+    // 東を捨てれば南待ち、南を捨てれば東待ちのテンパイ
+    const choices = kinds(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw"), rest));
+
+    expect(choices.filter((choice) => choice.startsWith("riichi"))).toEqual(["riichi ew", "riichi sw"]);
+    expect(choices.indexOf("riichi ew")).toBeLessThan(choices.indexOf("discard 1m"));
+  });
+
+  test("鳴いている・山が3枚・局の始まりの持ち点が1000点未満、のどれかならリーチできない", () => {
+    // 中をポンしている（門前ではない）
+    const melded = createPlayer(0, "1m2m3m4m5m6m7m8m9m1p2p3pew");
+    melded.hand.removeTiles(["1p", "2p", "3p"]);
+    melded.hand.openMentsuList.push(new MinKouMentsu("rd", "toTheLeft"));
+    melded.drawTile(new DrawTile("sw"));
+
+    const noRiichi = (choices: PlayerChoice[]) => choices.every((choice) => choice.kind !== "riichi");
+    expect(noRiichi(listPlayerChoices(melded, rest))).toBe(true);
+    expect(noRiichi(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw"), 3))).toBe(true);
+    expect(noRiichi(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw", 900), rest))).toBe(true);
+    // 山が4枚・持ち点がちょうど1000点ならできる
+    expect(noRiichi(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw", 1000), 4))).toBe(false);
+  });
+
+  test("リーチの後は、ツモ切りだけ。和了牌ならツモも選べる", () => {
+    const player = riichiPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw");
+    player.drawTile(new DrawTile("9s"));
+    expect(listPlayerChoices(player, rest)).toEqual([{ kind: "discard", tile: "9s" }]);
+
+    player.discardTile("9s");
+    player.drawTile(new DrawTile("ew"));
+    expect(listPlayerChoices(player, rest)).toEqual([{ kind: "tsumo" }, { kind: "discard", tile: "ew" }]);
+  });
+
+  test("リーチの後の暗槓は、ツモ牌で4枚そろい、待ちが変わらないときだけできる", () => {
+    // 東と中のシャンポン待ち。9p を暗槓しても待ちは変わらない
+    const keeps = riichiPlayer("1m2m3m4m5m6m9p9p9pewewrdrd", "nw");
+    keeps.drawTile(new DrawTile("9p"));
+    expect(listPlayerChoices(keeps, rest)).toContainEqual({ kind: "ankan", tile: "9p" });
+
+    // 2m・3m 待ち（111m+2m の単騎と、11m+12m）。1m を暗槓すると 2m 待ちだけになるので、できない
+    const changes = riichiPlayer("1m1m1m2m5p6p7p9s9s9sewewew", "nw");
+    changes.drawTile(new DrawTile("1m"));
+    expect(listPlayerChoices(changes, rest)).toEqual([{ kind: "discard", tile: "1m" }]);
+  });
+
+  test("リーチしている人は、ロンはできるが鳴けない", () => {
+    const discarder = createPlayer(0, "1m4m7m2p5p8p3s6s9sewswwwnw");
+    // 南家（1）は東と中のシャンポン待ちでリーチしている。中を2枚持っているので、リーチしていなければポンもできる
+    const south = riichiPlayer("1m2m3m4m5m6m9p9p9pewewrdrd", "nw", 1);
+    const others = [south, createPlayer(2, "1m4m7m2p5p8p3s6s9sewswwwnw"), createPlayer(3, "1m4m7m2p5p8p3s6s9sewswwwnw")];
+
+    const choices = listOtherPlayersChoices(discarder, others, "rd");
+
+    expect(choices.map((choice) => choice.kind)).toEqual(["nothing", "ron"]);
+  });
+});
+
+test("リーチの後にロンを見逃すと、牌を捨ててもフリテンのまま", () => {
+  const player = riichiPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw");
+  player.passRon();
+  player.drawTile(new DrawTile("9s"));
+  player.discardTile("9s");
+
+  expect(player.isFuriten).toBe(true);
+});
+
+test("河の宣言牌は [ ] で囲み、名前の後ろに「リーチ」を付ける", () => {
+  const player = riichiPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw");
+
+  expect(player.riverStatus).toBe(`東家 P0: [[${Tile.toPaddedEmoji("sw")}] [sw]] リーチ`);
+  expect(player.status).toContain(" リーチ");
+});
+
+test("リーチ棒：リーチした人は1000点を出し、和了した人がもらう。流局なら持ち越す", () => {
+  // 南家と西家がリーチし、西家がロン和了
+  expect(settleHand({ kind: "ron", winner: 2, from: 0 }, { honba: 0, kyotaku: 0, riichi: [1, 2] })).toMatchObject({
+    deltas: [0, -1000, 1000, 0],
+    kyotaku: 0,
+  });
+  // 東家だけがリーチしてテンパイで流局
+  expect(settleHand({ kind: "exhaustive-draw", tenpai: [0] }, { honba: 0, kyotaku: 0, riichi: [0] })).toMatchObject({
+    deltas: [2000, -1000, -1000, -1000],
+    kyotaku: 1,
+  });
+});
+
+test("表示：メニューの文言と、リーチの出来事の文", () => {
+  expect(playerChoiceLabel({ kind: "riichi", tile: "1s" })).toBe(`リーチ ${Tile.toEmojiMoji("1s")}`);
+  expect(formatEvent({ type: "riichi-declared", seat: 0, tile: "1s" }, ["Aさん", "Bさん", "Cさん", "Dさん"])).toBe(
+    `東家 Aさんが${Tile.toEmojiMoji("1s")}でリーチしました`
+  );
+});
+
+// 対局の流れの中でのリーチ
+
+const createPersons = (): FourMembers<Person> => [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
+
+// 南でリーチできたらリーチし、ほかはツモ切りする（鳴かない）
+// TsumogiriInput を継承すると引数の数が合わないので、持って任せる（委譲）
+// asked には、手番の行動を聞かれた人の席を記録する
+const riichiThenTsumogiriInput = (asked: number[]): PlayerInput => {
+  const tsumogiri = new TsumogiriInput();
+  return {
+    choosePlayerAction: async (roundHand: GameRoundHand, player: GameRoundHandPlayer, choices: PlayerChoice[]) => {
+      asked.push(player.seat);
+      return choices.find((choice) => choice.kind === "riichi" && choice.tile === "sw") ?? tsumogiri.choosePlayerAction(roundHand, player);
+    },
+    chooseOtherPlayersAction: () => tsumogiri.chooseOtherPlayersAction(),
+    chooseDiscardTile: () => tsumogiri.chooseDiscardTile(),
+    confirmNextHand: () => tsumogiri.confirmNextHand(),
+  };
+};
+
+test("リーチして流局すると、1000点を出して供託が1本になる（リーチの後は聞かれずにツモ切りする）", async () => {
+  // 東家は東の単騎待ち（東は4枚とも配牌にあるので、和了にはならない）。最初のツモの南を捨ててリーチする
+  // ほかの3人はばらばらでノーテン。全員がツモ切りするので、手牌は最後まで変わらない
+  const cheatOption = new CheatOption([
+    new PlayerDrawTiles(new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3pew"), ["sw"]),
+    new PlayerDrawTiles(new PlayerHand("2s5s8s3p6p9p1m4m7mswwwnwew"), []),
+    new PlayerDrawTiles(new PlayerHand("1s4s7s2p5p8p3m6m9mewswgdrd"), []),
+    new PlayerDrawTiles(new PlayerHand("3s6s9s1p4p7p2m5m8mwwnwwdew"), []),
+  ]);
+  const asked: number[] = [];
+  const game = new Game(new GameOption(createPersons(), cheatOption), riichiThenTsumogiriInput(asked));
+  const declared: number[] = [];
+  game.events.subscribe("riichi-declared", (event) => declared.push(event.seat));
+  game.init();
+  game.startRoundHand();
+  const roundHand = game.currentRoundHand;
+  const persons = roundHand.players.map((player) => player.person);
+
+  await game.roundHandLoop();
+
+  expect(declared).toEqual([0]);
+  // 東家が聞かれたのはリーチのときだけ。リーチの後はツモ切りしか選べないので、聞かれない
+  expect(asked.filter((seat) => seat === 0)).toHaveLength(1);
+  expect(roundHand.players[0].isRiichi).toBe(true);
+  expect(roundHand.result).toEqual({ kind: "exhaustive-draw", tenpai: [0] });
+  // ノーテン罰符 +3000、リーチ棒 -1000
+  expect(persons.map((person) => game.scoreBoard.scoreOf(person))).toEqual([27000, 24000, 24000, 24000]);
+  expect(game.kyotaku).toBe(1);
+});
+
+test("宣言牌でロンされると、リーチは成立せず、リーチ棒を出さない", async () => {
+  // 東家は東を捨ててリーチする（1p・4p 待ち）。南家は東の単騎待ちで、その東でロンする
+  const cheatOption = new CheatOption([
+    new PlayerDrawTiles(new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p"), ["ew"]),
+    new PlayerDrawTiles(new PlayerHand("1s2s3s4s5s6s7s8s9s5p6p7pew"), []),
+    new PlayerDrawTiles(new PlayerHand(), []),
+    new PlayerDrawTiles(new PlayerHand(), []),
+  ]);
+  const input = new ScriptedInput();
+  const game = new Game(new GameOption(createPersons(), cheatOption), input);
+  game.init();
+  game.startRoundHand();
+  const roundHand = game.currentRoundHand;
+  const [east, south] = roundHand.players;
+  input.playerActions.push({ kind: "riichi", tile: "ew" });
+  input.otherPlayersActions.push({ kind: "ron", who: south });
+
+  await game.roundHandLoop();
+
+  expect(east.isRiichi).toBe(false);
+  expect(roundHand.players.map((player) => game.scoreBoard.scoreOf(player.person))).toEqual([25000, 25000, 25000, 25000]);
+  expect(game.kyotaku).toBe(0);
+});

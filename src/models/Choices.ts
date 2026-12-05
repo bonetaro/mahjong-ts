@@ -1,13 +1,19 @@
 import { ChiCalculator, KanCalculator, PonCalculator } from "../lib/calculator/MentsuCalculator.js";
+import { CustomError } from "../lib/CustomError.js";
 import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
 import type { OtherPlayersChoice, PlayerChoice } from "./PlayerInput.js";
 import type { 牌 } from "../types/MahjongTypes.js";
+import { KyotakuPoints } from "./HandSettlement.js";
+
+// リーチできるのは、山が4枚以上残っているとき（自分のツモがまだ残っている）
+const MinRestTilesForRiichi = 4;
 
 // 選べるものを、1つずつ並べた一覧にする（何が選べるかはルールなので、UI ではなくモデルが決める）
 // UI は一覧を見せて1つ選んで返すだけ。ゲームの側は、返ってきたものが一覧にあるか（isSameChoice）だけを確かめる
 
-// 手番のプレイヤー（牌をツモったあと）の選択肢。並びは ツモ → 暗槓 → 加槓 → 打牌
-export const listPlayerChoices = (player: GameRoundHandPlayer): PlayerChoice[] => {
+// 手番のプレイヤー（牌をツモったあと）の選択肢。並びは ツモ → 暗槓 → 加槓 → リーチ → 打牌
+// restTilesCount は山の残り枚数（リーチできるかに使う）
+export const listPlayerChoices = (player: GameRoundHandPlayer, restTilesCount: number): PlayerChoice[] => {
   const hand = player.hand;
   const choices: PlayerChoice[] = [];
 
@@ -17,15 +23,57 @@ export const listPlayerChoices = (player: GameRoundHandPlayer): PlayerChoice[] =
     choices.push({ kind: "tsumo" });
   }
 
+  // リーチの後は、ツモ和了・待ちが変わらない暗槓・ツモ切りだけ
+  if (player.isRiichi) {
+    choices.push(...listAnkanTilesAfterRiichi(player).map((tile): PlayerChoice => ({ kind: "ankan", tile })));
+
+    const drawingTile = hand.drawingTile;
+    if (drawingTile === null) {
+      throw new CustomError({ message: "リーチの後なのにツモ牌がない", who: player.name });
+    }
+    choices.push({ kind: "discard", tile: drawingTile.tile });
+
+    return choices;
+  }
+
   // 暗槓・加槓。どちらになるかは牌と手牌から決まるので、選択肢の時点で分けておく
   const kanCalculator = new KanCalculator(hand);
   choices.push(...kanCalculator.getAnkanCandidateTiles().map((tile): PlayerChoice => ({ kind: "ankan", tile })));
   choices.push(...kanCalculator.getKakanCandidateTiles().map((tile): PlayerChoice => ({ kind: "kakan", tile })));
 
+  // リーチ。捨てるとテンパイになる牌ごとに、「この牌を捨ててリーチ」を並べる
+  if (canDeclareRiichi(player, restTilesCount)) {
+    const tiles = listDiscardTiles(player).filter((tile) => hand.withoutTile(tile).calculateShanten() === 0);
+    choices.push(...tiles.map((tile): PlayerChoice => ({ kind: "riichi", tile })));
+  }
+
   // 打牌
   choices.push(...listDiscardTiles(player).map((tile): PlayerChoice => ({ kind: "discard", tile })));
 
   return choices;
+};
+
+// リーチを宣言できるか（捨てる牌の条件は別）：門前、まだリーチしていない、山が4枚以上、局の始まりの持ち点が1000点以上
+const canDeclareRiichi = (player: GameRoundHandPlayer, restTilesCount: number): boolean =>
+  player.hand.isMenzen && !player.isRiichi && restTilesCount >= MinRestTilesForRiichi && player.startScore >= KyotakuPoints;
+
+// リーチの後にできる暗槓。ツモ牌で4枚そろった牌で（送り槓はできない）、カンしても待ち牌が変わらないときだけ
+// 面子の分け方が変わるかまでは見ない
+const listAnkanTilesAfterRiichi = (player: GameRoundHandPlayer): 牌[] => {
+  const hand = player.hand;
+  const drawingTile = hand.drawingTile?.tile;
+  if (drawingTile === undefined) {
+    return [];
+  }
+
+  const candidates = new KanCalculator(hand).getAnkanCandidateTiles().filter((tile) => tile === drawingTile);
+  // 待ち牌は、ツモ牌を捨てた（ツモる前の）手で比べる
+  const waitingTiles = hand.withoutTile(drawingTile).waitingTiles();
+
+  return candidates.filter((tile) => {
+    const afterKan = hand.withAnkan(tile).waitingTiles();
+    return afterKan.length === waitingTiles.length && afterKan.every((t) => waitingTiles.includes(t));
+  });
 };
 
 // 捨てられる牌。手牌の並び順に、同じ牌は1つだけ（どれを捨てても同じなので）
@@ -44,14 +92,17 @@ export const listOtherPlayersChoices = (discarder: GameRoundHandPlayer, otherPla
   // ロン。捨て牌を足して和了形になるなら（ツモと同じく、役がなくても和了でき、見逃すこともできる）。フリテンならできない
   choices.push(...players.filter((who) => !who.isFuriten && who.hand.canWinWith(tile)).map((who): OtherPlayersChoice => ({ kind: "ron", who })));
 
+  // ここから下は鳴き。リーチしている人は鳴けない
+  const canMeld = players.filter((who) => !who.isRiichi);
+
   // ポン
-  choices.push(...players.filter((who) => new PonCalculator(who.hand).canPon(tile)).map((who): OtherPlayersChoice => ({ kind: "pon", who })));
+  choices.push(...canMeld.filter((who) => new PonCalculator(who.hand).canPon(tile)).map((who): OtherPlayersChoice => ({ kind: "pon", who })));
 
   // 大明槓
-  choices.push(...players.filter((who) => new KanCalculator(who.hand).canDaiminkan(tile)).map((who): OtherPlayersChoice => ({ kind: "daiminkan", who })));
+  choices.push(...canMeld.filter((who) => new KanCalculator(who.hand).canDaiminkan(tile)).map((who): OtherPlayersChoice => ({ kind: "daiminkan", who })));
 
   // チー。打牌者の下家（打牌者が上家にあたる人）だけができる。塔子ごとに選択肢にする
-  players
+  canMeld
     .filter((who) => discarder.isLeftPlayerOf(who))
     .forEach((who) => {
       choices.push(...new ChiCalculator(who.hand).chiCandidates(tile).map((tatsu): OtherPlayersChoice => ({ kind: "chi", who, tatsu })));

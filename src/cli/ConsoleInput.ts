@@ -17,6 +17,8 @@ export const playerChoiceLabel = (choice: PlayerChoice): string => {
       return `暗槓 ${Tile.toEmojiMoji(choice.tile)}`;
     case "kakan":
       return `加槓 ${Tile.toEmojiMoji(choice.tile)}`;
+    case "riichi":
+      return `リーチ ${Tile.toEmojiMoji(choice.tile)}`;
     case "discard":
       return Tile.toEmojiMoji(choice.tile);
     default:

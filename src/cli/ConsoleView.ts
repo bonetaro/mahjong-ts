@@ -33,6 +33,8 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
       return `${names[event.seat]}が${event.kingsTile ? "王牌から" : ""}${Tile.toEmojiMoji(event.tile)}をツモりました`;
     case "tile-discarded":
       return `${names[event.seat]}が${Tile.toEmojiMoji(event.tile)}を捨てました`;
+    case "riichi-declared":
+      return `${fullName(event.seat)}が${Tile.toEmojiMoji(event.tile)}でリーチしました`;
     case "melded": {
       const from = event.from === null ? "" : `${fullName(event.from)}から`;
       return `${fullName(event.seat)}が${from}${Tile.toEmojiMoji(event.tile)}を${meldKindNames[event.kind]}しました`;

@@ -4,6 +4,7 @@ import type { GameOption } from "./GameOption.js";
 import { GameRound } from "./GameRound.js";
 import { GameRoundHand } from "./GameRoundHand.js";
 import { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
+import { PlayerHand } from "./PlayerHand.js";
 import type { Person } from "./Person.js";
 import { GameTable } from "./GameTable.js";
 import { Tile } from "./Tile.js";
@@ -124,7 +125,8 @@ export class Game {
   // 局の精算。ルールの判断は settleHand（純粋な関数）に任せ、ここでは結果を当てはめる
   settleRoundHand(): void {
     const roundHand = this.currentRoundHand;
-    const settlement = settleHand(roundHand.result, { honba: this._honba, kyotaku: this._kyotaku });
+    const riichi = roundHand.players.filter((player) => player.isRiichi).map((player) => player.seat);
+    const settlement = settleHand(roundHand.result, { honba: this._honba, kyotaku: this._kyotaku, riichi });
 
     roundHand.players.forEach((player) => {
       this.scoreBoard.add(player.person, settlement.deltas[player.seat]);
@@ -237,7 +239,11 @@ export class Game {
 
   createRoundHandPlayers(roundHandNumber: number): FourMembers<GameRoundHandPlayer> {
     // map はタプルの長さを保てない（戻り値が配列になる）ので、4人分を並べてタプルを作る
-    const create = (index: number) => new GameRoundHandPlayer(this.players[(index + roundHandNumber - 1) % this.players.length], index);
+    // 局の始まりの持ち点も渡す（リーチできるかに使う）
+    const create = (index: number) => {
+      const person = this.players[(index + roundHandNumber - 1) % this.players.length];
+      return new GameRoundHandPlayer(person, index, new PlayerHand(), this.scoreBoard.scoreOf(person));
+    };
     return [create(0), create(1), create(2), create(3)];
   }
 

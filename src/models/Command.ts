@@ -41,6 +41,26 @@ export class DiscardCommand extends BasePlayerCommand {
   }
 }
 
+// 牌を捨ててリーチする（宣言牌を捨てる。リーチが成立するのは、宣言牌でロンされなかったとき）
+export class RiichiCommand extends BasePlayerCommand {
+  readonly kind = "riichi";
+
+  constructor(
+    who: GameRoundHandPlayer,
+    public readonly tile: 牌
+  ) {
+    super(who);
+  }
+
+  execute(roundHand: GameRoundHand): void {
+    this.who.declareRiichi(this.tile);
+    this.who.sortHandTiles();
+
+    roundHand.events.publish({ type: "riichi-declared", seat: this.who.seat, tile: this.tile });
+    roundHand.events.publish({ type: "tile-discarded", seat: this.who.seat, tile: this.tile });
+  }
+}
+
 // ツモ
 export class TsumoCommand extends BasePlayerCommand {
   readonly kind = "tsumo";
@@ -241,7 +261,7 @@ export class ChiCommand extends BaseOtherPlayersCommand {
 // 判別可能なユニオン。kind で switch すると、各 case の中で型が絞られる
 
 // ツモ番のプレイヤーのコマンド
-export type PlayerCommand = DiscardCommand | TsumoCommand | AnKanCommand | KaKanCommand;
+export type PlayerCommand = DiscardCommand | RiichiCommand | TsumoCommand | AnKanCommand | KaKanCommand;
 
 // 鳴きのコマンド
 export type MeldCommand = PonCommand | ChiCommand | DaiMinKanCommand;

@@ -225,8 +225,14 @@ export class GameRoundHand {
   // ロン和了。結果を覚え、出来事を流す（ロンした人・振り込んだ人・和了牌・手牌と副露）。精算は Game が行う
   ronEnd(command: Commands.RonCommand | Commands.ChankanRonCommand): void {
     const winner = command.who;
-    const from = command.whomPlayer(this).seat;
+    const whom = command.whomPlayer(this);
+    const from = whom.seat;
     this._result = { kind: "ron", winner: winner.seat, from };
+
+    // リーチの宣言牌でロンされたら、リーチは成立しない（リーチ棒を出さない）
+    if (whom.isRiichi && whom.isLastDiscardRiichiTile) {
+      whom.cancelRiichi();
+    }
 
     // 和了牌は手牌に入っていないので、手牌はそのまま載せる
     this.events.publish({

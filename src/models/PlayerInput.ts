@@ -3,7 +3,13 @@ import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
 import type { 塔子like, 牌 } from "../types/MahjongTypes.js";
 
 // 手番のプレイヤーの選択。選べるものの一覧は、モデルが作る（Choices.ts の listPlayerChoices）
-export type PlayerChoice = { kind: "discard"; tile: 牌 } | { kind: "tsumo" } | { kind: "ankan"; tile: 牌 } | { kind: "kakan"; tile: 牌 };
+// リーチ（riichi）は「この牌を捨ててリーチする」という1つの選択（宣言と打牌を分けて聞かない）
+export type PlayerChoice =
+  | { kind: "discard"; tile: 牌 }
+  | { kind: "riichi"; tile: 牌 }
+  | { kind: "tsumo" }
+  | { kind: "ankan"; tile: 牌 }
+  | { kind: "kakan"; tile: 牌 };
 
 // 他家の選択。選べるものの一覧は、モデルが作る（Choices.ts の listOtherPlayersChoices）
 // 1つのメニューで1つだけ選ぶので、誰かが選べば、ほかの人は何もしない（見逃す）ことになる
@@ -20,7 +26,7 @@ export type OtherPlayersChoice =
  * 返すのはコマンドではなく「何を選んだか」というデータ。一覧にあるかどうかは、ゲームの側が確かめる
  */
 export interface PlayerInput {
-  // 牌をツモったあとの行動（ツモ和了・暗槓・加槓・打牌）
+  // 牌をツモったあとの行動（ツモ和了・暗槓・加槓・リーチ・打牌）
   choosePlayerAction(roundHand: GameRoundHand, player: GameRoundHandPlayer, choices: PlayerChoice[]): Promise<PlayerChoice>;
 
   // 捨てられた牌に対する、他家の行動（何もしない・ロン・ポン・チー・大明槓）

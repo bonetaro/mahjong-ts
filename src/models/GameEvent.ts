@@ -47,6 +47,8 @@ export type GameEvent =
   // todo 他家には見せない情報（ツモった牌）を含む。全員向けと本人向けに分けるのは、プレイヤーごとの見え方を作るとき
   | { readonly type: "tile-drawn"; readonly seat: PlayerIndex; readonly tile: 牌; readonly kingsTile: boolean }
   | { readonly type: "tile-discarded"; readonly seat: PlayerIndex; readonly tile: 牌 }
+  // リーチを宣言した（このあと宣言牌の tile-discarded が続く）。宣言牌でロンされたら成立しない
+  | { readonly type: "riichi-declared"; readonly seat: PlayerIndex; readonly tile: 牌 }
   // 鳴いた（暗槓・加槓も含む）。from は牌を出した人（暗槓・加槓は null）
   | { readonly type: "melded"; readonly seat: PlayerIndex; readonly kind: MeldKind; readonly tile: 牌; readonly from: PlayerIndex | null }
   // ドラが増えた（カンのとき）。doras は増えたあとのドラ全部

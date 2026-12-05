@@ -7,6 +7,8 @@ import type { FourMembers, PlayerIndex } from "../types/MahjongTypes.js";
 // | 親が和了         | 本場（と和了の点。todo）・供託   | 連荘                                | +1     |
 // | 子が和了         | 本場（と和了の点。todo）・供託   | 次の人へ                            | 0      |
 // | 流局（山が尽きた）| ノーテン罰符（場に3000点）       | 親がテンパイなら連荘、ノーテンなら次へ | +1     |
+//
+// リーチ棒：リーチが成立した人は1000点を供託に出す。和了した人がもらい、流局なら次の局に持ち越す
 
 export const StartingScore = 25000; // 持ち点の初期値
 export const HonbaRonPoints = 300; // ロンのとき、本場1本につき振り込んだ人が払う点
@@ -31,9 +33,19 @@ export type HandSettlement = {
   readonly kyotaku: number; // 次の局に持ち越す供託の本数
 };
 
-export const settleHand = (result: HandResult, current: { readonly honba: number; readonly kyotaku: number }): HandSettlement => {
+// current.riichi は、この局でリーチが成立した人の席
+export const settleHand = (
+  result: HandResult,
+  current: { readonly honba: number; readonly kyotaku: number; readonly riichi: readonly PlayerIndex[] }
+): HandSettlement => {
   const deltas: FourMembers<number> = [0, 0, 0, 0];
-  const { honba, kyotaku } = current;
+  const { honba, riichi } = current;
+
+  // リーチ棒：リーチした人は1000点を出し、供託に加える（このあと和了した人がもらうか、持ち越す）
+  riichi.forEach((seat) => {
+    deltas[seat] -= KyotakuPoints;
+  });
+  const kyotaku = current.kyotaku + riichi.length;
 
   switch (result.kind) {
     case "tsumo": {

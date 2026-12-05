@@ -6,18 +6,23 @@ import type { PlayerDirection, PlayerIndex, 牌 } from "../types/MahjongTypes.js
 import { isPlayerIndex } from "../types/MahjongTypeGuards.js";
 import { PlayerDirectionList, WindNameList } from "../constants.js";
 import type { Person } from "./Person.js";
+import { StartingScore } from "./HandSettlement.js";
 
 // 局の中のプレイヤー（ある人が、この局のこの席に座っている状態）
 // 人（Person）を継承せずに持つ。局が変わっても同じ人は同じ Person を指すので、id を写す必要がない
 export class GameRoundHandPlayer {
   private _discardTiles: DiscardTile[] = [];
-  // 同巡内フリテン（ロンできたのに見逃した）。自分が次に牌を捨てるまで続く
+  // 同巡内フリテン（ロンできたのに見逃した）。自分が次に牌を捨てるまで続く。リーチ中は局が終わるまで続く
   private _passedRon = false;
+  // リーチしているか。宣言牌でロンされたら取り消す（リーチは成立しない）
+  private _riichi = false;
 
   constructor(
     public readonly person: Person,
     public index: number,
-    public hand = new PlayerHand()
+    public hand = new PlayerHand(),
+    // 局の始まりの持ち点（リーチできるか＝1000点以上あるかに使う）。Game が持ち点の表から渡す
+    public readonly startScore = StartingScore
   ) {}
 
   // id と name は、持っている Person に任せる（委譲）。呼び出し側は player.id・player.name のまま使える
@@ -39,7 +44,16 @@ export class GameRoundHandPlayer {
   }
 
   get status(): string {
-    return `${this.name}の手牌 ${this.hand.status}${this.isFuriten ? " フリテン" : ""}`;
+    return `${this.name}の手牌 ${this.hand.status}${this.isRiichi ? " リーチ" : ""}${this.isFuriten ? " フリテン" : ""}`;
+  }
+
+  get isRiichi(): boolean {
+    return this._riichi;
+  }
+
+  // 宣言牌が河の最後にあるか（宣言牌でロンされたかを見分けるのに使う）
+  get isLastDiscardRiichiTile(): boolean {
+    return this._discardTiles.at(-1)?.reach === true;
   }
 
   // 捨て牌フリテン：待ち牌のどれかが自分の河にある（鳴かれて河から消えた牌も含む）
@@ -53,15 +67,15 @@ export class GameRoundHandPlayer {
     return this._passedRon || this.isDiscardFuriten;
   }
 
-  // ロンできたのに見逃した（同巡内フリテンになる）
+  // ロンできたのに見逃した（同巡内フリテンになる。リーチ中なら局が終わるまで）
   passRon(): void {
     this._passedRon = true;
-    logger.debug(`${this.name}はロンを見逃したので、次に牌を捨てるまでフリテンです`);
+    logger.debug(`${this.name}はロンを見逃したので、${this.isRiichi ? "局が終わるまで" : "次に牌を捨てるまで"}フリテンです`);
   }
 
-  // 河（1人分）。例: "東家 Aさん: [🀇 🀙 1m 1p]"
+  // 河（1人分）。例: "東家 Aさん: [🀇 🀙 1m 1p]"、リーチしていれば "東家 Aさん: [🀇 [🀙 ] 1m [1p]] リーチ"
   get riverStatus(): string {
-    return `${this.fullName}: ${this.discardStatus}`;
+    return `${this.fullName}: ${this.discardStatus}${this.isRiichi ? " リーチ" : ""}`;
   }
 
   get discardTiles(): DiscardTile[] {
@@ -71,9 +85,19 @@ export class GameRoundHandPlayer {
   get discardStatus(): string {
     let status = "";
 
+    // リーチの宣言牌は [ ]、鳴かれた牌は ( ) で囲む（両方なら ([ ])）
+    const emoji = (t: DiscardTile) => {
+      const inner = t.reach ? `[${Tile.toPaddedEmoji(t.tile)}]` : t.meld ? Tile.toPaddedEmoji(t.tile) : Tile.toEmoji(t.tile);
+      return t.meld ? `(${inner})` : inner;
+    };
+    const moji = (t: DiscardTile) => {
+      const inner = t.reach ? `[${Tile.toMoji(t.tile)}]` : Tile.toMoji(t.tile);
+      return t.meld ? `(${inner})` : inner;
+    };
+
     if (this.discardTiles.length > 0) {
-      status = Tile.joinEmojis(this.discardTiles.map((t) => (t.meld ? Tile.toCalledEmoji(t.tile) : Tile.toEmoji(t.tile))));
-      status += Tile.paddingAfter(status) + this.discardTiles.map((t) => (t.meld ? `(${Tile.toMoji(t.tile)})` : Tile.toMoji(t.tile))).join(" ");
+      status = Tile.joinEmojis(this.discardTiles.map(emoji));
+      status += Tile.paddingAfter(status) + this.discardTiles.map(moji).join(" ");
     }
 
     return `[${status}]`;
@@ -129,6 +153,7 @@ export class GameRoundHandPlayer {
     this.hand = new PlayerHand();
     this._discardTiles = [];
     this._passedRon = false;
+    this._riichi = false;
   }
 
   debugDiscardStatus() {
@@ -139,11 +164,28 @@ export class GameRoundHandPlayer {
   }
 
   discardTile(tile: 牌): void {
+    this.discard(tile, false);
+  }
+
+  // 牌を捨ててリーチする（宣言牌は河で [ ] で囲む）
+  declareRiichi(tile: 牌): void {
+    this.discard(tile, true);
+    this._riichi = true;
+  }
+
+  // 宣言牌でロンされたときに、リーチを取り消す（成立しないので、リーチ棒も出さない）
+  cancelRiichi(): void {
+    this._riichi = false;
+  }
+
+  private discard(tile: 牌, riichi: boolean): void {
     this.hand.discardTile(tile);
 
-    this._discardTiles.push(new DiscardTile(tile));
-    // 自分が牌を捨てたら、同巡内フリテンは解ける（鳴いたあとの打牌も含む）
-    this._passedRon = false;
+    this._discardTiles.push(new DiscardTile(tile, riichi));
+    // 自分が牌を捨てたら、同巡内フリテンは解ける（鳴いたあとの打牌も含む）。リーチの後の見逃しは、局が終わるまで解けない
+    if (!this._riichi) {
+      this._passedRon = false;
+    }
 
     logger.debug(`${this.name}が${Tile.toEmojiMoji(tile)}を捨てました`, { hand: this.hand.debugStatus(), discards: this.debugDiscardStatus() });
   }

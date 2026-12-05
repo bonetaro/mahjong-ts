@@ -9,26 +9,26 @@ import type { PlayerIndex } from "../src/types/MahjongTypes.js";
 
 describe("和了", () => {
   test("親がツモ和了すると連荘し、本場を積む", () => {
-    const settlement = settleHand({ kind: "tsumo", winner: 0 }, { honba: 0, kyotaku: 0 });
+    const settlement = settleHand({ kind: "tsumo", winner: 0 }, { honba: 0, kyotaku: 0, riichi: [] });
 
     expect(settlement).toEqual({ deltas: [0, 0, 0, 0], renchan: true, honba: 1, kyotaku: 0 });
   });
 
   test("子がロン和了すると親が移り、本場は0に戻る", () => {
-    const settlement = settleHand({ kind: "ron", winner: 2, from: 1 }, { honba: 0, kyotaku: 0 });
+    const settlement = settleHand({ kind: "ron", winner: 2, from: 1 }, { honba: 0, kyotaku: 0, riichi: [] });
 
     expect(settlement).toEqual({ deltas: [0, 0, 0, 0], renchan: false, honba: 0, kyotaku: 0 });
   });
 
   test("ロンの本場は、振り込んだ人が300点×本場を払う。供託は和了した人がもらう", () => {
-    const settlement = settleHand({ kind: "ron", winner: 2, from: 1 }, { honba: 2, kyotaku: 1 });
+    const settlement = settleHand({ kind: "ron", winner: 2, from: 1 }, { honba: 2, kyotaku: 1, riichi: [] });
 
     expect(settlement.deltas).toEqual([0, -600, 600 + 1000, 0]);
     expect(settlement.kyotaku).toBe(0);
   });
 
   test("ツモの本場は、ほかの3人が100点×本場ずつ払う", () => {
-    const settlement = settleHand({ kind: "tsumo", winner: 3 }, { honba: 2, kyotaku: 0 });
+    const settlement = settleHand({ kind: "tsumo", winner: 3 }, { honba: 2, kyotaku: 0, riichi: [] });
 
     expect(settlement.deltas).toEqual([-200, -200, -200, 600]);
     expect(settlement).toMatchObject({ renchan: false, honba: 0 });
@@ -43,12 +43,20 @@ describe("流局", () => {
     ["全員テンパイ", [0, 1, 2, 3], [0, 0, 0, 0]],
     ["全員ノーテン", [], [0, 0, 0, 0]],
   ])("%s のノーテン罰符", (_, tenpai, deltas) => {
-    expect(settleHand({ kind: "exhaustive-draw", tenpai }, { honba: 0, kyotaku: 0 }).deltas).toEqual(deltas);
+    expect(settleHand({ kind: "exhaustive-draw", tenpai }, { honba: 0, kyotaku: 0, riichi: [] }).deltas).toEqual(deltas);
   });
 
   test("親がテンパイなら連荘、ノーテンなら親が移る。本場はどちらも積み、供託は持ち越す", () => {
-    expect(settleHand({ kind: "exhaustive-draw", tenpai: [0] }, { honba: 1, kyotaku: 2 })).toMatchObject({ renchan: true, honba: 2, kyotaku: 2 });
-    expect(settleHand({ kind: "exhaustive-draw", tenpai: [1] }, { honba: 1, kyotaku: 2 })).toMatchObject({ renchan: false, honba: 2, kyotaku: 2 });
+    expect(settleHand({ kind: "exhaustive-draw", tenpai: [0] }, { honba: 1, kyotaku: 2, riichi: [] })).toMatchObject({
+      renchan: true,
+      honba: 2,
+      kyotaku: 2,
+    });
+    expect(settleHand({ kind: "exhaustive-draw", tenpai: [1] }, { honba: 1, kyotaku: 2, riichi: [] })).toMatchObject({
+      renchan: false,
+      honba: 2,
+      kyotaku: 2,
+    });
   });
 });
 
@@ -64,9 +72,12 @@ test("性質：点の合計は変わらない", () => {
     fc.subarray<PlayerIndex>([0, 1, 2, 3]).map((tenpai) => ({ kind: "exhaustive-draw" as const, tenpai }))
   );
 
+  // リーチした人は、どの席の組み合わせでもよい
+  const riichi = fc.subarray<PlayerIndex>([0, 1, 2, 3]);
+
   fc.assert(
-    fc.property(result, fc.nat(10), fc.nat(10), (result, honba, kyotaku) => {
-      const settlement = settleHand(result, { honba, kyotaku });
+    fc.property(result, fc.nat(10), fc.nat(10), riichi, (result, honba, kyotaku, riichi) => {
+      const settlement = settleHand(result, { honba, kyotaku, riichi });
       const sum = settlement.deltas.reduce((a, b) => a + b, 0);
 
       expect(sum + (settlement.kyotaku - kyotaku) * 1000).toBe(0);

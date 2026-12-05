@@ -17,28 +17,31 @@ const drawnPlayer = (tiles: string, draw: 牌) => {
   return player;
 };
 
+// 山の残り枚数（リーチできる枚数）
+const rest = 70;
+
 // どの種類も作れない手（他家の手として使う）
 const plainHand = "1m4m7m2p5p8p3s6s9sewswwwnw";
 
 describe("手番の選択肢", () => {
   test("和了牌をツモると、ツモが先頭に並ぶ。打牌も選べる（和了を見逃せる）", () => {
-    const choices = listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "ew"));
+    const choices = listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "ew"), rest);
 
     expect(choices[0]).toEqual({ kind: "tsumo" });
     expect(choices).toContainEqual({ kind: "discard", tile: "ew" });
   });
 
   test("七対子・国士無双の和了牌をツモっても、ツモが並ぶ", () => {
-    expect(listPlayerChoices(drawnPlayer("1m1m2m2m3m3m4m4m5m5m6m6m7m", "7m"))).toContainEqual({ kind: "tsumo" });
-    expect(listPlayerChoices(drawnPlayer("1m9m1p9p1s9sewswwwnwwdgdrd", "rd"))).toContainEqual({ kind: "tsumo" });
+    expect(listPlayerChoices(drawnPlayer("1m1m2m2m3m3m4m4m5m5m6m6m7m", "7m"), rest)).toContainEqual({ kind: "tsumo" });
+    expect(listPlayerChoices(drawnPlayer("1m9m1p9p1s9sewswwwnwwdgdrd", "rd"), rest)).toContainEqual({ kind: "tsumo" });
   });
 
   test("和了牌でなければ、ツモは並ばない", () => {
-    expect(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw"))).not.toContainEqual({ kind: "tsumo" });
+    expect(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw"), rest)).not.toContainEqual({ kind: "tsumo" });
   });
 
   test("4枚そろった牌は暗槓、ポンした牌の4枚目は加槓として並ぶ", () => {
-    expect(listPlayerChoices(drawnPlayer("1m1m1m2m3m4m5m6m7m8m9m1p2p", "1m"))).toContainEqual({ kind: "ankan", tile: "1m" });
+    expect(listPlayerChoices(drawnPlayer("1m1m1m2m3m4m5m6m7m8m9m1p2p", "1m"), rest)).toContainEqual({ kind: "ankan", tile: "1m" });
 
     // 1m をポンしたあと、手牌に残していた 1m で加槓する（ツモ牌は 9p。前から手牌にある牌でも加槓できる）
     const player = createPlayer(0, "1m2m3m4m5m6m7m8m9m1p2p3p4p");
@@ -46,7 +49,7 @@ describe("手番の選択肢", () => {
     player.hand.openMentsuList.push(new MinKouMentsu("1m", "toTheLeft"));
     player.drawTile(new DrawTile("9p"));
 
-    const kanChoices = listPlayerChoices(player).filter((choice) => choice.kind === "ankan" || choice.kind === "kakan");
+    const kanChoices = listPlayerChoices(player, rest).filter((choice) => choice.kind === "ankan" || choice.kind === "kakan");
     expect(kanChoices).toEqual([{ kind: "kakan", tile: "1m" }]);
   });
 

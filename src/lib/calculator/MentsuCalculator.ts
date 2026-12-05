@@ -10,7 +10,7 @@ abstract class MentsuCalculator {
 
 export class KanCalculator extends MentsuCalculator {
   getAnkanCandidateTiles(): 牌[] {
-    // todo リーチ時には、面子が変わるようなカンはできない
+    // リーチの後にできる暗槓（待ちが変わらないときだけ）は、Choices.ts で絞る
 
     // 同じ牌ごとにまとめ、4枚そろっている牌を返す
     const group = Object.groupBy(this.hand.tiles, (t) => t);
