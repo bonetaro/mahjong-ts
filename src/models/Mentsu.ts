@@ -3,10 +3,19 @@ import { CustomError } from "../lib/CustomError.js";
 import { Tile } from "./Tile.js";
 import { PlayerDirectionNames } from "../constants.js";
 
+// 副露（鳴いた面子と暗槓）を、変わらないデータに写したもの。出来事（GameEvent）に載せたり、保存したりするのに使う
+// クラスのオブジェクトではなくデータなので、そのまま JSON にできる。表示するときは meldFromSnapshot で面子に戻す
+export type MeldSnapshot =
+  | { readonly kind: "ankan"; readonly tile: 牌 }
+  | { readonly kind: "pon" | "daiminkan" | "kakan"; readonly tile: 牌; readonly from: PlayerDirection }
+  | { readonly kind: "chi"; readonly tile: 数牌; readonly tatsu: 塔子like };
+
 export interface IMentsu {
   get tiles(): 牌[];
 
   status(): string;
+
+  toSnapshot(): MeldSnapshot;
 
   emojiStatus(): string;
 
@@ -24,7 +33,7 @@ export abstract class Mentsu<T extends 面子like> implements IMentsu {
     return this._tiles;
   }
 
-  // 面子の表示。例: "ポン 🀄(🀄)🀄 rd（対面から）"、"暗槓 🀫🀃 🀃 🀫 nw"
+  // 面子の表示。例: "ポン 🀄(🀄) 🀄 rd（対面から）"、"暗槓 🀫 🀃 🀃 🀫 nw"
   // 手牌の表示と局の状況の両方がここを使うので、書き方を変えるときはここだけを直せばよい
   status(): string {
     return `${this.kindName} ${this.emojiStatus()} ${this.mojiStatus()}${this.fromText()}`;
@@ -32,6 +41,8 @@ export abstract class Mentsu<T extends 面子like> implements IMentsu {
 
   // 面子の種類の名前（ポン・チー・大明槓・加槓・暗槓など）
   abstract get kindName(): string;
+
+  abstract toSnapshot(): MeldSnapshot;
 
   // どこから鳴いたか。鳴いた面子だけが書く（暗槓・暗刻は鳴いていないので空）
   protected fromText(): string {
@@ -126,6 +137,10 @@ export class AnKanMentsu extends KanMentsu {
     return "暗槓";
   }
 
+  toSnapshot(): MeldSnapshot {
+    return { kind: "ankan", tile: this.tiles[0] };
+  }
+
   emojiStatus(): string {
     return Tile.joinEmojis(this.tiles.map((tile, index) => Tile.toEmoji(tile, index === 0 || index === 3)));
   }
@@ -145,6 +160,11 @@ export class AnKouMentsu extends KoutsuMentsu {
     return "暗刻";
   }
 
+  // 暗刻は手牌の中の面子で、副露にはならない（さらさない）ので、データに写すことはない
+  toSnapshot(): MeldSnapshot {
+    throw new CustomError({ message: "暗刻は副露にならない", tile: this.tiles[0] });
+  }
+
   emojiStatus(): string {
     return Tile.toEmojiArray(this.tiles);
   }
@@ -158,10 +178,14 @@ export class AnKouMentsu extends KoutsuMentsu {
 export class ChiMentsu extends Mentsu<順子like> implements OpenMentsu {
   constructor(
     public readonly calledTile: 数牌,
-    tartsTiles: 塔子like
+    public readonly tatsu: 塔子like
   ) {
     // タプルを展開して配列リテラルを作ると、[数牌, 数牌, 数牌] のタプル型になる
-    super([calledTile, ...tartsTiles]);
+    super([calledTile, ...tatsu]);
+  }
+
+  toSnapshot(): MeldSnapshot {
+    return { kind: "chi", tile: this.calledTile, tatsu: this.tatsu };
   }
 
   get fromPlayerDirection(): PlayerDirection {
@@ -196,6 +220,10 @@ export class MinKouMentsu extends KoutsuMentsu implements OpenMentsu {
 
   get kindName(): string {
     return "ポン";
+  }
+
+  toSnapshot(): MeldSnapshot {
+    return { kind: "pon", tile: this.calledTile, from: this.fromPlayerDirection };
   }
 
   protected override fromText(): string {
@@ -243,6 +271,10 @@ export class MinKanMentsu extends KanMentsu implements OpenMentsu {
     return this.kind === "kakan" ? "加槓" : "大明槓";
   }
 
+  toSnapshot(): MeldSnapshot {
+    return { kind: this.kind, tile: this.calledTile, from: this.fromPlayerDirection };
+  }
+
   protected override fromText(): string {
     return fromDirectionText(this.fromPlayerDirection);
   }
@@ -264,3 +296,18 @@ export class MinKanMentsu extends KanMentsu implements OpenMentsu {
     return Tile.toMoji(this.tiles[0]);
   }
 }
+
+// データ（MeldSnapshot）から面子を作り直す。出来事を受け取った表示の側が、面子の書き方（status）を使えるように
+export const meldFromSnapshot = (snapshot: MeldSnapshot): IMentsu => {
+  switch (snapshot.kind) {
+    case "ankan":
+      return new AnKanMentsu(snapshot.tile);
+    case "pon":
+      return new MinKouMentsu(snapshot.tile, snapshot.from);
+    case "daiminkan":
+    case "kakan":
+      return new MinKanMentsu(snapshot.tile, snapshot.from, snapshot.kind);
+    case "chi":
+      return new ChiMentsu(snapshot.tile, snapshot.tatsu);
+  }
+};

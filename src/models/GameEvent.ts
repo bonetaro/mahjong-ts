@@ -1,0 +1,40 @@
+import type { MeldSnapshot } from "./Mentsu.js";
+import type { PlayerIndex, 牌 } from "../types/MahjongTypes.js";
+
+// ゲームの出来事。モデルがイベントバスに流し、表示・ログ・牌譜などが購読する
+//
+// 決まり
+// - 中身は変わらないデータにする（readonly）。モデルのオブジェクト（手牌・プレイヤーなど）は載せず、必要な値を写して載せる
+//   → そのまま JSON にでき、牌譜・通信・AI に渡すのにも使える
+// - 人は、局の中の席の番号（seat。0 が東家）で表す。名前などは round-hand-started で一度だけ渡す
+// - type は「何が起きたか」を過去形で書く（tile-discarded など）。命令（〜せよ）ではなく、起きた事実
+
+// 鳴きの種類（暗槓・加槓も含む）
+export type MeldKind = MeldSnapshot["kind"];
+
+// 局に座っている人
+export type SeatPlayer = { readonly id: string; readonly name: string };
+
+export type GameEvent =
+  | { readonly type: "game-started" }
+  | { readonly type: "game-ended" }
+  // 局が始まった（配牌のあと）。players は席の順（東家から）
+  | { readonly type: "round-hand-started"; readonly name: string; readonly players: readonly SeatPlayer[]; readonly doras: readonly 牌[] }
+  | { readonly type: "turn-changed"; readonly seat: PlayerIndex }
+  // 牌をツモった。kingsTile は嶺上牌か
+  // todo 他家には見せない情報（ツモった牌）を含む。全員向けと本人向けに分けるのは、プレイヤーごとの見え方を作るとき
+  | { readonly type: "tile-drawn"; readonly seat: PlayerIndex; readonly tile: 牌; readonly kingsTile: boolean }
+  | { readonly type: "tile-discarded"; readonly seat: PlayerIndex; readonly tile: 牌 }
+  // 鳴いた（暗槓・加槓も含む）。from は牌を出した人（暗槓・加槓は null）
+  | { readonly type: "melded"; readonly seat: PlayerIndex; readonly kind: MeldKind; readonly tile: 牌; readonly from: PlayerIndex | null }
+  // ドラが増えた（カンのとき）。doras は増えたあとのドラ全部
+  | { readonly type: "dora-revealed"; readonly doras: readonly 牌[] }
+  // ロンできたのに見逃した（同巡内フリテンになる）
+  | { readonly type: "ron-passed"; readonly seat: PlayerIndex }
+  // 和了した。hand は和了牌を除いた手牌、melds は副露
+  | ({ readonly type: "won"; readonly seat: PlayerIndex; readonly tile: 牌; readonly hand: readonly 牌[]; readonly melds: readonly MeldSnapshot[] } & (
+      | { readonly method: "tsumo"; readonly rinshan: boolean }
+      | { readonly method: "ron"; readonly from: PlayerIndex }
+    ))
+  // 流局（山が尽きた）
+  | { readonly type: "exhaustive-draw" };

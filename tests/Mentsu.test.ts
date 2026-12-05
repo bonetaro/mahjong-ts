@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { AnKanMentsu, ChiMentsu, Mentsu, MinKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
+import { AnKanMentsu, AnKouMentsu, ChiMentsu, Mentsu, MinKanMentsu, MinKouMentsu, meldFromSnapshot } from "../src/models/Mentsu.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import { Tile } from "../src/models/Tile.js";
 
@@ -51,6 +51,27 @@ test("明槓は、大明槓と加槓を書き分ける", () => {
 
 test("暗槓の表示は、両端を牌の背にし、方向を出さない", () => {
   expect(new AnKanMentsu("1m").status()).toBe(`暗槓 🀫 ${e} ${e} 🀫 1m`);
+});
+
+test("面子をデータに写して作り直すと、同じ表示になる", () => {
+  const mentsuList = [
+    new AnKanMentsu("nw"),
+    new MinKouMentsu("rd", "opposite"),
+    new MinKanMentsu("1m", "toTheRight"),
+    new MinKanMentsu("1m", "toTheLeft", "kakan"),
+    new ChiMentsu("3m", ["1m", "2m"]),
+  ];
+
+  mentsuList.forEach((mentsu) => {
+    const snapshot = mentsu.toSnapshot();
+    // データなので、JSON にして戻しても同じ
+    expect(JSON.parse(JSON.stringify(snapshot))).toEqual(snapshot);
+    expect(meldFromSnapshot(snapshot).status()).toBe(mentsu.status());
+  });
+});
+
+test("暗刻は副露にならないので、データに写せない", () => {
+  expect(() => new AnKouMentsu("1m").toSnapshot()).toThrow("暗刻は副露にならない");
 });
 
 test("isRunMentsu は、同じ色の連続した数牌3枚のときだけ true", () => {
