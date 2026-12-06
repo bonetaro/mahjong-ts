@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { playerChoiceLabel } from "../src/cli/ConsoleInput.js";
 import { formatEvent } from "../src/cli/ConsoleView.js";
 import { listOtherPlayersChoices, listPlayerChoices } from "../src/models/Choices.js";
+import { ChankanRonCommand } from "../src/models/Command.js";
 import { Game } from "../src/models/Game.js";
 import type { GameRoundHand } from "../src/models/GameRoundHand.js";
 import { CheatOption, GameOption } from "../src/models/GameOption.js";
@@ -221,4 +222,21 @@ test("宣言牌でロンされると、リーチは成立せず、リーチ棒�
   const paid = result.kind === "ron" && result.points.kind === "ron" ? result.points.points : Number.NaN;
   expect(roundHand.players.map((player) => game.scoreBoard.scoreOf(player.person))).toEqual([25000 - paid, 25000 + paid, 25000, 25000]);
   expect(game.kyotaku).toBe(0);
+});
+
+test("リーチの宣言牌を捨てた次の手番で暗槓し、国士無双に槍槓されても、リーチは取り消さない（槍槓の牌は捨て牌ではない）", () => {
+  const game = new Game(new GameOption(createPersons()), new ScriptedInput());
+  game.init();
+  game.startRoundHand();
+  const roundHand = game.currentRoundHand;
+  const [east, south] = roundHand.players;
+  // 東家は東を捨ててリーチした（河の最後の牌が宣言牌）。南家は 1m 待ちの国士無双
+  east.hand = new PlayerHand("1m1m1m2m3m4m5m6m7m8m9m1p1p");
+  east.drawTile(new DrawTile("ew"));
+  east.declareRiichi("ew");
+  south.hand = new PlayerHand("9m1p9p1s9sewswwwnwwdgdrdrd");
+
+  roundHand.ronEnd(new ChankanRonCommand(south, "toTheLeft", "1m"));
+
+  expect(east.isRiichi).toBe(true);
 });

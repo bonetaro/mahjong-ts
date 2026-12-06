@@ -20,6 +20,8 @@ import type { HandSituation } from "./HandSituation.js";
 export class GameRoundHand {
   private _result: HandResult | null = null; // 局の結果。局が終わるまでは null
   private _playerIndex: PlayerIndex = 0;
+  // まだめくっていないカンドラの数（大明槓・加槓のカンドラは、打牌のときにめくる）
+  private _pendingKanDora = 0;
 
   constructor(
     public players: FourMembers<GameRoundHandPlayer>,
@@ -67,7 +69,7 @@ export class GameRoundHand {
 
   // 局の状況（選択肢を作るときと、和了の判定に使う）
   get situation(): HandSituation {
-    return { roundWind: this.roundWind, doras: this.table.kingsWall.doras, restTilesCount: this.table.restTilesCount };
+    return { roundWind: this.roundWind, doras: this.table.kingsWall.doras, restTilesCount: this.table.restTilesCount, chankan: false };
   }
 
   // 局の進み具合。例: "残り：40牌 ドラ: 🀇 (1m)"
@@ -99,9 +101,9 @@ export class GameRoundHand {
     });
   }
 
-  // ポン、チー、カン(大明槓)を実行
-  // 引数の型が MeldCommand なので、ポン・チー・大明槓以外は渡せない（実行時に確かめなくてよい）
-  executeMeldCommand = async (command: Commands.MeldCommand, player: GameRoundHandPlayer): Promise<牌> => {
+  // ポン・チーを実行し、捨てる牌を選ばせる（大明槓は嶺上牌をツモるので、Turn がふつうの手番と同じように進める）
+  // 引数の型で、ポン・チー以外は渡せない（実行時に確かめなくてよい）
+  executeMeldCommand = async (command: Commands.PonCommand | Commands.ChiCommand, player: GameRoundHandPlayer): Promise<牌> => {
     this.executeCommand(command);
 
     // どの牌を捨てるか。捨てられる牌の一覧を渡して選ばせ、一覧にあるかを確かめる
@@ -126,10 +128,32 @@ export class GameRoundHand {
     // 山の最終牌を王牌に足して、嶺上牌をツモる
     const lastTile = this.table.popTile();
     const tile = this.table.kingsWall.pickTile(lastTile);
-    // 嶺上牌をとると、ドラが1つ増える（KingsWall.pickTile の中で増やしている）
-    this.events.publish({ type: "dora-revealed", doras: [...this.table.kingsWall.doras] });
 
     return new DrawTile(tile, true);
+  }
+
+  // カンをしたときのカンドラ。暗槓はすぐにめくり、大明槓・加槓は打牌のときにめくる（めくっていないものとして覚えておく）
+  // 前の明槓のカンドラをまだめくっていなければ、先にめくる（続けてカンしたとき）
+  declareKan(kind: "ankan" | "minkan"): void {
+    this.revealPendingKanDora();
+
+    if (kind === "ankan") {
+      this.revealKanDora();
+    } else {
+      this._pendingKanDora++;
+    }
+  }
+
+  // まだめくっていないカンドラをめくる（打牌のときと、続けてカンしたとき）
+  revealPendingKanDora(): void {
+    for (; this._pendingKanDora > 0; this._pendingKanDora--) {
+      this.revealKanDora();
+    }
+  }
+
+  private revealKanDora(): void {
+    this.table.kingsWall.revealDora();
+    this.events.publish({ type: "dora-revealed", doras: [...this.table.kingsWall.doras] });
   }
 
   // プレイヤーに牌をツモらせ、出来事を流す（山からも嶺上牌も、ツモはすべてここを通す）
@@ -239,11 +263,13 @@ export class GameRoundHand {
     const winner = command.who;
     const whom = command.whomPlayer(this);
     const from = whom.seat;
-    const { yaku, score } = this.judgeWinningScore(winner, command.tile, "ron");
+    // 槍槓は、カンした牌でのロン（役の判定に、槍槓であることを渡す）
+    const chankan = command.kind === "chankan";
+    const { yaku, score } = this.judgeWinningScore(winner, command.tile, "ron", { ...this.situation, chankan });
     this._result = { kind: "ron", winner: winner.seat, from, points: score.points };
 
-    // リーチの宣言牌でロンされたら、リーチは成立しない（リーチ棒を出さない）
-    if (whom.isRiichi && whom.isLastDiscardRiichiTile) {
+    // リーチの宣言牌でロンされたら、リーチは成立しない（リーチ棒を出さない）。槍槓は捨て牌ではないので関係ない
+    if (!chankan && whom.isRiichi && whom.isLastDiscardRiichiTile) {
       whom.cancelRiichi();
     }
 
@@ -263,8 +289,13 @@ export class GameRoundHand {
 
   // 和了した人の役（ドラも数える）と点数。和了は選択肢（役があるときだけ出る）から選ぶので、役がないのは誤り
   // 親は、局の中ではいつも席 0（東家）
-  private judgeWinningScore(winner: GameRoundHandPlayer, tile: 牌, method: "tsumo" | "ron"): { yaku: WonYaku; score: WonScore } {
-    const result = winner.judgeWin(tile, method, this.situation);
+  private judgeWinningScore(
+    winner: GameRoundHandPlayer,
+    tile: 牌,
+    method: "tsumo" | "ron",
+    situation: HandSituation = this.situation
+  ): { yaku: WonYaku; score: WonScore } {
+    const result = winner.judgeWin(tile, method, situation);
     if (result === null) {
       throw new CustomError({ message: "役がないのに和了した", who: winner.name, tile, method });
     }

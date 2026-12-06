@@ -95,7 +95,7 @@ test("ポンすると、誰が誰から何をポンしたかが流れる", () =>
   expect(events).toEqual([{ type: "melded", seat: 2, kind: "pon", tile: "1m", from: 0 }]);
 });
 
-test("大明槓すると、鳴き → ドラが増える → 嶺上牌のツモ の順に流れる", () => {
+test("大明槓すると、鳴き → 嶺上牌のツモ の順に流れ、カンドラは打牌のときにめくる", () => {
   const { roundHand, events } = createRoundHand();
   const [east, south] = roundHand.players;
   east.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
@@ -104,10 +104,30 @@ test("大明槓すると、鳴き → ドラが増える → 嶺上牌のツモ 
 
   roundHand.executeCommand(new DaiMinKanCommand(south, "toTheLeft", "1m"));
 
-  expect(events.map((event) => event.type)).toEqual(["melded", "dora-revealed", "tile-drawn"]);
+  expect(events.map((event) => event.type)).toEqual(["melded", "tile-drawn"]);
   expect(events[0]).toEqual({ type: "melded", seat: 1, kind: "daiminkan", tile: "1m", from: 0 });
-  expect(events[1]).toEqual({ type: "dora-revealed", doras: roundHand.table.kingsWall.doras });
-  expect(events[2]).toMatchObject({ type: "tile-drawn", seat: 1, kingsTile: true });
+  expect(events[1]).toMatchObject({ type: "tile-drawn", seat: 1, kingsTile: true });
+  expect(roundHand.table.kingsWall.doras).toHaveLength(1);
+
+  roundHand.executeCommand(new DiscardCommand(south, "2s"));
+
+  expect(events.slice(2).map((event) => event.type)).toEqual(["tile-discarded", "dora-revealed"]);
+  expect(events[3]).toEqual({ type: "dora-revealed", doras: roundHand.table.kingsWall.doras });
+  expect(roundHand.table.kingsWall.doras).toHaveLength(2);
+});
+
+test("大明槓のあと、打牌せずに暗槓すると、前のカンドラをめくってから暗槓のカンドラをめくる", () => {
+  const { roundHand, events } = createRoundHand();
+  const [east, south] = roundHand.players;
+  east.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
+  east.discardTile("1m");
+  south.hand = new PlayerHand("1m1m1m2p2p2p2p6p7p8p9p1s2s");
+
+  roundHand.executeCommand(new DaiMinKanCommand(south, "toTheLeft", "1m"));
+  roundHand.executeCommand(new AnKanCommand(south, "2p"));
+
+  expect(events.map((event) => event.type)).toEqual(["melded", "tile-drawn", "melded", "dora-revealed", "dora-revealed", "tile-drawn"]);
+  expect(roundHand.table.kingsWall.doras).toHaveLength(3);
 });
 
 test("暗槓は、牌を出した人がいない（from が null）", () => {
@@ -119,6 +139,18 @@ test("暗槓は、牌を出した人がいない（from が null）", () => {
   roundHand.executeCommand(new AnKanCommand(east, "1m"));
 
   expect(events[0]).toEqual({ type: "melded", seat: 0, kind: "ankan", tile: "1m", from: null });
+});
+
+test("暗槓すると、鳴き → カンドラをすぐにめくる → 嶺上牌のツモ の順に流れる", () => {
+  const { roundHand, events } = createRoundHand();
+  const [east] = roundHand.players;
+  east.hand = new PlayerHand("1m1m1m1m2m3m4m5m6m7m8m9m1p");
+  east.drawTile(new DrawTile("2p"));
+
+  roundHand.executeCommand(new AnKanCommand(east, "1m"));
+
+  expect(events.map((event) => event.type)).toEqual(["melded", "dora-revealed", "tile-drawn"]);
+  expect(roundHand.table.kingsWall.doras).toHaveLength(2);
 });
 
 test("ツモ和了すると、和了牌と、和了牌を除いた手牌が流れる", async () => {

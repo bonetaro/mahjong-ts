@@ -60,6 +60,7 @@ const yakuNames: Partial<Record<YakuName, string>> = {
   haitei: "海底摸月",
   houtei: "河底撈魚",
   "rinshan-kaihou": "嶺上開花",
+  chankan: "槍槓",
   pinfu: "平和",
   tanyao: "断么九",
   iipeiko: "一盃口",
@@ -162,6 +163,7 @@ const situationArb = fc.record({
   winIndex: fc.nat(),
   lastTile: fc.nat(7).map((n) => n === 0),
   rinshan: fc.nat(2).map((n) => n === 0),
+  chankan: fc.nat(5).map((n) => n === 0),
 });
 type Situation = typeof situationArb extends fc.Arbitrary<infer T> ? T : never;
 
@@ -222,6 +224,8 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
   // 嶺上牌でツモ和了できるのは、カンしたとき
   const rinshan = situation.rinshan && tsumo && melds.some((meld) => meld.kind === "ankan" || meld.kind === "daiminkan" || meld.kind === "kakan");
   const { lastTile } = situation;
+  // 槍槓はロンのときだけ。カンした人が残りの3枚を持っているので、和了牌を自分では持っていない（手の中に1枚だけ）
+  const chankan = situation.chankan && !tsumo && tiles.filter((tile) => tile === winningTile).length === 1;
 
   const ours = judgeYaku({
     tiles,
@@ -234,6 +238,7 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
     doras: [],
     lastTile,
     rinshan,
+    chankan,
   });
 
   // ライブラリは、和了牌を除いた手牌と、和了牌を別に受け取る
@@ -252,6 +257,7 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
       isHaitei: tsumo && lastTile && !rinshan,
       isHoutei: !tsumo && lastTile,
       isRinshan: rinshan,
+      isChankan: chankan,
     }),
   });
 

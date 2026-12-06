@@ -9,4 +9,6 @@ export type HandSituation = {
   readonly doras: readonly 牌[];
   // 山の残り枚数。0なら、最後の牌のツモ（海底）・最後の捨て牌のロン（河底）になり、鳴き・カンはできない。リーチできるか（4枚以上）にも使う
   readonly restTilesCount: number;
+  // 槍槓の判定か（加槓・暗槓した牌でのロン）。ふつうは false で、槍槓を判定するときだけ true にする
+  readonly chankan: boolean;
 };

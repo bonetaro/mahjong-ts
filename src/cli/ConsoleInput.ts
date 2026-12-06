@@ -71,7 +71,8 @@ export class ConsoleInput implements PlayerInput {
     logger.info(roundHand.riverStatus);
     logger.info(`ほかのプレイヤー\n${otherPlayers.map((player) => `${player.windName}(${player.index}) ${player.status}`).join("\n")}`);
 
-    return selectFrom(`${Tile.toEmojiMoji(discardTile)}が捨てられました`, choices, otherPlayersChoiceLabel);
+    // 槍槓（カンした牌）でも聞くので、「捨てられた」とは書かない
+    return selectFrom(`${Tile.toEmojiMoji(discardTile)}に対して、どうしますか`, choices, otherPlayersChoiceLabel);
   }
 
   async chooseDiscardTile(_roundHand: GameRoundHand, player: GameRoundHandPlayer, tiles: 牌[]): Promise<牌> {

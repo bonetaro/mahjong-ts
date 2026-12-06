@@ -3,7 +3,7 @@ import { Helper } from "../lib/helper.js";
 import { logger } from "../lib/logging.js";
 import * as Commands from "./Command.js";
 import type { GameRoundHand } from "./GameRoundHand.js";
-import { isSameChoice, listOtherPlayersChoices, listPlayerChoices } from "./Choices.js";
+import { isSameChoice, listChankanChoices, listOtherPlayersChoices, listPlayerChoices } from "./Choices.js";
 import type { OtherPlayersChoice, PlayerChoice, PlayerInput } from "./PlayerInput.js";
 import { Tile } from "./Tile.js";
 import { OtherPlayersTurnResult, PlayerTurnResult, type TurnResult } from "./TurnResult.js";
@@ -30,14 +30,8 @@ export class Turn {
       return playerTurnResult;
     }
 
-    const command = playerTurnResult.command;
-    if (command.kind === "discard" || command.kind === "riichi") {
-      // 牌をツモったプレイヤー以外のプレイヤーのターン(プレイヤーが捨てた牌へのアクション。鳴いた後に捨てた牌をさらに鳴く処理も含まれる)
-      // kind で絞られているので、command は DiscardCommand か RiichiCommand 型になり、tile が使える
-      return await this.otherPlayersTurn(command.tile);
-    }
-
-    throw new CustomError(playerTurnResult);
+    // 牌をツモったプレイヤー以外のプレイヤーのターン(プレイヤーが捨てた牌へのアクション。鳴いた後に捨てた牌をさらに鳴く処理も含まれる)
+    return await this.otherPlayersTurn(discardedTileOf(playerTurnResult));
   };
 
   // 牌をツモったプレイヤーのターン（槍槓も含まれる）
@@ -54,9 +48,9 @@ export class Turn {
 
         case "ankan":
         case "kakan": {
-          // todo 槍槓の場合は、カン自体は成立しないらしいので、このタイミング(kanCommandの実行前に)で実行
-          const chankanCommand = this.decideChankanCommand(playerCommand);
-          if (chankanCommand) {
+          // 槍槓できる人がいれば、カンを実行する前に聞く（槍槓されたら、カンは成り立たない）
+          const chankanCommand = await this.decideChankanCommand(playerCommand);
+          if (chankanCommand !== null) {
             return new OtherPlayersTurnResult(chankanCommand);
           }
 
@@ -74,7 +68,8 @@ export class Turn {
   };
 
   // 牌を捨てたプレイヤーに対するアクション（その牌を鳴いて捨てた牌をさらに鳴くアクションも含まれる）
-  otherPlayersTurn = async (playerDiscardTile: 牌): Promise<OtherPlayersTurnResult> => {
+  // 大明槓のあとの嶺上開花（ツモ和了）や槍槓で終わることもあるので、結果は手番のプレイヤーの結果のこともある
+  otherPlayersTurn = async (playerDiscardTile: 牌): Promise<TurnResult> => {
     let discardTile = playerDiscardTile;
 
     while (true) {
@@ -88,9 +83,21 @@ export class Turn {
         case "chankan":
           return new OtherPlayersTurnResult(otherPlayerCommand);
 
+        case "daiminkan": {
+          // 大明槓は嶺上牌をツモるので、そのあとはふつうの手番と同じ（嶺上開花のツモ和了・続けてのカン・打牌）
+          this.roundHand.setCurrentPlayer(otherPlayerCommand.who);
+          this.roundHand.executeCommand(otherPlayerCommand);
+
+          const result = await this.playerTurn();
+          if (result.playerWin) {
+            return result;
+          }
+          discardTile = discardedTileOf(result);
+          continue;
+        }
+
         case "pon":
         case "chi":
-        case "daiminkan":
           // 鳴いた人に手番を変更する
           this.roundHand.setCurrentPlayer(otherPlayerCommand.who);
           // 鳴きを実行
@@ -130,11 +137,39 @@ export class Turn {
     }
   }
 
-  // 槍槓できる人がいなければ null（本当に「ない」ことがあるので、型に書く）
-  private decideChankanCommand(command: Commands.AnKanCommand | Commands.KaKanCommand): Commands.ChankanRonCommand | null {
-    // todo 槍槓
-    logger.debug("槍槓は未実装", { kind: command.kind });
-    return null;
+  // 槍槓。カンした牌でロンできる人がいれば選ばせる。ロンが選ばれなければ null（本当に「ない」ことがあるので、型に書く）
+  private async decideChankanCommand(command: Commands.AnKanCommand | Commands.KaKanCommand): Promise<Commands.ChankanRonCommand | null> {
+    const kanPlayer = command.who;
+    const otherPlayers = this.roundHand.players.filter((player) => player.id !== kanPlayer.id);
+    const choices = listChankanChoices(kanPlayer, otherPlayers, command.tile, command.kind, this.roundHand.situation);
+
+    // ロンできる人がいなければ、聞かずに進める
+    if (choices.length === 1) {
+      return null;
+    }
+
+    const choice = await this.input.chooseOtherPlayersAction(this.roundHand, command.tile, choices);
+    ensureInChoices(choices, choice);
+    this.passRonOthers(choices, choice);
+
+    if (choice.kind === "nothing") {
+      return null;
+    }
+    if (choice.kind !== "ron") {
+      throw new CustomError({ message: "槍槓でロン以外が選ばれた", choice });
+    }
+
+    return new Commands.ChankanRonCommand(choice.who, kanPlayer.getDirectionOf(choice.who), command.tile);
+  }
+
+  // ロンできたのに選ばなかった人は、同巡内フリテンになる（ほかの人のポンやロンが選ばれた場合も含む）
+  private passRonOthers(choices: OtherPlayersChoice[], choice: OtherPlayersChoice): void {
+    choices.forEach((other) => {
+      if (other.kind === "ron" && !isSameChoice(other, choice)) {
+        other.who.passRon();
+        this.roundHand.events.publish({ type: "ron-passed", seat: other.who.seat });
+      }
+    });
   }
 
   // 他家に選ばせ、選んだものが一覧にあるかを確かめてからコマンドにする
@@ -152,13 +187,7 @@ export class Turn {
     const choice = await this.input.chooseOtherPlayersAction(this.roundHand, discardTile, choices);
     ensureInChoices(choices, choice);
 
-    // ロンできたのに選ばなかった人は、同巡内フリテンになる（ほかの人のポンやロンが選ばれた場合も含む）
-    choices.forEach((other) => {
-      if (other.kind === "ron" && !isSameChoice(other, choice)) {
-        other.who.passRon();
-        this.roundHand.events.publish({ type: "ron-passed", seat: other.who.seat });
-      }
-    });
+    this.passRonOthers(choices, choice);
 
     if (choice.kind === "nothing") {
       return new Commands.NothingCommand();
@@ -181,6 +210,15 @@ export class Turn {
     }
   }
 }
+
+// 手番のプレイヤーが捨てた牌（打牌かリーチの宣言牌）。和了でない手番の結果は、どちらかのはず
+const discardedTileOf = (result: TurnResult): 牌 => {
+  const command = result.command;
+  if (command.kind === "discard" || command.kind === "riichi") {
+    return command.tile;
+  }
+  throw new CustomError(result);
+};
 
 // 選んだものが一覧にあるかを確かめる（確かめるのはここだけ。種類ごとに確かめると書き漏らしやすい）
 const ensureInChoices = <T extends PlayerChoice | OtherPlayersChoice>(choices: T[], choice: T): void => {

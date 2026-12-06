@@ -82,7 +82,21 @@ test(`dora tiles after do kan from ${deadWallTile} deadWall is 6m8m`, () => {
   const tiles = Tile.parse(deadWallTile);
   const deadWall = new KingsWall(new Wall(tiles));
   deadWall.pickTile("1s");
+  deadWall.revealDora();
   expect(deadWall.doras.join("")).toBe("6m8m");
+});
+
+test("嶺上牌をとっても、カンドラをめくるまではドラは増えない（表示牌の位置はずれるが、同じ牌を指す）", () => {
+  const deadWall = new KingsWall(new Wall(Tile.parse(deadWallTile)));
+  deadWall.pickTile("1s");
+  expect(deadWall.doras.join("")).toBe("6m");
+
+  // 2回とってから2枚めくっても、同じ表示牌を指す
+  deadWall.pickTile("2s");
+  deadWall.revealDora();
+  deadWall.revealDora();
+  // 表示牌は 5m・7m・2p
+  expect(deadWall.doras.join("")).toBe("6m8m3p");
 });
 
 test("山が空なのに牌を取ると、undefined ではなく例外になる", () => {

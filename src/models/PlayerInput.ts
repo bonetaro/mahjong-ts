@@ -29,7 +29,7 @@ export interface PlayerInput {
   // 牌をツモったあとの行動（ツモ和了・暗槓・加槓・リーチ・打牌）
   choosePlayerAction(roundHand: GameRoundHand, player: GameRoundHandPlayer, choices: PlayerChoice[]): Promise<PlayerChoice>;
 
-  // 捨てられた牌に対する、他家の行動（何もしない・ロン・ポン・チー・大明槓）
+  // 捨てられた牌に対する、他家の行動（何もしない・ロン・ポン・チー・大明槓）。槍槓（加槓・暗槓した牌へのロン）もこれで聞く
   chooseOtherPlayersAction(roundHand: GameRoundHand, discardTile: 牌, choices: OtherPlayersChoice[]): Promise<OtherPlayersChoice>;
 
   // 鳴いたあとに捨てる牌（tiles から選ぶ）

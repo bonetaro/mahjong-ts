@@ -96,9 +96,7 @@ export const listOtherPlayersChoices = (
   tile: 牌,
   situation: HandSituation
 ): OtherPlayersChoice[] => {
-  // 打牌者から見た席の近さ（下家が1、対面が2、上家が3）
-  const distance = (player: GameRoundHandPlayer) => (player.index - discarder.index + 4) % 4;
-  const players = [...otherPlayers].sort((a, b) => distance(a) - distance(b));
+  const players = sortBySeatFrom(discarder, otherPlayers);
 
   const choices: OtherPlayersChoice[] = [{ kind: "nothing" }];
 
@@ -126,6 +124,34 @@ export const listOtherPlayersChoices = (
     });
 
   return choices;
+};
+
+// 加槓・暗槓した牌に対する、他家の選択肢（槍槓）。並びは 何もしない → ロン（カンした人に近い人から）
+// 加槓にはどの和了形でもロンできる。暗槓には国士無双でしかロンできない。フリテンならできない
+export const listChankanChoices = (
+  kanPlayer: GameRoundHandPlayer,
+  otherPlayers: GameRoundHandPlayer[],
+  tile: 牌,
+  kan: "ankan" | "kakan",
+  situation: HandSituation
+): OtherPlayersChoice[] => {
+  const canRob = (who: GameRoundHandPlayer): boolean => {
+    const result = who.judgeWin(tile, "ron", { ...situation, chankan: true });
+    return result !== null && (kan === "kakan" || result.decomposition.kind === "thirteen-orphans") && !who.isFuriten;
+  };
+
+  return [
+    { kind: "nothing" },
+    ...sortBySeatFrom(kanPlayer, otherPlayers)
+      .filter(canRob)
+      .map((who): OtherPlayersChoice => ({ kind: "ron", who })),
+  ];
+};
+
+// 牌を出した人から見て近い順（下家 → 対面 → 上家）に並べる
+const sortBySeatFrom = (from: GameRoundHandPlayer, players: GameRoundHandPlayer[]): GameRoundHandPlayer[] => {
+  const distance = (player: GameRoundHandPlayer) => (player.index - from.index + 4) % 4;
+  return [...players].sort((a, b) => distance(a) - distance(b));
 };
 
 // 2つの選択が同じか。オブジェクトが同じ（===）かではなく、中身で比べる

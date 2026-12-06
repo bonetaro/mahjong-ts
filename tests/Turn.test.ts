@@ -2,7 +2,8 @@ import { expect, test, vi } from "vitest";
 import { Game } from "../src/models/Game.js";
 import { GameOption } from "../src/models/GameOption.js";
 import { Person } from "../src/models/Person.js";
-import { AnKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
+import { AnKanMentsu, MinKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
+import type { GameEvent } from "../src/models/GameEvent.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import { DrawTile } from "../src/models/Tile.js";
 import { Turn } from "../src/models/Turn.js";
@@ -263,4 +264,130 @@ test("フリテンでも、ツモ和了はできる", async () => {
   input.playerActions.push({ kind: "tsumo" });
 
   expect((await turn.playerTurn()).command.kind).toBe("tsumo");
+});
+
+// ---- 槍槓・大明槓のあとの手番 ----
+
+// 東家が 1m をポンしていて、手牌に残した 1m で加槓できる（ツモは 9p）。南家は 1m・4m 待ちの平和
+const kakanSetup = () => {
+  const context = setup({ ...noReactionHands, east: "1m2m3m4m5m6m7m8m9m1p2p3p4p", draw: "9p", south: "2m3m4p5p6p7p8p9p2s3s4s5s5s" });
+  context.east.hand.removeTiles(["2m", "3m", "4m"]);
+  context.east.hand.openMentsuList.push(new MinKouMentsu("1m", "toTheLeft"));
+  return context;
+};
+
+test("加槓した牌でロンできる人がいれば、槍槓できる。槍槓されたらカンは成り立たず、局はロン和了で終わる", async () => {
+  const { input, roundHand, turn, east, south } = kakanSetup();
+  input.playerActions.push({ kind: "kakan", tile: "1m" });
+  input.otherPlayersActions.push({ kind: "ron", who: south });
+  const won: GameEvent[] = [];
+  roundHand.events.subscribeAll((event) => won.push(event));
+
+  const result = await turn.playerTurn();
+
+  expect(result.playerWin).toBe(true);
+  expect(result.command).toMatchObject({ kind: "chankan", tile: "1m" });
+  // カンは成り立たないので、明刻のまま
+  expect(east.hand.openMentsuList[0]).toBeInstanceOf(MinKouMentsu);
+  expect(won.map((event) => event.type)).toEqual([]);
+
+  roundHand.playerWinEnd(result);
+  expect(roundHand.result).toMatchObject({ kind: "ron", winner: south.seat, from: east.seat });
+  expect(won.find((event) => event.type === "won")).toMatchObject({
+    yaku: { yaku: [{ name: "槍槓", han: 1 }, { name: "平和" }] },
+  });
+});
+
+test("槍槓を見逃すと、カンが成り立ち、見逃した人はフリテンになる", async () => {
+  const { input, turn, east, south } = kakanSetup();
+  input.playerActions.push({ kind: "kakan", tile: "1m" }, { kind: "discard", tile: "9p" });
+  input.otherPlayersActions.push({ kind: "nothing" });
+
+  const result = await turn.playerTurn();
+
+  expect(result.command.kind).toBe("discard");
+  expect(east.hand.openMentsuList[0]).toBeInstanceOf(MinKanMentsu);
+  expect(south.isFuriten).toBe(true);
+  expect(input.isFinished).toBe(true);
+});
+
+test("暗槓した牌では、国士無双でしか槍槓できない", async () => {
+  // 南家は 1m 待ちの国士無双、西家は 1m・4m 待ちの平和。東家が 1m を暗槓する
+  const { input, turn, south, west } = setup({
+    ...noReactionHands,
+    east: "1m1m1m1m2m3m4m5m6m7m8m9m1p",
+    draw: "2p",
+    south: "9m1p9p1s9sewswwwnwwdgdrdrd",
+    west: "2m3m4p5p6p7p8p9p2s3s4s5s5s",
+  });
+  input.playerActions.push({ kind: "ankan", tile: "1m" });
+  input.otherPlayersActions.push({ kind: "ron", who: south });
+
+  const result = await turn.playerTurn();
+
+  expect(result.command).toMatchObject({ kind: "chankan", who: south });
+  // 西家は選択肢に出ないので、見逃したことにもならない
+  expect(west.isFuriten).toBe(false);
+});
+
+test("暗槓した牌でロンできるのが国士無双でなければ、聞かずにカンする", async () => {
+  const { input, turn, east } = setup({ ...noReactionHands, east: "1m1m1m1m2m3m4m5m6m7m8m9m1p", draw: "2p", west: "2m3m4p5p6p7p8p9p2s3s4s5s5s" });
+  input.playerActions.push({ kind: "ankan", tile: "1m" }, { kind: "discard", tile: "2p" });
+
+  const result = await turn.playerTurn();
+
+  expect(result.command.kind).toBe("discard");
+  expect(east.hand.openMentsuList[0]).toBeInstanceOf(AnKanMentsu);
+  expect(input.isFinished).toBe(true);
+});
+
+// 東家が東を捨てる。南家は東を3枚持っていて大明槓でき、カンすると白の単騎待ちになる
+const daiminkanHands = { ...noReactionHands, south: "ewewew2m3m4m5m6m7m1p2p3pwd" } as const;
+
+test("大明槓のあとの嶺上牌で、ツモ和了できる（嶺上開花）。明槓のカンドラはめくらない", async () => {
+  const { input, roundHand, turn, south } = setup(daiminkanHands);
+  vi.spyOn(roundHand, "pickKingsTile").mockReturnValue(new DrawTile("wd", true));
+  input.playerActions.push({ kind: "discard", tile: "ew" }, { kind: "tsumo" });
+  input.otherPlayersActions.push({ kind: "daiminkan", who: south });
+
+  await turn.playerTurn();
+  const result = await turn.otherPlayersTurn("ew");
+
+  expect(result.command).toMatchObject({ kind: "tsumo", who: south });
+  const won: GameEvent[] = [];
+  roundHand.events.subscribe("won", (event) => won.push(event));
+  roundHand.playerWinEnd(result);
+  expect(won[0]).toMatchObject({ rinshan: true, yaku: { yaku: expect.arrayContaining([{ name: "嶺上開花", han: 1 }]) } });
+  expect(roundHand.table.kingsWall.doras).toHaveLength(1);
+  expect(input.isFinished).toBe(true);
+});
+
+test("大明槓のあとは、ふつうの手番と同じに打牌を選び、その牌にほかの人が反応できる", async () => {
+  const { input, roundHand, turn, south } = setup(daiminkanHands);
+  vi.spyOn(roundHand, "pickKingsTile").mockReturnValue(new DrawTile("9s", true));
+  input.playerActions.push({ kind: "discard", tile: "ew" }, { kind: "discard", tile: "9s" });
+  input.otherPlayersActions.push({ kind: "daiminkan", who: south });
+
+  await turn.playerTurn();
+  const result = await turn.otherPlayersTurn("ew");
+
+  // 9s には誰も反応できないので、何もしないで終わる。手番は南家
+  expect(result.command.kind).toBe("nothing");
+  expect(roundHand.currentPlayer.id).toBe(south.id);
+  expect(south.discardTiles.map((tile) => tile.tile)).toEqual(["9s"]);
+  expect(input.isFinished).toBe(true);
+});
+
+test("フリテンの人は、槍槓できない（聞かずにカンする）", async () => {
+  const { input, turn, east, south } = kakanSetup();
+  // 南家は待ち牌の 4m を河に捨ててある
+  south.drawTile(new DrawTile("4m"));
+  south.discardTile("4m");
+  input.playerActions.push({ kind: "kakan", tile: "1m" }, { kind: "discard", tile: "9p" });
+
+  const result = await turn.playerTurn();
+
+  expect(result.command.kind).toBe("discard");
+  expect(east.hand.openMentsuList[0]).toBeInstanceOf(MinKanMentsu);
+  expect(input.isFinished).toBe(true);
 });

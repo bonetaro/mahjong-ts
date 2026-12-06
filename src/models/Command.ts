@@ -38,6 +38,8 @@ export class DiscardCommand extends BasePlayerCommand {
     this.who.sortHandTiles();
 
     roundHand.events.publish({ type: "tile-discarded", seat: this.who.seat, tile: this.tile });
+    // 大明槓・加槓のカンドラは、打牌のときにめくる
+    roundHand.revealPendingKanDora();
   }
 }
 
@@ -58,6 +60,7 @@ export class RiichiCommand extends BasePlayerCommand {
 
     roundHand.events.publish({ type: "riichi-declared", seat: this.who.seat, tile: this.tile });
     roundHand.events.publish({ type: "tile-discarded", seat: this.who.seat, tile: this.tile });
+    roundHand.revealPendingKanDora();
   }
 }
 
@@ -91,6 +94,8 @@ export class AnKanCommand extends BasePlayerCommand {
   execute(roundHand: GameRoundHand): void {
     this.furo();
     roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "ankan", tile: this.tile, from: null });
+    // 暗槓のカンドラは、すぐにめくる
+    roundHand.declareKan("ankan");
 
     // 打牌せずに嶺上牌をツモるので、もとのツモ牌を手牌に並べてからツモる（手牌は打牌のときにしか並べ替えないため）
     this.who.sortHandTiles();
@@ -130,6 +135,8 @@ export class KaKanCommand extends BasePlayerCommand {
   execute(roundHand: GameRoundHand): void {
     this.furo();
     roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "kakan", tile: this.tile, from: null });
+    // 加槓のカンドラは、打牌のときにめくる
+    roundHand.declareKan("minkan");
 
     // 暗槓と同じく、もとのツモ牌を手牌に並べてから嶺上牌をツモる
     this.who.sortHandTiles();
@@ -223,8 +230,10 @@ export class DaiMinKanCommand extends BaseOtherPlayersCommand {
 
     roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "daiminkan", tile: this.tile, from: this.whomPlayer(roundHand).seat });
 
-    // 嶺上牌をツモる
-    // todo 嶺上開花（ツモ和了）と続けてのカンは未対応。executeMeldCommand は打牌しか選ばせない
+    // 大明槓のカンドラは、打牌のときにめくる
+    roundHand.declareKan("minkan");
+
+    // 嶺上牌をツモる（そのあとの手番は、Turn がふつうの手番と同じように進める）
     roundHand.drawTile(this.who, roundHand.pickKingsTile());
   }
 }

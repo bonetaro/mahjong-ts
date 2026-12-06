@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { isSameChoice, listDiscardTiles, listOtherPlayersChoices, listPlayerChoices } from "../src/models/Choices.js";
+import { isSameChoice, listChankanChoices, listDiscardTiles, listOtherPlayersChoices, listPlayerChoices } from "../src/models/Choices.js";
 import { GameRoundHandPlayer } from "../src/models/GameRoundHandPlayer.js";
 import { ChiMentsu, MinKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { Person } from "../src/models/Person.js";
@@ -215,5 +215,29 @@ describe("isSameChoice", () => {
     expect(isSameChoice({ kind: "discard", tile: "1m" }, { kind: "discard", tile: "2m" })).toBe(false);
     expect(isSameChoice({ kind: "ron", who: b }, { kind: "ron", who: c })).toBe(false);
     expect(isSameChoice({ kind: "chi", who: b, tatsu: ["2m", "3m"] }, { kind: "chi", who: b, tatsu: ["4m", "5m"] })).toBe(false);
+  });
+});
+
+describe("槍槓の選択肢", () => {
+  test("手に役がなくても、槍槓（1翻）でロンできる", () => {
+    // 南家は 1m・4m 待ち。東の雀頭は場風なので平和にならず、手には役がない（南家・東場）
+    const kanPlayer = createPlayer(0, plainHand);
+    const south = createPlayer(1, "2m3m4p5p6p7p8p9p2s3s4sewew");
+
+    expect(south.judgeWin("1m", "ron", situation())).toBeNull();
+    expect(listChankanChoices(kanPlayer, [south], "1m", "kakan", situation())).toEqual([{ kind: "nothing" }, { kind: "ron", who: south }]);
+  });
+
+  test("暗槓には、国士無双でしかロンできない", () => {
+    const kanPlayer = createPlayer(0, plainHand);
+    const south = createPlayer(1, "9m1p9p1s9sewswwwnwwdgdrdrd");
+    const west = createPlayer(2, "2m3m4p5p6p7p8p9p2s3s4s5s5s");
+
+    expect(listChankanChoices(kanPlayer, [south, west], "1m", "ankan", situation())).toEqual([{ kind: "nothing" }, { kind: "ron", who: south }]);
+    expect(listChankanChoices(kanPlayer, [south, west], "1m", "kakan", situation())).toEqual([
+      { kind: "nothing" },
+      { kind: "ron", who: south },
+      { kind: "ron", who: west },
+    ]);
   });
 });

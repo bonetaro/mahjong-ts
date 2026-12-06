@@ -16,6 +16,7 @@ export const win = (tiles: string, overrides: Partial<WinInput> = {}): WinInput 
     doras: [],
     lastTile: false,
     rinshan: false,
+    chankan: false,
     ...overrides,
   };
 };

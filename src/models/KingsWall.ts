@@ -4,9 +4,15 @@ import { CustomError } from "../lib/CustomError.js";
 import { logger } from "../lib/logging.js";
 import type { 牌 } from "../types/MahjongTypes.js";
 
+// 最初のドラ表示牌の位置（王牌の先頭からの index）。カンドラの表示牌は、その2つ後ろずつ
+const FirstIndicatorIndex = 4;
+
 export class KingsWall {
   private _wall: Wall;
-  private _doraTileIndexList: number[] = [4]; // 王牌の先頭からのindex
+  // めくったドラ表示牌の数（最初の1枚と、カンドラ）
+  private _revealedCount = 1;
+  // 嶺上牌をとった数。とるたびに王牌の先頭が1枚減る（山の最後の牌を後ろに足す）ので、表示牌の位置が1つ前にずれる
+  private _pickedCount = 0;
 
   constructor(wall: Wall) {
     if (wall.tilesCount !== 14) {
@@ -18,23 +24,25 @@ export class KingsWall {
     logger.debug(`ドラ: ${this.doras.map((x) => Tile.toEmojiMoji(x)).join(" ")}`);
   }
 
-  get doras(): 牌[] {
-    return this._doraTileIndexList.map((doraIndex) => Tile.nextTile(this._wall.tile(doraIndex)));
+  // ドラ表示牌の位置は、配列で持たずに、めくった数ととった数から計算する（持つ状態を減らすと、食い違いが起きにくい）
+  private get indicatorIndexes(): number[] {
+    return Array.from({ length: this._revealedCount }, (_, index) => FirstIndicatorIndex + index * 2 - this._pickedCount);
   }
 
-  // 引数のtileは王牌に追加する牌
-  pickTile(tile: 牌): 牌 {
-    // todo ドラを増やすタイミング
-    this.increaseDora();
+  get doras(): 牌[] {
+    return this.indicatorIndexes.map((index) => Tile.nextTile(this._wall.tile(index)));
+  }
 
+  // 嶺上牌をとる。引数の tile は、王牌を14枚に保つために足す牌（山の最後の牌）
+  // カンドラはめくらない（めくる時期はカンの種類で違うので、局が revealDora を呼ぶ）
+  pickTile(tile: 牌): 牌 {
     this._wall.pushTile(tile);
+    this._pickedCount++;
     return this._wall.pickTile();
   }
 
-  increaseDora(): void {
-    this._doraTileIndexList.push(this._doraTileIndexList[this._doraTileIndexList.length - 1] + 2);
-
-    // 王牌から1枚とるので、ドラのindexも一つ前ににずらす
-    this._doraTileIndexList = this._doraTileIndexList.map((doraIndex) => doraIndex - 1);
+  // カンドラを1枚めくる
+  revealDora(): void {
+    this._revealedCount++;
   }
 }

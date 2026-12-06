@@ -385,7 +385,7 @@ describe("役満", () => {
   });
 });
 
-describe("状況役（海底摸月・河底撈魚・嶺上開花）", () => {
+describe("状況役（海底摸月・河底撈魚・嶺上開花・槍槓）", () => {
   // 鳴いていて、手には役がない形（東の単騎待ち。南家・東場）
   const melds: MeldSnapshot[] = [{ kind: "chi", tile: "1p", tatsu: ["2p", "3p"] }];
   const openHand = "1m2m3m4m5m6m7s8s9sewew";
@@ -406,6 +406,10 @@ describe("状況役（海底摸月・河底撈魚・嶺上開花）", () => {
   test("嶺上牌でツモ和了すると嶺上開花（鳴いていても1翻）。山が残っていなくても海底摸月にはならない", () => {
     expect(judgeYaku(win(openHand, { melds, method: "tsumo", rinshan: true }))).toMatchObject({ yaku: [{ name: "嶺上開花", han: 1 }] });
     expect(judgeYaku(win(openHand, { melds, method: "tsumo", rinshan: true, lastTile: true }))).toMatchObject({ yaku: [{ name: "嶺上開花" }] });
+  });
+
+  test("加槓・暗槓した牌でロン和了すると槍槓（鳴いていても1翻）", () => {
+    expect(judgeYaku(win(openHand, { melds, chankan: true }))).toMatchObject({ yaku: [{ name: "槍槓", han: 1 }] });
   });
 
   test("門前で山の最後の牌をツモ和了すると、門前清自摸和と海底摸月の両方", () => {

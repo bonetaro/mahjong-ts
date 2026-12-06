@@ -93,6 +93,7 @@ export class GameRoundHandPlayer {
       doras: situation.doras,
       lastTile: situation.restTilesCount === 0,
       rinshan: method === "tsumo" && this.hand.drawingTile?.kingsTile === true,
+      chankan: method === "ron" && situation.chankan,
     });
   }
 

@@ -24,6 +24,8 @@ export type WinInput = {
   readonly lastTile: boolean;
   // 嶺上牌（カンのあとに王牌からツモる牌）でのツモ和了か
   readonly rinshan: boolean;
+  // 槍槓（加槓・暗槓した牌でのロン）か
+  readonly chankan: boolean;
 };
 
 // 1つの分け方について、役の条件を確かめるための材料
@@ -140,6 +142,7 @@ export const YakuList: readonly Yaku[] = [
   { name: "海底摸月", han: 1, openHan: 1, test: (context) => context.method === "tsumo" && context.lastTile && !context.rinshan },
   { name: "河底撈魚", han: 1, openHan: 1, test: (context) => context.method === "ron" && context.lastTile },
   { name: "嶺上開花", han: 1, openHan: 1, test: (context) => context.method === "tsumo" && context.rinshan },
+  { name: "槍槓", han: 1, openHan: 1, test: (context) => context.method === "ron" && context.chankan },
   // ---- 手の形で付く役 ----
   {
     name: PinfuName,
