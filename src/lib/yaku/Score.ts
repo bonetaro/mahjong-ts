@@ -18,7 +18,8 @@ const limitsByHan: readonly { readonly han: number; readonly limit: Limit; reado
   { han: 5, limit: "mangan", points: 2000 },
 ];
 
-const ManganPoints = 2000;
+// 満貫の基本点（流し満貫の精算にも使う）
+export const ManganPoints = 2000;
 const YakumanPoints = 8000;
 
 /**

@@ -1,5 +1,5 @@
 import type { FourMembers, PlayerIndex } from "../types/MahjongTypes.js";
-import type { WinPoints } from "../lib/yaku/Score.js";
+import { ManganPoints, type WinPoints, winPoints } from "../lib/yaku/Score.js";
 
 // 局の精算（局の結果から、点の増減・次の本場・供託・連荘かを決める）
 // ルールの判断だけを行う純粋な関数にする（入力だけで結果が決まり、何も書き換えない）。当てはめるのは Game の仕事
@@ -8,6 +8,7 @@ import type { WinPoints } from "../lib/yaku/Score.js";
 // | 親が和了         | 和了の点・本場・供託             | 連荘                                | +1     |
 // | 子が和了         | 和了の点・本場・供託             | 次の人へ                            | 0      |
 // | 流局（山が尽きた）| ノーテン罰符（場に3000点）       | 親がテンパイなら連荘、ノーテンなら次へ | +1     |
+// | 流し満貫         | 満貫ツモの点（ノーテン罰符の代わり。本場・供託はもらわない） | 親がテンパイなら連荘 | +1 |
 // | 途中流局         | なし                             | 連荘                                | +1     |
 //
 // リーチ棒：リーチが成立した人は1000点を供託に出す。和了した人がもらい、流局なら次の局に持ち越す
@@ -29,7 +30,8 @@ export type AbortiveDrawReason = "nine-terminals" | "four-winds" | "four-riichi"
 export type HandResult =
   | { readonly kind: "tsumo"; readonly winner: PlayerIndex; readonly points: WinPoints }
   | { readonly kind: "ron"; readonly winner: PlayerIndex; readonly from: PlayerIndex; readonly points: WinPoints }
-  | { readonly kind: "exhaustive-draw"; readonly tenpai: readonly PlayerIndex[] }
+  // 流局（山が尽きた）。nagashi は流し満貫の人の席（いなければ空）
+  | { readonly kind: "exhaustive-draw"; readonly tenpai: readonly PlayerIndex[]; readonly nagashi: readonly PlayerIndex[] }
   | { readonly kind: "abortive-draw"; readonly reason: AbortiveDrawReason };
 
 export type HandSettlement = {
@@ -77,9 +79,19 @@ export const settleHand = (
     }
 
     case "exhaustive-draw": {
-      // ノーテン罰符：テンパイの人とノーテンの人がどちらもいるときだけ。ノーテンの人が等分して払い、テンパイの人が等分して受け取る
       const tenpaiCount = result.tenpai.length;
-      if (tenpaiCount > 0 && tenpaiCount < 4) {
+      if (result.nagashi.length > 0) {
+        // 流し満貫：ノーテン罰符の代わりに、流し満貫の人ごとに満貫ツモの点を3人から受け取る（本場の点・供託はもらわない）
+        result.nagashi.forEach((winner) => {
+          const points = winPoints(ManganPoints, winner === DealerSeat, "tsumo");
+          Seats.filter((seat) => seat !== winner).forEach((seat) => {
+            const payment = tsumoPayment(points, seat);
+            deltas[seat] -= payment;
+            deltas[winner] += payment;
+          });
+        });
+      } else if (tenpaiCount > 0 && tenpaiCount < 4) {
+        // ノーテン罰符：テンパイの人とノーテンの人がどちらもいるときだけ。ノーテンの人が等分して払い、テンパイの人が等分して受け取る
         Seats.forEach((seat) => {
           deltas[seat] += result.tenpai.includes(seat) ? NotenPenalty / tenpaiCount : -NotenPenalty / (4 - tenpaiCount);
         });

@@ -62,7 +62,7 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
       return [`${fullName(event.seat)}が${how}`, hand, ...uraDoras, formatYaku(event.yaku), ...score].join("\n");
     }
     case "exhaustive-draw":
-      return "流局しました";
+      return ["流局しました", ...event.nagashi.map((seat) => `${fullName(seat)}の流し満貫です`)].join("\n");
     case "abortive-draw": {
       if (event.reason === "nine-terminals") {
         const emojis = Tile.toEmojiArray([...event.hand]);
@@ -86,7 +86,8 @@ const formatResult = (result: HandResult, fullName: (seat: number) => string): s
       return `${fullName(result.winner)}のロン和了（${fullName(result.from)}から）`;
     case "exhaustive-draw": {
       const tenpai = result.tenpai.length > 0 ? result.tenpai.map((seat) => fullName(seat)).join("、") : "なし";
-      return `流局（テンパイ: ${tenpai}）`;
+      const nagashi = result.nagashi.length > 0 ? `、流し満貫: ${result.nagashi.map((seat) => fullName(seat)).join("、")}` : "";
+      return `流局（テンパイ: ${tenpai}${nagashi}）`;
     }
     case "abortive-draw":
       return `途中流局（${abortiveDrawNames[result.reason]}）`;

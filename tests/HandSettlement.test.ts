@@ -46,20 +46,41 @@ describe("流局", () => {
     ["全員テンパイ", [0, 1, 2, 3], [0, 0, 0, 0]],
     ["全員ノーテン", [], [0, 0, 0, 0]],
   ])("%s のノーテン罰符", (_, tenpai, deltas) => {
-    expect(settleHand({ kind: "exhaustive-draw", tenpai }, { honba: 0, kyotaku: 0, riichi: [] }).deltas).toEqual(deltas);
+    expect(settleHand({ kind: "exhaustive-draw", tenpai, nagashi: [] }, { honba: 0, kyotaku: 0, riichi: [] }).deltas).toEqual(deltas);
   });
 
   test("親がテンパイなら連荘、ノーテンなら親が移る。本場はどちらも積み、供託は持ち越す", () => {
-    expect(settleHand({ kind: "exhaustive-draw", tenpai: [0] }, { honba: 1, kyotaku: 2, riichi: [] })).toMatchObject({
+    expect(settleHand({ kind: "exhaustive-draw", tenpai: [0], nagashi: [] }, { honba: 1, kyotaku: 2, riichi: [] })).toMatchObject({
       renchan: true,
       honba: 2,
       kyotaku: 2,
     });
-    expect(settleHand({ kind: "exhaustive-draw", tenpai: [1] }, { honba: 1, kyotaku: 2, riichi: [] })).toMatchObject({
+    expect(settleHand({ kind: "exhaustive-draw", tenpai: [1], nagashi: [] }, { honba: 1, kyotaku: 2, riichi: [] })).toMatchObject({
       renchan: false,
       honba: 2,
       kyotaku: 2,
     });
+  });
+});
+
+describe("流し満貫", () => {
+  test.each<[string, PlayerIndex[], PlayerIndex[], number[]]>([
+    ["親の流し満貫（4000点オール）", [0], [], [12000, -4000, -4000, -4000]],
+    ["子の流し満貫（親が4000点、子が2000点）", [1], [], [-4000, 8000, -2000, -2000]],
+    ["テンパイの人がいても、ノーテン罰符は払わない", [1], [0, 1], [-4000, 8000, -2000, -2000]],
+    ["2人なら、それぞれが満貫ツモの点をもらう", [0, 2], [], [12000 - 4000, -4000 - 2000, -4000 + 8000, -4000 - 2000]],
+  ])("%s", (_, nagashi, tenpai, deltas) => {
+    expect(settleHand({ kind: "exhaustive-draw", tenpai, nagashi }, { honba: 0, kyotaku: 0, riichi: [] }).deltas).toEqual(deltas);
+  });
+
+  test("本場の点と供託はもらわない。本場は積み、供託は持ち越し、連荘は親がテンパイかで決まる", () => {
+    expect(settleHand({ kind: "exhaustive-draw", tenpai: [], nagashi: [0] }, { honba: 2, kyotaku: 1, riichi: [] })).toEqual({
+      deltas: [12000, -4000, -4000, -4000],
+      renchan: false,
+      honba: 3,
+      kyotaku: 1,
+    });
+    expect(settleHand({ kind: "exhaustive-draw", tenpai: [0], nagashi: [1] }, { honba: 0, kyotaku: 0, riichi: [] })).toMatchObject({ renchan: true });
   });
 });
 
@@ -101,7 +122,9 @@ test("性質：点の合計は変わらない", () => {
       .tuple(seat, seat, points)
       .filter(([winner, from]) => winner !== from)
       .map(([winner, from, points]) => ({ kind: "ron" as const, winner, from, points: { kind: "ron" as const, points } })),
-    fc.subarray<PlayerIndex>([0, 1, 2, 3]).map((tenpai) => ({ kind: "exhaustive-draw" as const, tenpai })),
+    fc
+      .tuple(fc.subarray<PlayerIndex>([0, 1, 2, 3]), fc.subarray<PlayerIndex>([0, 1, 2, 3]))
+      .map(([tenpai, nagashi]) => ({ kind: "exhaustive-draw" as const, tenpai, nagashi })),
     fc
       .constantFrom<AbortiveDrawReason>("nine-terminals", "four-winds", "four-riichi", "four-kans")
       .map((reason) => ({ kind: "abortive-draw" as const, reason }))

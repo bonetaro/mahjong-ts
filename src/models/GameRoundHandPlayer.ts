@@ -125,6 +125,11 @@ export class GameRoundHandPlayer {
     return this._discardTiles;
   }
 
+  // 流し満貫か（流局のときに見る）：河の牌がすべて么九牌で、どれも鳴かれていない。自分が鳴いていてもよい
+  get isNagashiMangan(): boolean {
+    return this._discardTiles.length > 0 && this._discardTiles.every((discard) => Tile.isTerminalOrHonourTile(discard.tile) && !discard.meld);
+  }
+
   get discardStatus(): string {
     let status = "";
 

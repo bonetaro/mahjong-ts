@@ -132,7 +132,7 @@ test("流局で親だけがテンパイなら、ノーテン罰符を受け取�
 
   await game.roundHandLoop();
 
-  expect(game.currentRoundHand.result).toEqual({ kind: "exhaustive-draw", tenpai: [0] });
+  expect(game.currentRoundHand.result).toEqual({ kind: "exhaustive-draw", tenpai: [0], nagashi: [] });
   expect(persons.map((person) => game.scoreBoard.scoreOf(person))).toEqual([28000, 24000, 24000, 24000]);
 
   expect(await game.nextRoundHand()).toBe(true);

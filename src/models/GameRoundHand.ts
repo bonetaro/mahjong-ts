@@ -382,8 +382,9 @@ export class GameRoundHand {
   // todo 待ちの牌を自分で4枚とも持っている形などの細かい例外は、まだ扱わない
   drawEnd(): void {
     const tenpai = this.players.filter((player) => player.hand.calculateShanten() === 0).map((player) => player.seat);
-    this._result = { kind: "exhaustive-draw", tenpai };
+    const nagashi = this.players.filter((player) => player.isNagashiMangan).map((player) => player.seat);
+    this._result = { kind: "exhaustive-draw", tenpai, nagashi };
 
-    this.events.publish({ type: "exhaustive-draw" });
+    this.events.publish({ type: "exhaustive-draw", nagashi });
   }
 }

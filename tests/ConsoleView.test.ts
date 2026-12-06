@@ -179,7 +179,7 @@ test("ConsoleView は、局開始の出来事で名前を覚え、以降の出�
 test("局の終わりは、結果と、席ごとの点の増減・精算後の持ち点、連荘かを出す", () => {
   const event: GameEvent = {
     type: "round-hand-ended",
-    result: { kind: "exhaustive-draw", tenpai: [0] },
+    result: { kind: "exhaustive-draw", tenpai: [0], nagashi: [] },
     deltas: [3000, -1000, -1000, -1000],
     scores: [28000, 24000, 24000, 24000],
     renchan: true,
@@ -207,7 +207,7 @@ test("局の結果の要約：ロンは振り込んだ人、流局でテンパ�
     honba: 0,
     kyotaku: 0,
   };
-  const draw: GameEvent = { ...ron, result: { kind: "exhaustive-draw", tenpai: [] } };
+  const draw: GameEvent = { ...ron, result: { kind: "exhaustive-draw", tenpai: [], nagashi: [] } };
 
   expect(formatEvent(ron, names).split("\n")).toEqual([
     "局の結果: 南家 Bさんのロン和了（東家 Aさんから）",
@@ -219,8 +219,16 @@ test("局の結果の要約：ロンは振り込んだ人、流局でテンパ�
   ]);
   expect(formatEvent(draw, names).split("\n")[0]).toBe("局の結果: 流局（テンパイ: なし）");
 
+  const nagashi: GameEvent = { ...ron, result: { kind: "exhaustive-draw", tenpai: [1], nagashi: [0, 2] } };
+  expect(formatEvent(nagashi, names).split("\n")[0]).toBe("局の結果: 流局（テンパイ: 南家 Bさん、流し満貫: 東家 Aさん、西家 Cさん）");
+
   const abortive: GameEvent = { ...ron, result: { kind: "abortive-draw", reason: "four-riichi" } };
   expect(formatEvent(abortive, names).split("\n")[0]).toBe("局の結果: 途中流局（四家立直）");
+});
+
+test("流局は、流し満貫の人がいれば続けて出す", () => {
+  expect(formatEvent({ type: "exhaustive-draw", nagashi: [] }, names)).toBe("流局しました");
+  expect(formatEvent({ type: "exhaustive-draw", nagashi: [1] }, names).split("\n")).toEqual(["流局しました", "南家 Bさんの流し満貫です"]);
 });
 
 test("途中流局は理由を出し、九種九牌なら流局にした人と手牌も出す", () => {

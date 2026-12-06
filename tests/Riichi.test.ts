@@ -134,7 +134,7 @@ test("リーチ棒：リーチした人は1000点を出し、和了した人が�
     kyotaku: 0,
   });
   // 東家だけがリーチしてテンパイで流局
-  expect(settleHand({ kind: "exhaustive-draw", tenpai: [0] }, { honba: 0, kyotaku: 0, riichi: [0] })).toMatchObject({
+  expect(settleHand({ kind: "exhaustive-draw", tenpai: [0], nagashi: [] }, { honba: 0, kyotaku: 0, riichi: [0] })).toMatchObject({
     deltas: [2000, -1000, -1000, -1000],
     kyotaku: 1,
   });
@@ -194,7 +194,7 @@ test("リーチして流局すると、1000点を出して供託が1本になる
   // 東家が聞かれたのはリーチのときだけ。リーチの後はツモ切りしか選べないので、聞かれない
   expect(asked.filter((seat) => seat === 0)).toHaveLength(1);
   expect(roundHand.players[0].isRiichi).toBe(true);
-  expect(roundHand.result).toEqual({ kind: "exhaustive-draw", tenpai: [0] });
+  expect(roundHand.result).toEqual({ kind: "exhaustive-draw", tenpai: [0], nagashi: [] });
   // ノーテン罰符 +3000、リーチ棒 -1000
   expect(persons.map((person) => game.scoreBoard.scoreOf(person))).toEqual([27000, 24000, 24000, 24000]);
   expect(game.kyotaku).toBe(1);

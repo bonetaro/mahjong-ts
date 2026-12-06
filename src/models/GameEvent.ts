@@ -88,8 +88,8 @@ export type GameEvent =
       // 裏ドラ（ドラになる牌）。リーチした人の和了のときだけ見せる（リーチでなければ空）
       readonly uraDoras: readonly 牌[];
     } & ({ readonly method: "tsumo"; readonly rinshan: boolean } | { readonly method: "ron"; readonly from: PlayerIndex }))
-  // 流局（山が尽きた）
-  | { readonly type: "exhaustive-draw" }
+  // 流局（山が尽きた）。nagashi は流し満貫の人の席（いなければ空）
+  | { readonly type: "exhaustive-draw"; readonly nagashi: readonly PlayerIndex[] }
   // 途中流局。九種九牌なら、流局にした人と手牌（ツモ牌を含む14枚）も載せる
   | ({ readonly type: "abortive-draw" } & (
       | { readonly reason: "nine-terminals"; readonly seat: PlayerIndex; readonly hand: readonly 牌[] }
