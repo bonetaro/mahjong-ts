@@ -8,6 +8,7 @@ import type { WinPoints } from "../lib/yaku/Score.js";
 // | 親が和了         | 和了の点・本場・供託             | 連荘                                | +1     |
 // | 子が和了         | 和了の点・本場・供託             | 次の人へ                            | 0      |
 // | 流局（山が尽きた）| ノーテン罰符（場に3000点）       | 親がテンパイなら連荘、ノーテンなら次へ | +1     |
+// | 途中流局         | なし                             | 連荘                                | +1     |
 //
 // リーチ棒：リーチが成立した人は1000点を供託に出す。和了した人がもらい、流局なら次の局に持ち越す
 
@@ -21,11 +22,15 @@ export const NotenPenalty = 3000; // ノーテン罰符（場に）
 const DealerSeat: PlayerIndex = 0;
 const Seats: readonly PlayerIndex[] = [0, 1, 2, 3];
 
+// 途中流局の理由。九種九牌・四風連打・四家立直・四開槓
+export type AbortiveDrawReason = "nine-terminals" | "four-winds" | "four-riichi" | "four-kans";
+
 // 局の結果。人は席の番号で表す。和了なら、誰がいくら払うか（points。本場・供託は含まない）も持つ
 export type HandResult =
   | { readonly kind: "tsumo"; readonly winner: PlayerIndex; readonly points: WinPoints }
   | { readonly kind: "ron"; readonly winner: PlayerIndex; readonly from: PlayerIndex; readonly points: WinPoints }
-  | { readonly kind: "exhaustive-draw"; readonly tenpai: readonly PlayerIndex[] };
+  | { readonly kind: "exhaustive-draw"; readonly tenpai: readonly PlayerIndex[] }
+  | { readonly kind: "abortive-draw"; readonly reason: AbortiveDrawReason };
 
 export type HandSettlement = {
   readonly deltas: Readonly<FourMembers<number>>; // 席ごとの点の増減
@@ -83,6 +88,10 @@ export const settleHand = (
       // 親がテンパイなら連荘。本場は、親が移ってもいつも積む。供託は次の局に持ち越す
       return { deltas, renchan: result.tenpai.includes(DealerSeat), honba: honba + 1, kyotaku };
     }
+
+    case "abortive-draw":
+      // 途中流局：ノーテン罰符はなく、親はそのまま（連荘）。本場を積み、供託（リーチ棒も）は次の局に持ち越す
+      return { deltas, renchan: true, honba: honba + 1, kyotaku };
   }
 };
 

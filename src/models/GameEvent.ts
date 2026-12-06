@@ -1,4 +1,4 @@
-import type { HandResult } from "./HandSettlement.js";
+import type { AbortiveDrawReason, HandResult } from "./HandSettlement.js";
 import type { FuResult } from "../lib/yaku/Fu.js";
 import type { Limit, WinPoints } from "../lib/yaku/Score.js";
 import type { MeldSnapshot } from "./Mentsu.js";
@@ -89,4 +89,9 @@ export type GameEvent =
       readonly uraDoras: readonly 牌[];
     } & ({ readonly method: "tsumo"; readonly rinshan: boolean } | { readonly method: "ron"; readonly from: PlayerIndex }))
   // 流局（山が尽きた）
-  | { readonly type: "exhaustive-draw" };
+  | { readonly type: "exhaustive-draw" }
+  // 途中流局。九種九牌なら、流局にした人と手牌（ツモ牌を含む14枚）も載せる
+  | ({ readonly type: "abortive-draw" } & (
+      | { readonly reason: "nine-terminals"; readonly seat: PlayerIndex; readonly hand: readonly 牌[] }
+      | { readonly reason: Exclude<AbortiveDrawReason, "nine-terminals"> }
+    ));

@@ -15,4 +15,6 @@ export type HandSituation = {
   readonly chankan: boolean;
   // まだ誰も鳴いていないか（ポン・チー・カン。暗槓も含む）。自分がまだ牌を捨てていなければ第一巡（ダブルリーチ・天和・地和）
   readonly noCallsYet: boolean;
+  // この局でしたカンの数（全員の合計）。4回したら、それ以上カンできない（嶺上牌は4枚）
+  readonly kanCount: number;
 };

@@ -5,14 +5,24 @@ import type { OtherPlayersChoice, PlayerChoice } from "./PlayerInput.js";
 import type { 牌 } from "../types/MahjongTypes.js";
 import { KyotakuPoints } from "./HandSettlement.js";
 import type { HandSituation } from "./HandSituation.js";
+import { Tile } from "./Tile.js";
 
 // リーチできるのは、山が4枚以上残っているとき（自分のツモがまだ残っている）
 const MinRestTilesForRiichi = 4;
 
+// カンは局の中で4回まで（嶺上牌が4枚しかない）
+export const MaxKanCount = 4;
+
+// 九種九牌で流局にできるのは、么九牌が9種以上あるとき
+const MinNineTerminalsKinds = 9;
+
+// カンできるか：山が残っていて（最後の牌の後は嶺上牌をツモれない）、まだ4回カンしていない
+const canKan = (situation: HandSituation): boolean => situation.restTilesCount > 0 && situation.kanCount < MaxKanCount;
+
 // 選べるものを、1つずつ並べた一覧にする（何が選べるかはルールなので、UI ではなくモデルが決める）
 // UI は一覧を見せて1つ選んで返すだけ。ゲームの側は、返ってきたものが一覧にあるか（isSameChoice）だけを確かめる
 
-// 手番のプレイヤー（牌をツモったあと）の選択肢。並びは ツモ → 暗槓 → 加槓 → リーチ → 打牌
+// 手番のプレイヤー（牌をツモったあと）の選択肢。並びは ツモ → 九種九牌 → 暗槓 → 加槓 → リーチ → 打牌
 // situation は局の状況（場風・山の残り枚数など。役があるか＝和了できるか、リーチ・カンできるかに使う）
 export const listPlayerChoices = (player: GameRoundHandPlayer, situation: HandSituation): PlayerChoice[] => {
   const hand = player.hand;
@@ -25,12 +35,14 @@ export const listPlayerChoices = (player: GameRoundHandPlayer, situation: HandSi
     choices.push({ kind: "tsumo" });
   }
 
-  // 山の最後の牌をツモったあとは、カンできない（嶺上牌をツモれない）
-  const canKan = situation.restTilesCount > 0;
+  // 九種九牌。続けて和了を目指すこともできる（打牌の選択肢も残す）
+  if (canDeclareNineTerminals(player, situation)) {
+    choices.push({ kind: "nine-terminals" });
+  }
 
   // リーチの後は、ツモ和了・待ちが変わらない暗槓・ツモ切りだけ
   if (player.isRiichi) {
-    if (canKan) {
+    if (canKan(situation)) {
       choices.push(...listAnkanTilesAfterRiichi(player).map((tile): PlayerChoice => ({ kind: "ankan", tile })));
     }
 
@@ -43,7 +55,7 @@ export const listPlayerChoices = (player: GameRoundHandPlayer, situation: HandSi
   }
 
   // 暗槓・加槓。どちらになるかは牌と手牌から決まるので、選択肢の時点で分けておく
-  if (canKan) {
+  if (canKan(situation)) {
     const kanCalculator = new KanCalculator(hand);
     choices.push(...kanCalculator.getAnkanCandidateTiles().map((tile): PlayerChoice => ({ kind: "ankan", tile })));
     choices.push(...kanCalculator.getKakanCandidateTiles().map((tile): PlayerChoice => ({ kind: "kakan", tile })));
@@ -60,6 +72,10 @@ export const listPlayerChoices = (player: GameRoundHandPlayer, situation: HandSi
 
   return choices;
 };
+
+// 九種九牌で流局にできるか：第一巡（自分がまだ牌を捨てておらず、誰も鳴いていない）で、手牌（ツモ牌を含む14枚）に么九牌が9種以上
+const canDeclareNineTerminals = (player: GameRoundHandPlayer, situation: HandSituation): boolean =>
+  player.isFirstTurn(situation) && new Set(player.hand.tiles.filter((tile) => Tile.isTerminalOrHonourTile(tile))).size >= MinNineTerminalsKinds;
 
 // リーチを宣言できるか（捨てる牌の条件は別）：門前、まだリーチしていない、山が4枚以上、局の始まりの持ち点が1000点以上
 const canDeclareRiichi = (player: GameRoundHandPlayer, restTilesCount: number): boolean =>
@@ -90,11 +106,13 @@ export const listDiscardTiles = (player: GameRoundHandPlayer): 牌[] => [...new 
 
 // 捨てられた牌に対する、他家の選択肢。並びは 何もしない → ロン → ポン → 大明槓 → チー
 // ロンは鳴きより優先するので先に並べる。同じ種類の中では、打牌者に近い人（下家 → 対面 → 上家）から並べる
+// ronOnly は、ロンされなければ途中流局になる打牌（四風連打・四家立直・四開槓）か。そのときは鳴きを出さない
 export const listOtherPlayersChoices = (
   discarder: GameRoundHandPlayer,
   otherPlayers: GameRoundHandPlayer[],
   tile: 牌,
-  situation: HandSituation
+  situation: HandSituation,
+  ronOnly = false
 ): OtherPlayersChoice[] => {
   const players = sortBySeatFrom(discarder, otherPlayers);
 
@@ -107,14 +125,18 @@ export const listOtherPlayersChoices = (
     ...players.filter((who) => who.judgeWin(tile, "ron", situation) !== null && !who.isFuriten).map((who): OtherPlayersChoice => ({ kind: "ron", who }))
   );
 
-  // ここから下は鳴き。リーチしている人は鳴けない。最後の捨て牌（山が残っていない）は誰も鳴けない
-  const canMeld = situation.restTilesCount > 0 ? players.filter((who) => !who.isRiichi) : [];
+  // ここから下は鳴き。リーチしている人は鳴けない。最後の捨て牌（山が残っていない）と、途中流局になる打牌は誰も鳴けない
+  const canMeld = situation.restTilesCount > 0 && !ronOnly ? players.filter((who) => !who.isRiichi) : [];
 
   // ポン
   choices.push(...canMeld.filter((who) => new PonCalculator(who.hand).canPon(tile)).map((who): OtherPlayersChoice => ({ kind: "pon", who })));
 
-  // 大明槓
-  choices.push(...canMeld.filter((who) => new KanCalculator(who.hand).canDaiminkan(tile)).map((who): OtherPlayersChoice => ({ kind: "daiminkan", who })));
+  // 大明槓（4回カンした後はできない）
+  choices.push(
+    ...(canKan(situation) ? canMeld : [])
+      .filter((who) => new KanCalculator(who.hand).canDaiminkan(tile))
+      .map((who): OtherPlayersChoice => ({ kind: "daiminkan", who }))
+  );
 
   // チー。打牌者の下家（打牌者が上家にあたる人）だけができる。塔子ごとに選択肢にする
   canMeld

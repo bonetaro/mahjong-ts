@@ -9,11 +9,11 @@ import { CustomError } from "../lib/CustomError.js";
 import { logger } from "../lib/logging.js";
 import * as Commands from "./Command.js";
 import type { PlayerInput } from "./PlayerInput.js";
-import { listDiscardTiles } from "./Choices.js";
+import { listDiscardTiles, MaxKanCount } from "./Choices.js";
 import { EventBus } from "../lib/EventBus.js";
 import type { GameEvent, WonScore, WonYaku } from "./GameEvent.js";
 import { winPoints } from "../lib/yaku/Score.js";
-import type { HandResult } from "./HandSettlement.js";
+import type { AbortiveDrawReason, HandResult } from "./HandSettlement.js";
 import type { HandSituation } from "./HandSituation.js";
 
 // 局
@@ -50,9 +50,10 @@ export class GameRoundHand {
     return this._result !== null;
   }
 
-  // 流局
+  // 流局（途中流局も含む）
   get isDraw(): boolean {
-    return this._result?.kind === "exhaustive-draw";
+    const kind = this._result?.kind;
+    return kind === "exhaustive-draw" || kind === "abortive-draw";
   }
 
   get currentPlayer(): GameRoundHandPlayer {
@@ -78,7 +79,36 @@ export class GameRoundHand {
       restTilesCount: this.table.restTilesCount,
       chankan: false,
       noCallsYet: this._noCallsYet,
+      kanCount: this.kanOwners().length,
     };
+  }
+
+  // この局でしたカンを、カンした人の席で並べる（1回のカンにつき1つ。数と、何人でしたかに使う）
+  private kanOwners(): PlayerIndex[] {
+    return this.players.flatMap((player) =>
+      player.hand.openMentsuList.filter((mentsu) => ["ankan", "daiminkan", "kakan"].includes(mentsu.toSnapshot().kind)).map(() => player.seat)
+    );
+  }
+
+  // いま捨てられた牌が、ロンされなければ途中流局になるか。なるならその理由、ならなければ null
+  // 四風連打：誰も鳴かずに、4人の最初の打牌が同じ風牌。四家立直：4人ともリーチした
+  // 四開槓：4回のカンを2人以上でした（1人で4回なら四槓子のテンパイなので続ける。もうカンはできない）
+  abortiveDrawReasonAfterDiscard(): Exclude<AbortiveDrawReason, "nine-terminals"> | null {
+    const firstDiscards = this.players.map((player) => player.discardTiles.map((discard) => discard.tile));
+    if (this._noCallsYet && firstDiscards.every((tiles) => tiles.length === 1 && Tile.isKazehai(tiles[0]) && tiles[0] === firstDiscards[0][0])) {
+      return "four-winds";
+    }
+
+    if (this.players.every((player) => player.isRiichi)) {
+      return "four-riichi";
+    }
+
+    const kanOwners = this.kanOwners();
+    if (kanOwners.length === MaxKanCount && new Set(kanOwners).size > 1) {
+      return "four-kans";
+    }
+
+    return null;
   }
 
   // 局の進み具合。例: "残り：40牌 ドラ: 🀇 (1m)"
@@ -186,6 +216,11 @@ export class GameRoundHand {
 
       if (turnResult.playerWin) {
         this.playerWinEnd(turnResult);
+        return;
+      }
+
+      // 途中流局で、局がもう終わっている
+      if (this.isEnded) {
         return;
       }
 
@@ -327,6 +362,20 @@ export class GameRoundHand {
   // 和了の出来事に載せる裏ドラ。リーチした人の和了のときだけ見せる
   private uraDorasOf(winner: GameRoundHandPlayer): 牌[] {
     return winner.isRiichi ? this.table.kingsWall.uraDoras : [];
+  }
+
+  // 途中流局。結果を覚え、出来事を流す。九種九牌なら、流局にした人（declarer）の手牌も載せる
+  abortiveDrawEnd(reason: AbortiveDrawReason, declarer?: GameRoundHandPlayer): void {
+    this._result = { kind: "abortive-draw", reason };
+
+    if (reason === "nine-terminals") {
+      if (declarer === undefined) {
+        throw new CustomError("九種九牌なのに、流局にした人がいない");
+      }
+      this.events.publish({ type: "abortive-draw", reason, seat: declarer.seat, hand: [...declarer.hand.tiles] });
+    } else {
+      this.events.publish({ type: "abortive-draw", reason });
+    }
   }
 
   // 流局（山が尽きた）。テンパイの人（13枚でシャンテン数が0）を結果に入れる

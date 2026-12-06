@@ -77,6 +77,19 @@ export class TsumoCommand extends BasePlayerCommand {
   execute(_roundHand: GameRoundHand): void {}
 }
 
+// 九種九牌で流局にする
+export class NineTerminalsCommand extends BasePlayerCommand {
+  readonly kind = "nine-terminals";
+
+  constructor(who: GameRoundHandPlayer) {
+    super(who);
+  }
+
+  execute(roundHand: GameRoundHand): void {
+    roundHand.abortiveDrawEnd("nine-terminals", this.who);
+  }
+}
+
 // 暗槓
 export class AnKanCommand extends BasePlayerCommand {
   readonly kind = "ankan";
@@ -277,7 +290,7 @@ export class ChiCommand extends BaseOtherPlayersCommand {
 // 判別可能なユニオン。kind で switch すると、各 case の中で型が絞られる
 
 // ツモ番のプレイヤーのコマンド
-export type PlayerCommand = DiscardCommand | RiichiCommand | TsumoCommand | AnKanCommand | KaKanCommand;
+export type PlayerCommand = DiscardCommand | RiichiCommand | TsumoCommand | NineTerminalsCommand | AnKanCommand | KaKanCommand;
 
 // 鳴きのコマンド
 export type MeldCommand = PonCommand | ChiCommand | DaiMinKanCommand;

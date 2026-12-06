@@ -25,8 +25,8 @@ export class Turn {
     // 牌をツモったプレイヤーのターン（ツモか牌を捨てるか）
     const playerTurnResult = await this.playerTurn();
 
-    // ツモもしくは槍槓
-    if (playerTurnResult.playerWin) {
+    // ツモもしくは槍槓。九種九牌で局が終わったときも、他家の番には進まない
+    if (playerTurnResult.playerWin || this.roundHand.isEnded) {
       return playerTurnResult;
     }
 
@@ -41,6 +41,7 @@ export class Turn {
 
       switch (playerCommand.kind) {
         case "tsumo":
+        case "nine-terminals":
         case "discard":
         case "riichi":
           this.roundHand.executeCommand(playerCommand);
@@ -73,7 +74,15 @@ export class Turn {
     let discardTile = playerDiscardTile;
 
     while (true) {
-      const otherPlayerCommand = await this.decideOtherPlayersCommand(discardTile);
+      // ロンされなければ途中流局になる打牌か（四風連打・四家立直・四開槓）。そのときは、ロンだけを聞く
+      const abortiveReason = this.roundHand.abortiveDrawReasonAfterDiscard();
+      const otherPlayerCommand = await this.decideOtherPlayersCommand(discardTile, abortiveReason !== null);
+
+      // 誰もロンしなかったので、途中流局
+      if (abortiveReason !== null && otherPlayerCommand.kind === "nothing") {
+        this.roundHand.abortiveDrawEnd(abortiveReason);
+        return new OtherPlayersTurnResult(otherPlayerCommand);
+      }
 
       // 鳴きよりもロンが最優先で処理される
       // 誰も反応しなかったら、次のプレイヤーのツモ番（ターンが終わる）
@@ -128,6 +137,8 @@ export class Turn {
         return new Commands.RiichiCommand(player, choice.tile);
       case "tsumo":
         return new Commands.TsumoCommand(player);
+      case "nine-terminals":
+        return new Commands.NineTerminalsCommand(player);
       case "ankan":
         return new Commands.AnKanCommand(player, choice.tile);
       case "kakan":
@@ -173,10 +184,11 @@ export class Turn {
   }
 
   // 他家に選ばせ、選んだものが一覧にあるかを確かめてからコマンドにする
-  private async decideOtherPlayersCommand(discardTile: 牌): Promise<Commands.OtherPlayersCommand> {
+  // ronOnly は、ロンされなければ途中流局になる打牌か（鳴きは選択肢に出ない）
+  private async decideOtherPlayersCommand(discardTile: 牌, ronOnly: boolean): Promise<Commands.OtherPlayersCommand> {
     const currentPlayer = this.roundHand.currentPlayer;
     const otherPlayers = this.roundHand.players.filter((player) => player.id !== currentPlayer.id);
-    const choices = listOtherPlayersChoices(currentPlayer, otherPlayers, discardTile, this.roundHand.situation);
+    const choices = listOtherPlayersChoices(currentPlayer, otherPlayers, discardTile, this.roundHand.situation, ronOnly);
 
     // 「何もしない」しか選べないなら、聞かずに進める（河やほかのプレイヤーの表示も出さない）
     if (choices.length === 1) {

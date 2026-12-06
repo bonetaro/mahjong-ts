@@ -31,6 +31,7 @@ beforeEach(() => {
 describe("選択肢の表示名", () => {
   test("手番の選択肢", () => {
     expect(playerChoiceLabel({ kind: "tsumo" })).toBe("ツモ");
+    expect(playerChoiceLabel({ kind: "nine-terminals" })).toBe("九種九牌（流局）");
     expect(playerChoiceLabel({ kind: "ankan", tile: "1m" })).toBe("暗槓 🀇 (1m)");
     expect(playerChoiceLabel({ kind: "kakan", tile: "1m" })).toBe("加槓 🀇 (1m)");
     expect(playerChoiceLabel({ kind: "discard", tile: "1m" })).toBe("🀇 (1m)");

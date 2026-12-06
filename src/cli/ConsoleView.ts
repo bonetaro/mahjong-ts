@@ -6,7 +6,7 @@ import type { GameEvent, MeldKind, WonScore, WonYaku } from "../models/GameEvent
 import type { WaitShape } from "../lib/yaku/Decomposer.js";
 import type { FuItem, FuResult } from "../lib/yaku/Fu.js";
 import type { Limit, WinPoints } from "../lib/yaku/Score.js";
-import type { HandResult } from "../models/HandSettlement.js";
+import type { AbortiveDrawReason, HandResult } from "../models/HandSettlement.js";
 import { meldFromSnapshot } from "../models/Mentsu.js";
 import { Tile } from "../models/Tile.js";
 
@@ -63,6 +63,14 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
     }
     case "exhaustive-draw":
       return "流局しました";
+    case "abortive-draw": {
+      if (event.reason === "nine-terminals") {
+        const emojis = Tile.toEmojiArray([...event.hand]);
+        const hand = `${names[event.seat]}の手牌 [${emojis}${Tile.paddingAfter(emojis)}(${Tile.toMojiArray([...event.hand])})]`;
+        return [`${fullName(event.seat)}が九種九牌で流局にしました`, hand].join("\n");
+      }
+      return `${abortiveDrawNames[event.reason]}で流局しました`;
+    }
     default:
       // 出来事を増やして、ここに書き足すのを忘れると、型チェックで気づける
       return Helper.assertNever(event);
@@ -80,6 +88,8 @@ const formatResult = (result: HandResult, fullName: (seat: number) => string): s
       const tenpai = result.tenpai.length > 0 ? result.tenpai.map((seat) => fullName(seat)).join("、") : "なし";
       return `流局（テンパイ: ${tenpai}）`;
     }
+    case "abortive-draw":
+      return `途中流局（${abortiveDrawNames[result.reason]}）`;
     default:
       return Helper.assertNever(result);
   }
@@ -166,6 +176,13 @@ const formatDelta = (delta: number): string => {
   if (delta < 0) return `${delta}`;
   return "±0";
 };
+
+const abortiveDrawNames = {
+  "nine-terminals": "九種九牌",
+  "four-winds": "四風連打",
+  "four-riichi": "四家立直",
+  "four-kans": "四開槓",
+} satisfies Record<AbortiveDrawReason, string>;
 
 const meldKindNames = { pon: "ポン", chi: "チー", daiminkan: "大明槓", kakan: "加槓", ankan: "暗槓" } satisfies Record<MeldKind, string>;
 

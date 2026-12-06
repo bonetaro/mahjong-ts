@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { type HandResult, settleHand } from "../src/models/HandSettlement.js";
+import { type AbortiveDrawReason, type HandResult, settleHand } from "../src/models/HandSettlement.js";
 import { Person } from "../src/models/Person.js";
 import { ScoreBoard } from "../src/models/ScoreBoard.js";
 import type { PlayerIndex } from "../src/types/MahjongTypes.js";
@@ -63,6 +63,29 @@ describe("流局", () => {
   });
 });
 
+describe("途中流局", () => {
+  test.each<AbortiveDrawReason>(["nine-terminals", "four-winds", "four-riichi", "four-kans"])(
+    "%s：ノーテン罰符はなく、親は連荘。本場を積み、供託は持ち越す",
+    (reason) => {
+      expect(settleHand({ kind: "abortive-draw", reason }, { honba: 1, kyotaku: 2, riichi: [] })).toEqual({
+        deltas: [0, 0, 0, 0],
+        renchan: true,
+        honba: 2,
+        kyotaku: 2,
+      });
+    }
+  );
+
+  test("四家立直なら、4人のリーチ棒は供託に入り、次の局に持ち越す", () => {
+    expect(settleHand({ kind: "abortive-draw", reason: "four-riichi" }, { honba: 0, kyotaku: 1, riichi: [0, 1, 2, 3] })).toEqual({
+      deltas: [-1000, -1000, -1000, -1000],
+      renchan: true,
+      honba: 1,
+      kyotaku: 5,
+    });
+  });
+});
+
 // どんな結果でも、点は増えも減りもしない（4人の増減の合計と、場に出ている供託の増減を合わせると0）
 test("性質：点の合計は変わらない", () => {
   const seat = fc.constantFrom<PlayerIndex>(0, 1, 2, 3);
@@ -78,7 +101,10 @@ test("性質：点の合計は変わらない", () => {
       .tuple(seat, seat, points)
       .filter(([winner, from]) => winner !== from)
       .map(([winner, from, points]) => ({ kind: "ron" as const, winner, from, points: { kind: "ron" as const, points } })),
-    fc.subarray<PlayerIndex>([0, 1, 2, 3]).map((tenpai) => ({ kind: "exhaustive-draw" as const, tenpai }))
+    fc.subarray<PlayerIndex>([0, 1, 2, 3]).map((tenpai) => ({ kind: "exhaustive-draw" as const, tenpai })),
+    fc
+      .constantFrom<AbortiveDrawReason>("nine-terminals", "four-winds", "four-riichi", "four-kans")
+      .map((reason) => ({ kind: "abortive-draw" as const, reason }))
   );
 
   // リーチした人は、どの席の組み合わせでもよい

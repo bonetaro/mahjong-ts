@@ -218,6 +218,20 @@ test("局の結果の要約：ロンは振り込んだ人、流局でテンパ�
     "親が移ります",
   ]);
   expect(formatEvent(draw, names).split("\n")[0]).toBe("局の結果: 流局（テンパイ: なし）");
+
+  const abortive: GameEvent = { ...ron, result: { kind: "abortive-draw", reason: "four-riichi" } };
+  expect(formatEvent(abortive, names).split("\n")[0]).toBe("局の結果: 途中流局（四家立直）");
+});
+
+test("途中流局は理由を出し、九種九牌なら流局にした人と手牌も出す", () => {
+  expect(formatEvent({ type: "abortive-draw", reason: "four-winds" }, names)).toBe("四風連打で流局しました");
+  expect(formatEvent({ type: "abortive-draw", reason: "four-riichi" }, names)).toBe("四家立直で流局しました");
+  expect(formatEvent({ type: "abortive-draw", reason: "four-kans" }, names)).toBe("四開槓で流局しました");
+
+  const hand = Tile.parse("1m9m1p9p1s9sewswww2m3m4m5m6m");
+  const lines = formatEvent({ type: "abortive-draw", reason: "nine-terminals", seat: 1, hand }, names).split("\n");
+  expect(lines[0]).toBe("南家 Bさんが九種九牌で流局にしました");
+  expect(lines[1]).toMatch(/^Bさんの手牌 \[.+\(19m 19p 19s ew sw ww 23456m\)\]$/);
 });
 
 test("半荘の終わりは、順位を出す", () => {

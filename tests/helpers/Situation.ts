@@ -8,5 +8,6 @@ export const situation = (overrides: Partial<HandSituation> = {}): HandSituation
   restTilesCount: 70,
   chankan: false,
   noCallsYet: false,
+  kanCount: 0,
   ...overrides,
 });

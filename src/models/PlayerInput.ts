@@ -4,10 +4,12 @@ import type { 塔子like, 牌 } from "../types/MahjongTypes.js";
 
 // 手番のプレイヤーの選択。選べるものの一覧は、モデルが作る（Choices.ts の listPlayerChoices）
 // リーチ（riichi）は「この牌を捨ててリーチする」という1つの選択（宣言と打牌を分けて聞かない）
+// 九種九牌（nine-terminals）は、第一巡で么九牌が9種以上あるとき、流局にする選択
 export type PlayerChoice =
   | { kind: "discard"; tile: 牌 }
   | { kind: "riichi"; tile: 牌 }
   | { kind: "tsumo" }
+  | { kind: "nine-terminals" }
   | { kind: "ankan"; tile: 牌 }
   | { kind: "kakan"; tile: 牌 };
 
@@ -26,7 +28,7 @@ export type OtherPlayersChoice =
  * 返すのはコマンドではなく「何を選んだか」というデータ。一覧にあるかどうかは、ゲームの側が確かめる
  */
 export interface PlayerInput {
-  // 牌をツモったあとの行動（ツモ和了・暗槓・加槓・リーチ・打牌）
+  // 牌をツモったあとの行動（ツモ和了・九種九牌・暗槓・加槓・リーチ・打牌）
   choosePlayerAction(roundHand: GameRoundHand, player: GameRoundHandPlayer, choices: PlayerChoice[]): Promise<PlayerChoice>;
 
   // 捨てられた牌に対する、他家の行動（何もしない・ロン・ポン・チー・大明槓）。槍槓（加槓・暗槓した牌へのロン）もこれで聞く

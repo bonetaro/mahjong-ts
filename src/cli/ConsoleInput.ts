@@ -13,6 +13,8 @@ export const playerChoiceLabel = (choice: PlayerChoice): string => {
   switch (choice.kind) {
     case "tsumo":
       return "ツモ";
+    case "nine-terminals":
+      return "九種九牌（流局）";
     case "ankan":
       return `暗槓 ${Tile.toEmojiMoji(choice.tile)}`;
     case "kakan":
