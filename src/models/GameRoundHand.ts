@@ -296,7 +296,7 @@ export class GameRoundHand {
     hand.splice(hand.lastIndexOf(drawingTile.tile), 1);
 
     const { yaku, score } = this.judgeWinningScore(winner, drawingTile.tile, "tsumo");
-    this._result = { kind: "tsumo", winner: winner.seat, points: score.points };
+    this._result = { kind: "tsumo", winner: winner.seat, points: score.points, pao: winner.paoSeat };
     this.events.publish({
       type: "won",
       method: "tsumo",
@@ -308,6 +308,7 @@ export class GameRoundHand {
       yaku,
       score,
       uraDoras: this.uraDorasOf(winner),
+      pao: winner.paoSeat,
     });
   }
 
@@ -319,7 +320,7 @@ export class GameRoundHand {
     // 槍槓は、カンした牌でのロン（役の判定に、槍槓であることを渡す）
     const chankan = command.kind === "chankan";
     const { yaku, score } = this.judgeWinningScore(winner, command.tile, "ron", { ...this.situation, chankan });
-    this._result = { kind: "ron", winner: winner.seat, from, points: score.points };
+    this._result = { kind: "ron", winner: winner.seat, from, points: score.points, pao: winner.paoSeat };
 
     // リーチの宣言牌でロンされたら、リーチは成立しない（リーチ棒を出さない）。槍槓は捨て牌ではないので関係ない
     if (!chankan && whom.isRiichi && whom.isLastDiscardRiichiTile) {
@@ -338,6 +339,7 @@ export class GameRoundHand {
       yaku,
       score,
       uraDoras: this.uraDorasOf(winner),
+      pao: winner.paoSeat,
     });
   }
 

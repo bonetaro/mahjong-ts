@@ -129,7 +129,9 @@ test("河の宣言牌は [ ] で囲み、名前の後ろに「リーチ」を付
 
 test("リーチ棒：リーチした人は1000点を出し、和了した人がもらう。流局なら持ち越す", () => {
   // 南家と西家がリーチし、西家が東家から1000点をロン和了。西家は和了の1000点と、自分の分を含む供託2本をもらう
-  expect(settleHand({ kind: "ron", winner: 2, from: 0, points: { kind: "ron", points: 1000 } }, { honba: 0, kyotaku: 0, riichi: [1, 2] })).toMatchObject({
+  expect(
+    settleHand({ kind: "ron", winner: 2, from: 0, points: { kind: "ron", points: 1000 }, pao: null }, { honba: 0, kyotaku: 0, riichi: [1, 2] })
+  ).toMatchObject({
     deltas: [-1000, -1000, 2000, 0],
     kyotaku: 0,
   });

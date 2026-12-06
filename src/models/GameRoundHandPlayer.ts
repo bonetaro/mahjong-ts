@@ -9,6 +9,7 @@ import { PlayerDirectionList, WindNameList } from "../constants.js";
 import type { Person } from "./Person.js";
 import { StartingScore } from "./HandSettlement.js";
 import type { HandSituation } from "./HandSituation.js";
+import type { PaoYaku } from "./GameEvent.js";
 
 // 局の中のプレイヤー（ある人が、この局のこの席に座っている状態）
 // 人（Person）を継承せずに持つ。局が変わっても同じ人は同じ Person を指すので、id を写す必要がない
@@ -22,6 +23,8 @@ export class GameRoundHandPlayer {
   private _doubleRiichi = false;
   // 一発の権利。リーチを宣言したら立て、自分が次に牌を捨てたときと、誰かが鳴いたとき（暗槓も含む）に消える
   private _ippatsu = false;
+  // 包の人の席。大三元・大四喜を確定させる牌を鳴かせた人（いなければ null）
+  private _paoSeat: PlayerIndex | null = null;
 
   constructor(
     public readonly person: Person,
@@ -204,6 +207,7 @@ export class GameRoundHandPlayer {
     this._riichi = false;
     this._doubleRiichi = false;
     this._ippatsu = false;
+    this._paoSeat = null;
   }
 
   debugDiscardStatus() {
@@ -238,6 +242,27 @@ export class GameRoundHandPlayer {
 
   get isIppatsu(): boolean {
     return this._ippatsu;
+  }
+
+  get paoSeat(): PlayerIndex | null {
+    return this._paoSeat;
+  }
+
+  // ポン・大明槓をした後に呼ぶ。鳴いた牌で三元牌の刻子（槓子も含む）が3つ、または風牌の刻子が4つになったら、
+  // その牌を捨てた人（from）を包にして、確定した役の名前を返す。ならなければ null
+  recordPao(calledTile: 牌, from: PlayerIndex): PaoYaku | null {
+    const setCount = (isKind: (tile: 牌) => boolean) => this.hand.openMentsuList.filter((mentsu) => isKind(mentsu.toSnapshot().tile)).length;
+
+    const yaku: PaoYaku | null =
+      Tile.isSangenpai(calledTile) && setCount(Tile.isSangenpai) === 3
+        ? "大三元"
+        : Tile.isKazehai(calledTile) && setCount(Tile.isKazehai) === 4
+          ? "大四喜"
+          : null;
+    if (yaku !== null) {
+      this._paoSeat = from;
+    }
+    return yaku;
   }
 
   // 誰かが鳴いた（暗槓も含む）ので、一発が消える

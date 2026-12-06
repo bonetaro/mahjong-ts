@@ -15,6 +15,9 @@ import type { PlayerIndex, 牌 } from "../types/MahjongTypes.js";
 // 鳴きの種類（暗槓・加槓も含む）
 export type MeldKind = MeldSnapshot["kind"];
 
+// 包（責任払い）のある役満
+export type PaoYaku = "大三元" | "大四喜";
+
 // 局に座っている人と、その時点の持ち点
 export type SeatPlayer = { readonly id: string; readonly name: string; readonly score: number };
 
@@ -72,6 +75,8 @@ export type GameEvent =
   | { readonly type: "riichi-declared"; readonly seat: PlayerIndex; readonly tile: 牌; readonly double: boolean }
   // 鳴いた（暗槓・加槓も含む）。from は牌を出した人（暗槓・加槓は null）
   | { readonly type: "melded"; readonly seat: PlayerIndex; readonly kind: MeldKind; readonly tile: 牌; readonly from: PlayerIndex | null }
+  // 包が決まった。seat は鳴いた人（和了すれば yaku が確定する）、pao は確定させる牌を捨てた人
+  | { readonly type: "pao-established"; readonly seat: PlayerIndex; readonly pao: PlayerIndex; readonly yaku: PaoYaku }
   // ドラが増えた（カンのとき）。doras は増えたあとのドラ全部
   | { readonly type: "dora-revealed"; readonly doras: readonly 牌[] }
   // ロンできたのに見逃した（同巡内フリテンになる）
@@ -87,6 +92,8 @@ export type GameEvent =
       readonly score: WonScore;
       // 裏ドラ（ドラになる牌）。リーチした人の和了のときだけ見せる（リーチでなければ空）
       readonly uraDoras: readonly 牌[];
+      // 包の人の席（なければ null）
+      readonly pao: PlayerIndex | null;
     } & ({ readonly method: "tsumo"; readonly rinshan: boolean } | { readonly method: "ron"; readonly from: PlayerIndex }))
   // 流局（山が尽きた）。nagashi は流し満貫の人の席（いなければ空）
   | { readonly type: "exhaustive-draw"; readonly nagashi: readonly PlayerIndex[] }

@@ -42,6 +42,8 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
       const from = event.from === null ? "" : `${fullName(event.from)}から`;
       return `${fullName(event.seat)}が${from}${Tile.toEmojiMoji(event.tile)}を${meldKindNames[event.kind]}しました`;
     }
+    case "pao-established":
+      return `${fullName(event.pao)}が包になりました（${fullName(event.seat)}の${event.yaku}）`;
     case "dora-revealed":
       return `ドラが増えました ドラ: ${event.doras.map((dora) => Tile.toEmojiMoji(dora)).join(" ")}`;
     case "ron-passed":
@@ -59,7 +61,8 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
       const score = formatScore(event.yaku, event.score, event.seat === 0, event.method);
       // 裏ドラは、リーチした人の和了のときだけ見せる
       const uraDoras = event.uraDoras.length > 0 ? [`裏ドラ: ${event.uraDoras.map((dora) => Tile.toEmojiMoji(dora)).join(" ")}`] : [];
-      return [`${fullName(event.seat)}が${how}`, hand, ...uraDoras, formatYaku(event.yaku), ...score].join("\n");
+      const pao = event.pao === null ? [] : [`包: ${fullName(event.pao)}`];
+      return [`${fullName(event.seat)}が${how}`, hand, ...uraDoras, formatYaku(event.yaku), ...score, ...pao].join("\n");
     }
     case "exhaustive-draw":
       return ["流局しました", ...event.nagashi.map((seat) => `${fullName(seat)}の流し満貫です`)].join("\n");
@@ -81,9 +84,9 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
 const formatResult = (result: HandResult, fullName: (seat: number) => string): string => {
   switch (result.kind) {
     case "tsumo":
-      return `${fullName(result.winner)}のツモ和了`;
+      return `${fullName(result.winner)}のツモ和了${result.pao === null ? "" : `（包: ${fullName(result.pao)}）`}`;
     case "ron":
-      return `${fullName(result.winner)}のロン和了（${fullName(result.from)}から）`;
+      return `${fullName(result.winner)}のロン和了（${fullName(result.from)}から${result.pao === null ? "" : `、包: ${fullName(result.pao)}`}）`;
     case "exhaustive-draw": {
       const tenpai = result.tenpai.length > 0 ? result.tenpai.map((seat) => fullName(seat)).join("、") : "なし";
       const nagashi = result.nagashi.length > 0 ? `、流し満貫: ${result.nagashi.map((seat) => fullName(seat)).join("、")}` : "";

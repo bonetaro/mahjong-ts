@@ -227,8 +227,18 @@ export class PonCommand extends BaseOtherPlayersCommand {
 
     roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "pon", tile: this.tile, from: this.whomPlayer(roundHand).seat });
     roundHand.recordCall();
+    recordPao(roundHand, this);
   }
 }
+
+// ポン・大明槓で大三元・大四喜が確定したら、牌を捨てた人を包にして、出来事を流す（加槓・暗槓は誰の捨て牌でもないので、包は生まれない）
+const recordPao = (roundHand: GameRoundHand, command: PonCommand | DaiMinKanCommand): void => {
+  const from = command.whomPlayer(roundHand).seat;
+  const yaku = command.who.recordPao(command.tile, from);
+  if (yaku !== null) {
+    roundHand.events.publish({ type: "pao-established", seat: command.who.seat, pao: from, yaku });
+  }
+};
 
 // 大明槓
 export class DaiMinKanCommand extends BaseOtherPlayersCommand {
@@ -248,6 +258,7 @@ export class DaiMinKanCommand extends BaseOtherPlayersCommand {
 
     roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "daiminkan", tile: this.tile, from: this.whomPlayer(roundHand).seat });
     roundHand.recordCall();
+    recordPao(roundHand, this);
 
     // 大明槓のカンドラは、打牌のときにめくる
     roundHand.declareKan("minkan");

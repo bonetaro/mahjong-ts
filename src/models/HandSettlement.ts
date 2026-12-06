@@ -1,5 +1,5 @@
 import type { FourMembers, PlayerIndex } from "../types/MahjongTypes.js";
-import { ManganPoints, type WinPoints, winPoints } from "../lib/yaku/Score.js";
+import { ManganPoints, totalWinPoints, type WinPoints, winPoints } from "../lib/yaku/Score.js";
 
 // 局の精算（局の結果から、点の増減・次の本場・供託・連荘かを決める）
 // ルールの判断だけを行う純粋な関数にする（入力だけで結果が決まり、何も書き換えない）。当てはめるのは Game の仕事
@@ -12,6 +12,11 @@ import { ManganPoints, type WinPoints, winPoints } from "../lib/yaku/Score.js";
 // | 途中流局         | なし                             | 連荘                                | +1     |
 //
 // リーチ棒：リーチが成立した人は1000点を供託に出す。和了した人がもらい、流局なら次の局に持ち越す
+//
+// 包（大三元・大四喜を確定させる牌を鳴かせた人）があるとき、払う人だけが変わる（点はそのまま。供託は和了した人がもらう）
+// - ツモ：包の人が和了の点の全額と本場の点を払う
+// - 包の人以外からのロン：振り込んだ人と包の人が和了の点を半分ずつ払い、本場の点は包の人が払う
+// - 包の人からのロン：両方の半分を同じ人が払うので、ふつうのロンと同じになる
 
 export const StartingScore = 25000; // 持ち点の初期値
 export const HonbaRonPoints = 300; // ロンのとき、本場1本につき振り込んだ人が払う点
@@ -26,10 +31,10 @@ const Seats: readonly PlayerIndex[] = [0, 1, 2, 3];
 // 途中流局の理由。九種九牌・四風連打・四家立直・四開槓
 export type AbortiveDrawReason = "nine-terminals" | "four-winds" | "four-riichi" | "four-kans";
 
-// 局の結果。人は席の番号で表す。和了なら、誰がいくら払うか（points。本場・供託は含まない）も持つ
+// 局の結果。人は席の番号で表す。和了なら、誰がいくら払うか（points。本場・供託は含まない）と、包の人の席（pao。なければ null）も持つ
 export type HandResult =
-  | { readonly kind: "tsumo"; readonly winner: PlayerIndex; readonly points: WinPoints }
-  | { readonly kind: "ron"; readonly winner: PlayerIndex; readonly from: PlayerIndex; readonly points: WinPoints }
+  | { readonly kind: "tsumo"; readonly winner: PlayerIndex; readonly points: WinPoints; readonly pao: PlayerIndex | null }
+  | { readonly kind: "ron"; readonly winner: PlayerIndex; readonly from: PlayerIndex; readonly points: WinPoints; readonly pao: PlayerIndex | null }
   // 流局（山が尽きた）。nagashi は流し満貫の人の席（いなければ空）
   | { readonly kind: "exhaustive-draw"; readonly tenpai: readonly PlayerIndex[]; readonly nagashi: readonly PlayerIndex[] }
   | { readonly kind: "abortive-draw"; readonly reason: AbortiveDrawReason };
@@ -57,12 +62,20 @@ export const settleHand = (
 
   switch (result.kind) {
     case "tsumo": {
-      // 和了の点と本場：和了した人以外の3人が、それぞれの点と100点×本場を払う
-      Seats.filter((seat) => seat !== result.winner).forEach((seat) => {
-        const payment = tsumoPayment(result.points, seat) + HonbaTsumoPoints * honba;
-        deltas[seat] -= payment;
+      const payers = Seats.filter((seat) => seat !== result.winner);
+      if (result.pao !== null) {
+        // 包：包の人が、3人分の和了の点と本場をまとめて払う
+        const payment = totalWinPoints(result.points) + HonbaTsumoPoints * honba * payers.length;
+        deltas[result.pao] -= payment;
         deltas[result.winner] += payment;
-      });
+      } else {
+        // 和了の点と本場：和了した人以外の3人が、それぞれの点と100点×本場を払う
+        payers.forEach((seat) => {
+          const payment = tsumoPayment(result.points, seat) + HonbaTsumoPoints * honba;
+          deltas[seat] -= payment;
+          deltas[result.winner] += payment;
+        });
+      }
       // 供託は、和了した人がもらう
       deltas[result.winner] += KyotakuPoints * kyotaku;
 
@@ -70,10 +83,17 @@ export const settleHand = (
     }
 
     case "ron": {
-      // 和了の点と本場：振り込んだ人が、和了の点と300点×本場を払う
-      const payment = ronPayment(result.points) + HonbaRonPoints * honba;
-      deltas[result.from] -= payment;
-      deltas[result.winner] += payment + KyotakuPoints * kyotaku;
+      const points = ronPayment(result.points);
+      const honbaPoints = HonbaRonPoints * honba;
+      if (result.pao !== null) {
+        // 包：振り込んだ人と包の人が和了の点を半分ずつ払い、本場は包の人が払う（包の人が振り込んだら、同じ人が全部払う）
+        deltas[result.from] -= points / 2;
+        deltas[result.pao] -= points / 2 + honbaPoints;
+      } else {
+        // 和了の点と本場：振り込んだ人が、和了の点と300点×本場を払う
+        deltas[result.from] -= points + honbaPoints;
+      }
+      deltas[result.winner] += points + honbaPoints + KyotakuPoints * kyotaku;
 
       return winSettlement(deltas, result.winner, honba);
     }

@@ -3,7 +3,7 @@ import { ConsoleView, formatEvent } from "../src/cli/ConsoleView.js";
 import { EventBus } from "../src/lib/EventBus.js";
 import type { GameEvent, WonScore, WonYaku } from "../src/models/GameEvent.js";
 import { Tile } from "../src/models/Tile.js";
-import type { 牌 } from "../src/types/MahjongTypes.js";
+import type { PlayerIndex, 牌 } from "../src/types/MahjongTypes.js";
 
 const names = ["Aさん", "Bさん", "Cさん", "Dさん"];
 const em = (tile: Parameters<typeof Tile.toEmojiMoji>[0]) => Tile.toEmojiMoji(tile);
@@ -48,6 +48,7 @@ test("ツモ和了は、嶺上開花かどうかと、手牌・副露・役・�
       points: { kind: "dealer-tsumo", each: 1000 },
     },
     uraDoras: [],
+    pao: null,
   };
 
   const lines = formatEvent(event, names).split("\n");
@@ -73,8 +74,8 @@ const pinfuRonScore: WonScore = {
 };
 const riichiOnly: WonYaku = { yaku: [{ name: "立直", han: 1 }], yakuman: 0, dora: 0, uraDora: 0, han: 1 };
 
-// 南家が東家からロン和了した出来事（uraDoras は、リーチした人の和了のときに見せる裏ドラ）
-const ronEvent = (yaku: WonYaku, score: WonScore = pinfuRonScore, uraDoras: 牌[] = []): GameEvent => ({
+// 南家が東家からロン和了した出来事（uraDoras は、リーチした人の和了のときに見せる裏ドラ。pao は包の人）
+const ronEvent = (yaku: WonYaku, score: WonScore = pinfuRonScore, uraDoras: 牌[] = [], pao: PlayerIndex | null = null): GameEvent => ({
   type: "won",
   method: "ron",
   seat: 1,
@@ -85,6 +86,7 @@ const ronEvent = (yaku: WonYaku, score: WonScore = pinfuRonScore, uraDoras: 牌[
   yaku,
   score,
   uraDoras,
+  pao,
 });
 
 test("ロン和了は、振り込んだ人を出す", () => {
@@ -133,6 +135,7 @@ test("点数の行：満貫以上は翻と上限の名前、子のツモは「�
     yaku: riichiOnly,
     score: { ...pinfuRonScore, points: { kind: "non-dealer-tsumo", dealer: 1000, nonDealer: 500 } },
     uraDoras: [],
+    pao: null,
   };
   expect(formatEvent(nonDealerTsumo, names).split("\n")[4]).toBe("30符 1翻 子のツモ 500・1000点");
 
@@ -200,7 +203,7 @@ test("局の終わりは、結果と、席ごとの点の増減・精算後の�
 test("局の結果の要約：ロンは振り込んだ人、流局でテンパイがいなければ「なし」。親が移るとき", () => {
   const ron: GameEvent = {
     type: "round-hand-ended",
-    result: { kind: "ron", winner: 1, from: 0, points: { kind: "ron", points: 1000 } },
+    result: { kind: "ron", winner: 1, from: 0, points: { kind: "ron", points: 1000 }, pao: null },
     deltas: [0, 0, 0, 0],
     scores: [25000, 25000, 25000, 25000],
     renchan: false,
@@ -224,6 +227,19 @@ test("局の結果の要約：ロンは振り込んだ人、流局でテンパ�
 
   const abortive: GameEvent = { ...ron, result: { kind: "abortive-draw", reason: "four-riichi" } };
   expect(formatEvent(abortive, names).split("\n")[0]).toBe("局の結果: 途中流局（四家立直）");
+
+  const paoRon: GameEvent = { ...ron, result: { kind: "ron", winner: 1, from: 3, points: { kind: "ron", points: 32000 }, pao: 2 } };
+  expect(formatEvent(paoRon, names).split("\n")[0]).toBe("局の結果: 南家 Bさんのロン和了（北家 Dさんから、包: 西家 Cさん）");
+  const paoTsumo: GameEvent = { ...ron, result: { kind: "tsumo", winner: 1, points: { kind: "dealer-tsumo", each: 16000 }, pao: 0 } };
+  expect(formatEvent(paoTsumo, names).split("\n")[0]).toBe("局の結果: 南家 Bさんのツモ和了（包: 東家 Aさん）");
+});
+
+test("包が決まったら、包の人と役を出す。包のある和了は、最後の行に包の人を出す", () => {
+  expect(formatEvent({ type: "pao-established", seat: 1, pao: 0, yaku: "大三元" }, names)).toBe("東家 Aさんが包になりました（南家 Bさんの大三元）");
+
+  const won = ronEvent({ yaku: [{ name: "大三元", han: 13 }], yakuman: 1, dora: 0, uraDora: 0, han: 13 }, pinfuRonScore, [], 0);
+  expect(formatEvent(won, names).split("\n").at(-1)).toBe("包: 東家 Aさん");
+  expect(formatEvent(ronEvent(riichiOnly), names)).not.toContain("包");
 });
 
 test("流局は、流し満貫の人がいれば続けて出す", () => {
