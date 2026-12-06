@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { judgeYaku, type WinInput } from "../src/lib/yaku/Yaku.js";
+import type { MeldSnapshot } from "../src/models/Mentsu.js";
 import type { 牌 } from "../src/types/MahjongTypes.js";
 import { win } from "./helpers/WinBuilder.js";
 
@@ -381,5 +382,33 @@ describe("役満", () => {
 
   test("違う役満が3つならトリプル役満（四暗刻・大三元・字一色）", () => {
     expect(yakumanOf(win("wdwdwdgdgdgdrdrdrdewewewnwnw"))).toEqual({ names: ["四暗刻", "大三元", "字一色"], yakuman: 3, basic: 24000 });
+  });
+});
+
+describe("状況役（海底摸月・河底撈魚・嶺上開花）", () => {
+  // 鳴いていて、手には役がない形（東の単騎待ち。南家・東場）
+  const melds: MeldSnapshot[] = [{ kind: "chi", tile: "1p", tatsu: ["2p", "3p"] }];
+  const openHand = "1m2m3m4m5m6m7s8s9sewew";
+
+  test("山の最後の牌でツモ和了すると海底摸月（鳴いていても1翻）", () => {
+    expect(judgeYaku(win(openHand, { melds, method: "tsumo", lastTile: true }))).toMatchObject({ yaku: [{ name: "海底摸月", han: 1 }] });
+  });
+
+  test("最後の捨て牌でロン和了すると河底撈魚（鳴いていても1翻）", () => {
+    expect(judgeYaku(win(openHand, { melds, lastTile: true }))).toMatchObject({ yaku: [{ name: "河底撈魚", han: 1 }] });
+  });
+
+  test("山の最後でなければ、海底摸月・河底撈魚は付かない", () => {
+    expect(judgeYaku(win(openHand, { melds, method: "tsumo" }))).toBeNull();
+    expect(judgeYaku(win(openHand, { melds }))).toBeNull();
+  });
+
+  test("嶺上牌でツモ和了すると嶺上開花（鳴いていても1翻）。山が残っていなくても海底摸月にはならない", () => {
+    expect(judgeYaku(win(openHand, { melds, method: "tsumo", rinshan: true }))).toMatchObject({ yaku: [{ name: "嶺上開花", han: 1 }] });
+    expect(judgeYaku(win(openHand, { melds, method: "tsumo", rinshan: true, lastTile: true }))).toMatchObject({ yaku: [{ name: "嶺上開花" }] });
+  });
+
+  test("門前で山の最後の牌をツモ和了すると、門前清自摸和と海底摸月の両方", () => {
+    expect(yakuNames(win(noYakuHand, { method: "tsumo", lastTile: true }))).toEqual(["門前清自摸和", "海底摸月"]);
   });
 });

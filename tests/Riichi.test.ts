@@ -15,10 +15,8 @@ import type { PlayerChoice, PlayerInput } from "../src/models/PlayerInput.js";
 import { DrawTile, Tile } from "../src/models/Tile.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
+import { situation } from "./helpers/Situation.js";
 import { TsumogiriInput } from "./helpers/TsumogiriInput.js";
-
-// 山の残り枚数（リーチできる枚数）
-const rest = 70;
 
 const createPlayer = (index: number, tiles: string, startScore?: number) =>
   new GameRoundHandPlayer(new Person(`P${index}`), index, new PlayerHand(tiles), startScore);
@@ -43,7 +41,7 @@ const kinds = (choices: PlayerChoice[]) => choices.map((choice) => ("tile" in ch
 describe("リーチの選択肢", () => {
   test("捨てるとテンパイになる牌ごとに、リーチが並ぶ。並びは暗槓・加槓の後、打牌の前", () => {
     // 東を捨てれば南待ち、南を捨てれば東待ちのテンパイ
-    const choices = kinds(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw"), rest, "ew"));
+    const choices = kinds(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw"), situation()));
 
     expect(choices.filter((choice) => choice.startsWith("riichi"))).toEqual(["riichi ew", "riichi sw"]);
     expect(choices.indexOf("riichi ew")).toBeLessThan(choices.indexOf("discard 1m"));
@@ -57,33 +55,39 @@ describe("リーチの選択肢", () => {
     melded.drawTile(new DrawTile("sw"));
 
     const noRiichi = (choices: PlayerChoice[]) => choices.every((choice) => choice.kind !== "riichi");
-    expect(noRiichi(listPlayerChoices(melded, rest, "ew"))).toBe(true);
-    expect(noRiichi(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw"), 3, "ew"))).toBe(true);
-    expect(noRiichi(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw", 900), rest, "ew"))).toBe(true);
+    expect(noRiichi(listPlayerChoices(melded, situation()))).toBe(true);
+    expect(noRiichi(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw"), situation({ restTilesCount: 3 })))).toBe(true);
+    expect(noRiichi(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw", 900), situation()))).toBe(true);
     // 山が4枚・持ち点がちょうど1000点ならできる
-    expect(noRiichi(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw", 1000), 4, "ew"))).toBe(false);
+    expect(noRiichi(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw", 1000), situation({ restTilesCount: 4 })))).toBe(false);
   });
 
   test("リーチの後は、ツモ切りだけ。和了牌ならツモも選べる", () => {
     const player = riichiPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw");
     player.drawTile(new DrawTile("9s"));
-    expect(listPlayerChoices(player, rest, "ew")).toEqual([{ kind: "discard", tile: "9s" }]);
+    expect(listPlayerChoices(player, situation())).toEqual([{ kind: "discard", tile: "9s" }]);
 
     player.discardTile("9s");
     player.drawTile(new DrawTile("ew"));
-    expect(listPlayerChoices(player, rest, "ew")).toEqual([{ kind: "tsumo" }, { kind: "discard", tile: "ew" }]);
+    expect(listPlayerChoices(player, situation())).toEqual([{ kind: "tsumo" }, { kind: "discard", tile: "ew" }]);
   });
 
   test("リーチの後の暗槓は、ツモ牌で4枚そろい、待ちが変わらないときだけできる", () => {
     // 東と中のシャンポン待ち。9p を暗槓しても待ちは変わらない
     const keeps = riichiPlayer("1m2m3m4m5m6m9p9p9pewewrdrd", "nw");
     keeps.drawTile(new DrawTile("9p"));
-    expect(listPlayerChoices(keeps, rest, "ew")).toContainEqual({ kind: "ankan", tile: "9p" });
+    expect(listPlayerChoices(keeps, situation())).toContainEqual({ kind: "ankan", tile: "9p" });
 
     // 2m・3m 待ち（111m+2m の単騎と、11m+12m）。1m を暗槓すると 2m 待ちだけになるので、できない
     const changes = riichiPlayer("1m1m1m2m5p6p7p9s9s9sewewew", "nw");
     changes.drawTile(new DrawTile("1m"));
-    expect(listPlayerChoices(changes, rest, "ew")).toEqual([{ kind: "discard", tile: "1m" }]);
+    expect(listPlayerChoices(changes, situation())).toEqual([{ kind: "discard", tile: "1m" }]);
+  });
+
+  test("リーチの後でも、山の最後の牌をツモったあとは暗槓できない", () => {
+    const player = riichiPlayer("1m2m3m4m5m6m9p9p9pewewrdrd", "nw");
+    player.drawTile(new DrawTile("9p"));
+    expect(listPlayerChoices(player, situation({ restTilesCount: 0 }))).toEqual([{ kind: "discard", tile: "9p" }]);
   });
 
   test("リーチしている人は、ロンはできるが鳴けない", () => {
@@ -92,7 +96,7 @@ describe("リーチの選択肢", () => {
     const south = riichiPlayer("1m2m3m4m5m6m9p9p9pewewrdrd", "nw", 1);
     const others = [south, createPlayer(2, "1m4m7m2p5p8p3s6s9sewswwwnw"), createPlayer(3, "1m4m7m2p5p8p3s6s9sewswwwnw")];
 
-    const choices = listOtherPlayersChoices(discarder, others, "rd", "ew");
+    const choices = listOtherPlayersChoices(discarder, others, "rd", situation());
 
     expect(choices.map((choice) => choice.kind)).toEqual(["nothing", "ron"]);
   });
@@ -102,7 +106,7 @@ describe("リーチの選択肢", () => {
     // 南家は東の単騎待ち。南家・東場なので、東の対子は役にならない
     const south = riichiPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "nw", 1);
 
-    expect(listOtherPlayersChoices(discarder, [south], "ew", "ew")).toContainEqual({ kind: "ron", who: south });
+    expect(listOtherPlayersChoices(discarder, [south], "ew", situation())).toContainEqual({ kind: "ron", who: south });
   });
 });
 

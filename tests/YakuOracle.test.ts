@@ -57,6 +57,9 @@ const toLibraryMeld = (meld: MeldSnapshot, seat: number): Meld => {
 const yakuNames: Partial<Record<YakuName, string>> = {
   riichi: "立直",
   "menzen-tsumo": "門前清自摸和",
+  haitei: "海底摸月",
+  houtei: "河底撈魚",
+  "rinshan-kaihou": "嶺上開花",
   pinfu: "平和",
   tanyao: "断么九",
   iipeiko: "一盃口",
@@ -149,7 +152,7 @@ const toMeld = (block: BlockSpec): MeldSnapshot => {
 // 同じ牌は4枚まで
 const isValidTiles = (tiles: readonly 牌[]): boolean => TileKinds.every((kind) => tiles.filter((tile) => tile === kind).length <= 4);
 
-// 和了の状況（どの席か・場風・ツモかロンか・リーチか・誰が捨てたか・どの牌で和了したか）
+// 和了の状況（どの席か・場風・ツモかロンか・リーチか・誰が捨てたか・どの牌で和了したか・山の最後か・嶺上牌か）
 const situationArb = fc.record({
   seat: fc.nat(3),
   round: fc.nat(1),
@@ -157,6 +160,8 @@ const situationArb = fc.record({
   riichi: fc.boolean(),
   discarderOffset: fc.integer({ min: 1, max: 3 }),
   winIndex: fc.nat(),
+  lastTile: fc.nat(7).map((n) => n === 0),
+  rinshan: fc.nat(2).map((n) => n === 0),
 });
 type Situation = typeof situationArb extends fc.Arbitrary<infer T> ? T : never;
 
@@ -214,8 +219,22 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
   const winningTile = tiles[winIndex % tiles.length];
   // リーチは門前（暗槓だけなら門前）のときだけ
   const riichi = situation.riichi && melds.every((meld) => meld.kind === "ankan");
+  // 嶺上牌でツモ和了できるのは、カンしたとき
+  const rinshan = situation.rinshan && tsumo && melds.some((meld) => meld.kind === "ankan" || meld.kind === "daiminkan" || meld.kind === "kakan");
+  const { lastTile } = situation;
 
-  const ours = judgeYaku({ tiles, melds, winningTile, method: tsumo ? "tsumo" : "ron", seatWind: winds[seat], roundWind: winds[round], riichi, doras: [] });
+  const ours = judgeYaku({
+    tiles,
+    melds,
+    winningTile,
+    method: tsumo ? "tsumo" : "ron",
+    seatWind: winds[seat],
+    roundWind: winds[round],
+    riichi,
+    doras: [],
+    lastTile,
+    rinshan,
+  });
 
   // ライブラリは、和了牌を除いた手牌と、和了牌を別に受け取る
   const closedWithoutWinning = [...tiles];
@@ -226,7 +245,14 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
     winningTile: tsumo
       ? { tile: toLibraryTile(winningTile), isTsumo: true }
       : { tile: toLibraryTile(winningTile), from: directions[(seat + discarderOffset) % 4] },
-    gameState: createGameState({ roundWind: directions[round], seatWind: directions[seat], isRiichi: riichi }),
+    gameState: createGameState({
+      roundWind: directions[round],
+      seatWind: directions[seat],
+      isRiichi: riichi,
+      isHaitei: tsumo && lastTile && !rinshan,
+      isHoutei: !tsumo && lastTile,
+      isRinshan: rinshan,
+    }),
   });
 
   // 役が1つもない（ライブラリが和了と認めない）なら、こちらも和了できない

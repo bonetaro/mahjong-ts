@@ -14,6 +14,7 @@ import { EventBus } from "../lib/EventBus.js";
 import type { GameEvent, WonScore, WonYaku } from "./GameEvent.js";
 import { winPoints } from "../lib/yaku/Score.js";
 import type { HandResult } from "./HandSettlement.js";
+import type { HandSituation } from "./HandSituation.js";
 
 // 局
 export class GameRoundHand {
@@ -62,6 +63,11 @@ export class GameRoundHand {
       return player.hand.openMentsuList.length > 0 ? [river, `    副露: ${player.hand.meldStatus}`] : [river];
     });
     return ["河", ...lines].join("\n");
+  }
+
+  // 局の状況（選択肢を作るときと、和了の判定に使う）
+  get situation(): HandSituation {
+    return { roundWind: this.roundWind, doras: this.table.kingsWall.doras, restTilesCount: this.table.restTilesCount };
   }
 
   // 局の進み具合。例: "残り：40牌 ドラ: 🀇 (1m)"
@@ -258,7 +264,7 @@ export class GameRoundHand {
   // 和了した人の役（ドラも数える）と点数。和了は選択肢（役があるときだけ出る）から選ぶので、役がないのは誤り
   // 親は、局の中ではいつも席 0（東家）
   private judgeWinningScore(winner: GameRoundHandPlayer, tile: 牌, method: "tsumo" | "ron"): { yaku: WonYaku; score: WonScore } {
-    const result = winner.judgeWin(tile, method, this.roundWind, this.table.kingsWall.doras);
+    const result = winner.judgeWin(tile, method, this.situation);
     if (result === null) {
       throw new CustomError({ message: "役がないのに和了した", who: winner.name, tile, method });
     }

@@ -1,10 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { isSameChoice, listDiscardTiles, listOtherPlayersChoices, listPlayerChoices } from "../src/models/Choices.js";
 import { GameRoundHandPlayer } from "../src/models/GameRoundHandPlayer.js";
-import { ChiMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
+import { ChiMentsu, MinKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { Person } from "../src/models/Person.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import { DrawTile } from "../src/models/Tile.js";
+import { situation } from "./helpers/Situation.js";
 import type { 牌 } from "../src/types/MahjongTypes.js";
 
 // 席の番号（0〜3）に座るプレイヤーを作る
@@ -17,23 +18,20 @@ const drawnPlayer = (tiles: string, draw: 牌) => {
   return player;
 };
 
-// 山の残り枚数（リーチできる枚数）
-const rest = 70;
-
 // どの種類も作れない手（他家の手として使う）
 const plainHand = "1m4m7m2p5p8p3s6s9sewswwwnw";
 
 describe("手番の選択肢", () => {
   test("和了牌をツモると、ツモが先頭に並ぶ。打牌も選べる（和了を見逃せる）", () => {
-    const choices = listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "ew"), rest, "ew");
+    const choices = listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "ew"), situation());
 
     expect(choices[0]).toEqual({ kind: "tsumo" });
     expect(choices).toContainEqual({ kind: "discard", tile: "ew" });
   });
 
   test("七対子・国士無双の和了牌をツモっても、ツモが並ぶ", () => {
-    expect(listPlayerChoices(drawnPlayer("1m1m2m2m3m3m4m4m5m5m6m6m7m", "7m"), rest, "ew")).toContainEqual({ kind: "tsumo" });
-    expect(listPlayerChoices(drawnPlayer("1m9m1p9p1s9sewswwwnwwdgdrd", "rd"), rest, "ew")).toContainEqual({ kind: "tsumo" });
+    expect(listPlayerChoices(drawnPlayer("1m1m2m2m3m3m4m4m5m5m6m6m7m", "7m"), situation())).toContainEqual({ kind: "tsumo" });
+    expect(listPlayerChoices(drawnPlayer("1m9m1p9p1s9sewswwwnwwdgdrd", "rd"), situation())).toContainEqual({ kind: "tsumo" });
   });
 
   test("鳴いていて役がなければ、和了形でもツモは並ばない（門前なら門前清自摸和が付く）", () => {
@@ -43,15 +41,45 @@ describe("手番の選択肢", () => {
     player.hand.openMentsuList.push(new ChiMentsu("1m", ["2m", "3m"]));
     player.drawTile(new DrawTile("ew"));
 
-    expect(listPlayerChoices(player, rest, "ew")).not.toContainEqual({ kind: "tsumo" });
+    expect(listPlayerChoices(player, situation())).not.toContainEqual({ kind: "tsumo" });
+  });
+
+  test("山の最後の牌なら、鳴いていて手に役がなくても、海底摸月でツモが並ぶ", () => {
+    const player = createPlayer(1, "1m2m3m4m5m6m1p2p3p7s8s9sew");
+    player.hand.removeTiles(["1m", "2m", "3m"]);
+    player.hand.openMentsuList.push(new ChiMentsu("1m", ["2m", "3m"]));
+    player.drawTile(new DrawTile("ew"));
+
+    expect(listPlayerChoices(player, situation({ restTilesCount: 0 }))).toContainEqual({ kind: "tsumo" });
+  });
+
+  test("嶺上牌でツモったら、鳴いていて手に役がなくても、嶺上開花でツモが並ぶ", () => {
+    // 北を大明槓して、東の単騎待ち（南家・東場なので、北の刻子と東の対子は役にならない）
+    const kanPlayer = (kingsTile: boolean) => {
+      const player = createPlayer(1, "1m2m3m4m5m6m7s8s9sewnwnwnw");
+      player.hand.removeTiles(["nw", "nw", "nw"]);
+      player.hand.openMentsuList.push(new MinKanMentsu("nw", "opposite"));
+      player.drawTile(new DrawTile("ew", kingsTile));
+      return player;
+    };
+
+    expect(listPlayerChoices(kanPlayer(false), situation())).not.toContainEqual({ kind: "tsumo" });
+    expect(listPlayerChoices(kanPlayer(true), situation())).toContainEqual({ kind: "tsumo" });
+    expect(kanPlayer(true).judgeWin("ew", "tsumo", situation())?.yaku).toEqual([{ name: "嶺上開花", han: 1 }]);
+  });
+
+  test("山の最後の牌をツモったあとは、カンできない", () => {
+    const player = drawnPlayer("1m1m1m2m3m4m5m6m7m8m9m1p2p", "1m");
+    expect(listPlayerChoices(player, situation({ restTilesCount: 1 }))).toContainEqual({ kind: "ankan", tile: "1m" });
+    expect(listPlayerChoices(player, situation({ restTilesCount: 0 })).filter((choice) => choice.kind === "ankan")).toEqual([]);
   });
 
   test("和了牌でなければ、ツモは並ばない", () => {
-    expect(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw"), rest, "ew")).not.toContainEqual({ kind: "tsumo" });
+    expect(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw"), situation())).not.toContainEqual({ kind: "tsumo" });
   });
 
   test("4枚そろった牌は暗槓、ポンした牌の4枚目は加槓として並ぶ", () => {
-    expect(listPlayerChoices(drawnPlayer("1m1m1m2m3m4m5m6m7m8m9m1p2p", "1m"), rest, "ew")).toContainEqual({ kind: "ankan", tile: "1m" });
+    expect(listPlayerChoices(drawnPlayer("1m1m1m2m3m4m5m6m7m8m9m1p2p", "1m"), situation())).toContainEqual({ kind: "ankan", tile: "1m" });
 
     // 1m をポンしたあと、手牌に残していた 1m で加槓する（ツモ牌は 9p。前から手牌にある牌でも加槓できる）
     const player = createPlayer(0, "1m2m3m4m5m6m7m8m9m1p2p3p4p");
@@ -59,7 +87,7 @@ describe("手番の選択肢", () => {
     player.hand.openMentsuList.push(new MinKouMentsu("1m", "toTheLeft"));
     player.drawTile(new DrawTile("9p"));
 
-    const kanChoices = listPlayerChoices(player, rest, "ew").filter((choice) => choice.kind === "ankan" || choice.kind === "kakan");
+    const kanChoices = listPlayerChoices(player, situation()).filter((choice) => choice.kind === "ankan" || choice.kind === "kakan");
     expect(kanChoices).toEqual([{ kind: "kakan", tile: "1m" }]);
   });
 
@@ -71,11 +99,27 @@ describe("手番の選択肢", () => {
 });
 
 describe("他家の選択肢", () => {
+  test("最後の捨て牌なら、手に役がなくても河底撈魚でロンが並ぶ。鳴きは誰もできない", () => {
+    // 西家（2）が 3m を捨てる。南家（1）は東の単騎待ちで役がない（南家・東場）。北家（3）は 3m をポン・チーできる
+    const discarder = createPlayer(2, plainHand);
+    const south = createPlayer(1, "1m2m3m4m5m6m1p2p3p7s8s9sew");
+    const north = createPlayer(3, "3m3m1m2m1s4s7s1p4p7pswwwnw");
+
+    expect(listOtherPlayersChoices(discarder, [south, north], "ew", situation({ restTilesCount: 1 }))).toEqual([{ kind: "nothing" }]);
+    expect(listOtherPlayersChoices(discarder, [south, north], "ew", situation({ restTilesCount: 0 }))).toEqual([
+      { kind: "nothing" },
+      { kind: "ron", who: south },
+    ]);
+
+    expect(listOtherPlayersChoices(discarder, [north], "3m", situation({ restTilesCount: 1 })).map((choice) => choice.kind)).toEqual(["nothing", "pon", "chi"]);
+    expect(listOtherPlayersChoices(discarder, [north], "3m", situation({ restTilesCount: 0 }))).toEqual([{ kind: "nothing" }]);
+  });
+
   test("誰も何もできなければ、「何もしない」だけになる", () => {
     const discarder = createPlayer(0, plainHand);
     const others = [1, 2, 3].map((index) => createPlayer(index, plainHand));
 
-    expect(listOtherPlayersChoices(discarder, others, "rd", "ew")).toEqual([{ kind: "nothing" }]);
+    expect(listOtherPlayersChoices(discarder, others, "rd", situation())).toEqual([{ kind: "nothing" }]);
   });
 
   test("並びは 何もしない → ロン → ポン → 大明槓 → チー。ロンは打牌者に近い人から並ぶ", () => {
@@ -85,7 +129,7 @@ describe("他家の選択肢", () => {
     const south = createPlayer(1, "3m3m3m1s4s7s1p4p7pewswwwnw");
     const north = createPlayer(3, "1m2m4m4m2s3s4s2s3s4s6p7p8p"); // 一盃口
 
-    const choices = listOtherPlayersChoices(discarder, [east, south, north], "3m", "ew");
+    const choices = listOtherPlayersChoices(discarder, [east, south, north], "3m", situation());
 
     expect(choices.map((choice) => [choice.kind, "who" in choice ? choice.who.index : null])).toEqual([
       ["nothing", null],
@@ -107,19 +151,19 @@ describe("他家の選択肢", () => {
     const discarder = createPlayer(0, plainHand);
     const south = createPlayer(1, "1m1m2m2m3m3m4m4m5m5m6m6m7m");
 
-    expect(listOtherPlayersChoices(discarder, [south], "7m", "ew")).toContainEqual({ kind: "ron", who: south });
+    expect(listOtherPlayersChoices(discarder, [south], "7m", situation())).toContainEqual({ kind: "ron", who: south });
   });
 
   test("フリテンの人のロンは並ばない", () => {
     // 南家は東の単騎待ちで（白の刻子があるので役はある）、東を河に捨ててある
     const discarder = createPlayer(0, plainHand);
     const south = createPlayer(1, "1s2s3s4s5s6s7s8s9swdwdwdew");
-    expect(listOtherPlayersChoices(discarder, [south], "ew", "ew")).toContainEqual({ kind: "ron", who: south });
+    expect(listOtherPlayersChoices(discarder, [south], "ew", situation())).toContainEqual({ kind: "ron", who: south });
 
     south.drawTile(new DrawTile("ew"));
     south.discardTile("ew");
 
-    expect(listOtherPlayersChoices(discarder, [south], "ew", "ew")).toEqual([{ kind: "nothing" }]);
+    expect(listOtherPlayersChoices(discarder, [south], "ew", situation())).toEqual([{ kind: "nothing" }]);
   });
 
   test("役がなければ、和了形でもロンは並ばない", () => {
@@ -127,25 +171,25 @@ describe("他家の選択肢", () => {
     const discarder = createPlayer(0, plainHand);
     const south = createPlayer(1, "1m2m3m4m5m6m1p2p3p7s8s9sew");
 
-    expect(listOtherPlayersChoices(discarder, [south], "ew", "ew")).toEqual([{ kind: "nothing" }]);
+    expect(listOtherPlayersChoices(discarder, [south], "ew", situation())).toEqual([{ kind: "nothing" }]);
   });
 
   test("場風と自風で役が変わる（南の刻子は、南場なら場風牌、東場の西家には役にならない。西の刻子は西家の自風牌）", () => {
     const discarder = createPlayer(0, plainHand);
     const west = createPlayer(2, "1m2m3m4m5m6m7s8s9sswswsw1p");
 
-    expect(listOtherPlayersChoices(discarder, [west], "1p", "sw")).toContainEqual({ kind: "ron", who: west });
-    expect(listOtherPlayersChoices(discarder, [west], "1p", "ew")).toEqual([{ kind: "nothing" }]);
+    expect(listOtherPlayersChoices(discarder, [west], "1p", situation({ roundWind: "sw" }))).toContainEqual({ kind: "ron", who: west });
+    expect(listOtherPlayersChoices(discarder, [west], "1p", situation())).toEqual([{ kind: "nothing" }]);
 
     const westWithWest = createPlayer(2, "1m2m3m4m5m6m7s8s9swwwwww1p");
-    expect(listOtherPlayersChoices(discarder, [westWithWest], "1p", "ew")).toContainEqual({ kind: "ron", who: westWithWest });
+    expect(listOtherPlayersChoices(discarder, [westWithWest], "1p", situation())).toContainEqual({ kind: "ron", who: westWithWest });
   });
 
   test("ロンを判定しても、手牌は変わらない", () => {
     const discarder = createPlayer(0, plainHand);
     const south = createPlayer(1, "1m2m3m4m5m6m7m8m9m1p2p3pew");
 
-    listOtherPlayersChoices(discarder, [south], "ew", "ew");
+    listOtherPlayersChoices(discarder, [south], "ew", situation());
 
     expect(south.hand.tiles).toHaveLength(13);
   });

@@ -8,6 +8,7 @@ import { isPlayerIndex } from "../types/MahjongTypeGuards.js";
 import { PlayerDirectionList, WindNameList } from "../constants.js";
 import type { Person } from "./Person.js";
 import { StartingScore } from "./HandSettlement.js";
+import type { HandSituation } from "./HandSituation.js";
 
 // 局の中のプレイヤー（ある人が、この局のこの席に座っている状態）
 // 人（Person）を継承せずに持つ。局が変わっても同じ人は同じ Person を指すので、id を写す必要がない
@@ -73,7 +74,7 @@ export class GameRoundHandPlayer {
    * ツモなら和了牌は手牌に入っている（ツモ牌）。ロンなら手牌に足して考える
    * ドラは役の有無に関係しないので、和了できるかを確かめるだけなら省略してよい
    */
-  judgeWin(winningTile: 牌, method: "tsumo" | "ron", roundWind: 四風牌, doras: readonly 牌[] = []): YakuResult | null {
+  judgeWin(winningTile: 牌, method: "tsumo" | "ron", situation: HandSituation): YakuResult | null {
     const tiles = method === "tsumo" ? this.hand.tiles : [...this.hand.tiles, winningTile];
 
     // 和了の枚数（3n+2枚）でなければ和了形ではない（打牌前の手に、捨て牌を足して考えたときなど）
@@ -87,9 +88,11 @@ export class GameRoundHandPlayer {
       winningTile,
       method,
       seatWind: this.seatWind,
-      roundWind,
+      roundWind: situation.roundWind,
       riichi: this.isRiichi,
-      doras,
+      doras: situation.doras,
+      lastTile: situation.restTilesCount === 0,
+      rinshan: method === "tsumo" && this.hand.drawingTile?.kingsTile === true,
     });
   }
 

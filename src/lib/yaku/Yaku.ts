@@ -20,6 +20,10 @@ export type WinInput = {
   readonly riichi: boolean;
   // ドラ（表示牌ではなく、ドラになる牌）
   readonly doras: readonly 牌[];
+  // 山が残っていないときの和了か（最後の牌のツモ＝海底摸月、最後の捨て牌のロン＝河底撈魚）
+  readonly lastTile: boolean;
+  // 嶺上牌（カンのあとに王牌からツモる牌）でのツモ和了か
+  readonly rinshan: boolean;
 };
 
 // 1つの分け方について、役の条件を確かめるための材料
@@ -131,6 +135,12 @@ const HonitsuName = "混一色";
 export const YakuList: readonly Yaku[] = [
   { name: "立直", han: 1, openHan: null, test: (context) => context.riichi },
   { name: "門前清自摸和", han: 1, openHan: null, test: (context) => context.method === "tsumo" },
+  // ---- 和了したときの状況で付く役（状況役） ----
+  // 嶺上牌は山の牌ではないので、山が残っていなくても海底にはならない
+  { name: "海底摸月", han: 1, openHan: 1, test: (context) => context.method === "tsumo" && context.lastTile && !context.rinshan },
+  { name: "河底撈魚", han: 1, openHan: 1, test: (context) => context.method === "ron" && context.lastTile },
+  { name: "嶺上開花", han: 1, openHan: 1, test: (context) => context.method === "tsumo" && context.rinshan },
+  // ---- 手の形で付く役 ----
   {
     name: PinfuName,
     han: 1,
