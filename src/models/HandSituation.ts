@@ -11,4 +11,6 @@ export type HandSituation = {
   readonly restTilesCount: number;
   // 槍槓の判定か（加槓・暗槓した牌でのロン）。ふつうは false で、槍槓を判定するときだけ true にする
   readonly chankan: boolean;
+  // まだ誰も鳴いていないか（ポン・チー・カン。暗槓も含む）。自分がまだ牌を捨てていなければ第一巡（ダブルリーチ・天和・地和）
+  readonly noCallsYet: boolean;
 };

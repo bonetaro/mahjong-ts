@@ -18,6 +18,12 @@ export type WinInput = {
   readonly seatWind: 四風牌;
   readonly roundWind: 四風牌;
   readonly riichi: boolean;
+  // ダブルリーチか（第一巡で、まだ誰も鳴いていないときのリーチ）。riichi も true にする
+  readonly doubleRiichi: boolean;
+  // 一発か（リーチしてから自分が次に牌を捨てるまでに、誰も鳴いていない（暗槓も含む））
+  readonly ippatsu: boolean;
+  // 第一巡か（自分がまだ牌を捨てておらず、まだ誰も鳴いていない（暗槓も含む））。ツモ和了なら天和（親）・地和（子）
+  readonly firstTurn: boolean;
   // ドラ（表示牌ではなく、ドラになる牌）
   readonly doras: readonly 牌[];
   // 山が残っていないときの和了か（最後の牌のツモ＝海底摸月、最後の捨て牌のロン＝河底撈魚）
@@ -133,9 +139,12 @@ const IipeikouName = "一盃口";
 const ChantaName = "混全帯么九";
 const JunchanName = "純全帯么九";
 const HonitsuName = "混一色";
+const RiichiName = "立直";
 
 export const YakuList: readonly Yaku[] = [
-  { name: "立直", han: 1, openHan: null, test: (context) => context.riichi },
+  { name: RiichiName, han: 1, openHan: null, test: (context) => context.riichi },
+  { name: "ダブル立直", han: 2, openHan: null, supersedes: [RiichiName], test: (context) => context.riichi && context.doubleRiichi },
+  { name: "一発", han: 1, openHan: null, test: (context) => context.riichi && context.ippatsu },
   { name: "門前清自摸和", han: 1, openHan: null, test: (context) => context.method === "tsumo" },
   // ---- 和了したときの状況で付く役（状況役） ----
   // 嶺上牌は山の牌ではないので、山が残っていなくても海底にはならない
@@ -230,6 +239,9 @@ export const YakuList: readonly Yaku[] = [
   { name: "清老頭", han: 13, openHan: 13, yakuman: true, test: (context) => context.allTiles.every((tile) => isYaochu(tile) && !Tile.isHonours(tile)) },
   { name: "四槓子", han: 13, openHan: 13, yakuman: true, test: (context) => tripletsOf(context).filter((block) => block.kind === "kantsu").length === 4 },
   { name: "九蓮宝燈", han: 13, openHan: null, yakuman: true, test: isNineGates },
+  // 第一巡のツモ和了（まだ誰も鳴いていないので、門前）。親なら天和、子なら地和
+  { name: "天和", han: 13, openHan: null, yakuman: true, test: (context) => context.method === "tsumo" && context.firstTurn && context.seatWind === "ew" },
+  { name: "地和", han: 13, openHan: null, yakuman: true, test: (context) => context.method === "tsumo" && context.firstTurn && context.seatWind !== "ew" },
 ];
 
 // ---- 判定 ----

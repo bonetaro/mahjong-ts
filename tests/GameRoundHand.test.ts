@@ -48,7 +48,10 @@ test("和了の出来事の役には、ドラも数える（副露していな�
   roundHand.events.subscribe("won", (event) => won.push(event.yaku.dora));
 
   // ドラの単騎待ちで、ドラをツモる（門前清自摸和。ドラは少なくとも2枚）
+  // 最初のツモだと天和（役満なのでドラを数えない）になるので、先に1枚捨てておく
   playerA.hand = new PlayerHand(`1m2m3m4m5m6m7m8m9m1p2p3p${dora}`);
+  playerA.drawTile(new DrawTile("nw"));
+  playerA.discardTile("nw");
   playerA.drawTile(new DrawTile(dora));
   roundHand.playerWinEnd(new PlayerTurnResult(new TsumoCommand(playerA)));
 

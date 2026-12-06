@@ -55,10 +55,12 @@ export class RiichiCommand extends BasePlayerCommand {
   }
 
   execute(roundHand: GameRoundHand): void {
-    this.who.declareRiichi(this.tile);
+    // 宣言牌を捨てる前に、第一巡か（ダブルリーチか）を確かめる
+    const double = this.who.isFirstTurn(roundHand.situation);
+    this.who.declareRiichi(this.tile, double);
     this.who.sortHandTiles();
 
-    roundHand.events.publish({ type: "riichi-declared", seat: this.who.seat, tile: this.tile });
+    roundHand.events.publish({ type: "riichi-declared", seat: this.who.seat, tile: this.tile, double });
     roundHand.events.publish({ type: "tile-discarded", seat: this.who.seat, tile: this.tile });
     roundHand.revealPendingKanDora();
   }
@@ -94,6 +96,7 @@ export class AnKanCommand extends BasePlayerCommand {
   execute(roundHand: GameRoundHand): void {
     this.furo();
     roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "ankan", tile: this.tile, from: null });
+    roundHand.recordCall();
     // 暗槓のカンドラは、すぐにめくる
     roundHand.declareKan("ankan");
 
@@ -135,6 +138,7 @@ export class KaKanCommand extends BasePlayerCommand {
   execute(roundHand: GameRoundHand): void {
     this.furo();
     roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "kakan", tile: this.tile, from: null });
+    roundHand.recordCall();
     // 加槓のカンドラは、打牌のときにめくる
     roundHand.declareKan("minkan");
 
@@ -209,6 +213,7 @@ export class PonCommand extends BaseOtherPlayersCommand {
     this.whomPlayer(roundHand).discardTiles.slice(-1)[0].meld = true;
 
     roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "pon", tile: this.tile, from: this.whomPlayer(roundHand).seat });
+    roundHand.recordCall();
   }
 }
 
@@ -229,6 +234,7 @@ export class DaiMinKanCommand extends BaseOtherPlayersCommand {
     this.whomPlayer(roundHand).discardTiles.slice(-1)[0].meld = true;
 
     roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "daiminkan", tile: this.tile, from: this.whomPlayer(roundHand).seat });
+    roundHand.recordCall();
 
     // 大明槓のカンドラは、打牌のときにめくる
     roundHand.declareKan("minkan");
@@ -263,6 +269,7 @@ export class ChiCommand extends BaseOtherPlayersCommand {
     this.whomPlayer(roundHand).discardTiles.slice(-1)[0].meld = true;
 
     roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "chi", tile: this.tile, from: this.whomPlayer(roundHand).seat });
+    roundHand.recordCall();
   }
 }
 

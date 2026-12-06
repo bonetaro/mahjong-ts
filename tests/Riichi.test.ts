@@ -33,7 +33,7 @@ const drawnPlayer = (tiles: string, draw: 牌, startScore?: number) => {
 const riichiPlayer = (tiles: string, declareTile: 牌, index = 0) => {
   const player = createPlayer(index, tiles);
   player.drawTile(new DrawTile(declareTile));
-  player.declareRiichi(declareTile);
+  player.declareRiichi(declareTile, false);
   return player;
 };
 
@@ -142,8 +142,11 @@ test("リーチ棒：リーチした人は1000点を出し、和了した人が�
 
 test("表示：メニューの文言と、リーチの出来事の文", () => {
   expect(playerChoiceLabel({ kind: "riichi", tile: "1s" })).toBe(`リーチ ${Tile.toEmojiMoji("1s")}`);
-  expect(formatEvent({ type: "riichi-declared", seat: 0, tile: "1s" }, ["Aさん", "Bさん", "Cさん", "Dさん"])).toBe(
+  expect(formatEvent({ type: "riichi-declared", seat: 0, tile: "1s", double: false }, ["Aさん", "Bさん", "Cさん", "Dさん"])).toBe(
     `東家 Aさんが${Tile.toEmojiMoji("1s")}でリーチしました`
+  );
+  expect(formatEvent({ type: "riichi-declared", seat: 1, tile: "1s", double: true }, ["Aさん", "Bさん", "Cさん", "Dさん"])).toBe(
+    `南家 Bさんが${Tile.toEmojiMoji("1s")}でダブルリーチしました`
   );
 });
 
@@ -217,6 +220,8 @@ test("宣言牌でロンされると、リーチは成立せず、リーチ棒�
   await game.roundHandLoop();
 
   expect(east.isRiichi).toBe(false);
+  expect(east.isDoubleRiichi).toBe(false);
+  expect(east.isIppatsu).toBe(false);
   // 東家は和了の点だけを払う（リーチ棒の1000点は出さない）
   const { result } = roundHand;
   const paid = result.kind === "ron" && result.points.kind === "ron" ? result.points.points : Number.NaN;
@@ -233,7 +238,7 @@ test("リーチの宣言牌を捨てた次の手番で暗槓し、国士無双�
   // 東家は東を捨ててリーチした（河の最後の牌が宣言牌）。南家は 1m 待ちの国士無双
   east.hand = new PlayerHand("1m1m1m2m3m4m5m6m7m8m9m1p1p");
   east.drawTile(new DrawTile("ew"));
-  east.declareRiichi("ew");
+  east.declareRiichi("ew", false);
   south.hand = new PlayerHand("9m1p9p1s9sewswwwnwwdgdrdrd");
 
   roundHand.ronEnd(new ChankanRonCommand(south, "toTheLeft", "1m"));

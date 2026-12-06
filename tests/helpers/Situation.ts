@@ -6,5 +6,6 @@ export const situation = (overrides: Partial<HandSituation> = {}): HandSituation
   doras: [],
   restTilesCount: 70,
   chankan: false,
+  noCallsYet: false,
   ...overrides,
 });

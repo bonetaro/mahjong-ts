@@ -6,6 +6,12 @@ import { win } from "./helpers/WinBuilder.js";
 
 const yakuNames = (input: WinInput) => judgeYaku(input)?.yaku.map((yaku) => yaku.name) ?? null;
 
+// 役満の名前と、役満の数（0なら役満でない）と基本点
+const yakumanOf = (input: WinInput) => {
+  const result = judgeYaku(input);
+  return { names: result?.yaku.map((yaku) => yaku.name), yakuman: result?.yakuman, basic: result?.basicPoints.points };
+};
+
 // 役のない形（東の単騎待ち。南家・東場なので東の対子は役牌の雀頭だが、雀頭だけでは役にならない）
 const noYakuHand = "1m2m3m4m5m6m1p2p3p7s8s9sewew";
 
@@ -292,12 +298,6 @@ describe("牌の種類の役", () => {
 });
 
 describe("役満", () => {
-  // 役満の名前と、役満の数（0なら役満でない）
-  const yakumanOf = (input: WinInput) => {
-    const result = judgeYaku(input);
-    return { names: result?.yaku.map((yaku) => yaku.name), yakuman: result?.yakuman, basic: result?.basicPoints.points };
-  };
-
   test("四暗刻は、暗刻が4つ（単騎待ちならロンでもよい）", () => {
     expect(yakumanOf(win("1m1m1m9p9p9p5s5s5s2s2s2swwww"))).toEqual({ names: ["四暗刻"], yakuman: 1, basic: 8000 });
   });
@@ -414,5 +414,35 @@ describe("状況役（海底摸月・河底撈魚・嶺上開花・槍槓）", (
 
   test("門前で山の最後の牌をツモ和了すると、門前清自摸和と海底摸月の両方", () => {
     expect(yakuNames(win(noYakuHand, { method: "tsumo", lastTile: true }))).toEqual(["門前清自摸和", "海底摸月"]);
+  });
+});
+
+describe("状況役（ダブル立直・一発・天和・地和）", () => {
+  test("ダブル立直は2翻で、立直は付かない", () => {
+    expect(judgeYaku(win(noYakuHand, { riichi: true, doubleRiichi: true }))).toMatchObject({ yaku: [{ name: "ダブル立直", han: 2 }], han: 2 });
+  });
+
+  test("一発は1翻。リーチしていなければ付かない", () => {
+    expect(yakuNames(win(noYakuHand, { riichi: true, ippatsu: true }))).toEqual(["立直", "一発"]);
+    expect(yakuNames(win(noYakuHand, { riichi: true, doubleRiichi: true, ippatsu: true }))).toEqual(["ダブル立直", "一発"]);
+    expect(judgeYaku(win(noYakuHand, { ippatsu: true }))).toBeNull();
+    expect(judgeYaku(win(noYakuHand, { doubleRiichi: true }))).toBeNull();
+  });
+
+  test("第一巡のツモ和了は、親なら天和、子なら地和（役満なので、ほかの役は数えない）", () => {
+    expect(yakuNames(win(noYakuHand, { method: "tsumo", firstTurn: true, seatWind: "ew" }))).toEqual(["天和"]);
+    expect(yakuNames(win(noYakuHand, { method: "tsumo", firstTurn: true, seatWind: "sw" }))).toEqual(["地和"]);
+  });
+
+  test("第一巡でも、ロン和了なら天和・地和は付かない（人和はない）", () => {
+    expect(judgeYaku(win(noYakuHand, { firstTurn: true, seatWind: "sw" }))).toBeNull();
+  });
+
+  test("天和は、ほかの役満と複合する（天和と四暗刻でダブル役満）", () => {
+    expect(yakumanOf(win("1m1m1m5p5p5p9s9s9snwnwnwewew", { method: "tsumo", firstTurn: true, seatWind: "ew" }))).toEqual({
+      names: ["四暗刻", "天和"],
+      yakuman: 2,
+      basic: 16000,
+    });
   });
 });

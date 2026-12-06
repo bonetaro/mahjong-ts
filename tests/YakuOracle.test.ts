@@ -56,6 +56,10 @@ const toLibraryMeld = (meld: MeldSnapshot, seat: number): Meld => {
 // ライブラリの役の名前と、このプロジェクトの役の名前（実装した役だけ）
 const yakuNames: Partial<Record<YakuName, string>> = {
   riichi: "立直",
+  "double-riichi": "ダブル立直",
+  ippatsu: "一発",
+  tenhou: "天和",
+  chiihou: "地和",
   "menzen-tsumo": "門前清自摸和",
   haitei: "海底摸月",
   houtei: "河底撈魚",
@@ -164,6 +168,9 @@ const situationArb = fc.record({
   lastTile: fc.nat(7).map((n) => n === 0),
   rinshan: fc.nat(2).map((n) => n === 0),
   chankan: fc.nat(5).map((n) => n === 0),
+  doubleRiichi: fc.nat(3).map((n) => n === 0),
+  ippatsu: fc.nat(3).map((n) => n === 0),
+  firstTurn: fc.nat(5).map((n) => n === 0),
 });
 type Situation = typeof situationArb extends fc.Arbitrary<infer T> ? T : never;
 
@@ -226,6 +233,11 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
   const { lastTile } = situation;
   // 槍槓はロンのときだけ。カンした人が残りの3枚を持っているので、和了牌を自分では持っていない（手の中に1枚だけ）
   const chankan = situation.chankan && !tsumo && tiles.filter((tile) => tile === winningTile).length === 1;
+  // ダブルリーチ・一発はリーチのときだけ。カンをすると一発は消えるので、嶺上牌のツモ和了には付かない
+  const doubleRiichi = riichi && situation.doubleRiichi;
+  const ippatsu = riichi && situation.ippatsu && !rinshan;
+  // 第一巡は、まだ誰も鳴いておらず（副露なし）、リーチもしていない。山の最後でも嶺上牌でもない
+  const firstTurn = situation.firstTurn && melds.length === 0 && !riichi && !lastTile && !rinshan;
 
   const ours = judgeYaku({
     tiles,
@@ -235,6 +247,9 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
     seatWind: winds[seat],
     roundWind: winds[round],
     riichi,
+    doubleRiichi,
+    ippatsu,
+    firstTurn,
     doras: [],
     lastTile,
     rinshan,
@@ -253,7 +268,11 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
     gameState: createGameState({
       roundWind: directions[round],
       seatWind: directions[seat],
-      isRiichi: riichi,
+      isRiichi: riichi && !doubleRiichi,
+      isDoubleRiichi: doubleRiichi,
+      isIppatsu: ippatsu,
+      isTenhou: firstTurn,
+      isChiihou: firstTurn,
       isHaitei: tsumo && lastTile && !rinshan,
       isHoutei: !tsumo && lastTile,
       isRinshan: rinshan,

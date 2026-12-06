@@ -22,6 +22,8 @@ export class GameRoundHand {
   private _playerIndex: PlayerIndex = 0;
   // まだめくっていないカンドラの数（大明槓・加槓のカンドラは、打牌のときにめくる）
   private _pendingKanDora = 0;
+  // まだ誰も鳴いていないか（ポン・チー・カン。暗槓も含む）。第一巡が途切れたかを見る
+  private _noCallsYet = true;
 
   constructor(
     public players: FourMembers<GameRoundHandPlayer>,
@@ -69,7 +71,13 @@ export class GameRoundHand {
 
   // 局の状況（選択肢を作るときと、和了の判定に使う）
   get situation(): HandSituation {
-    return { roundWind: this.roundWind, doras: this.table.kingsWall.doras, restTilesCount: this.table.restTilesCount, chankan: false };
+    return {
+      roundWind: this.roundWind,
+      doras: this.table.kingsWall.doras,
+      restTilesCount: this.table.restTilesCount,
+      chankan: false,
+      noCallsYet: this._noCallsYet,
+    };
   }
 
   // 局の進み具合。例: "残り：40牌 ドラ: 🀇 (1m)"
@@ -130,6 +138,14 @@ export class GameRoundHand {
     const tile = this.table.kingsWall.pickTile(lastTile);
 
     return new DrawTile(tile, true);
+  }
+
+  // 鳴き・カン（暗槓も含む）をしたとき。第一巡が途切れ、全員の一発が消える
+  recordCall(): void {
+    this._noCallsYet = false;
+    for (const player of this.players) {
+      player.loseIppatsu();
+    }
   }
 
   // カンをしたときのカンドラ。暗槓はすぐにめくり、大明槓・加槓は打牌のときにめくる（めくっていないものとして覚えておく）

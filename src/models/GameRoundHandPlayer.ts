@@ -18,6 +18,10 @@ export class GameRoundHandPlayer {
   private _passedRon = false;
   // リーチしているか。宣言牌でロンされたら取り消す（リーチは成立しない）
   private _riichi = false;
+  // ダブルリーチか（第一巡のリーチ）
+  private _doubleRiichi = false;
+  // 一発の権利。リーチを宣言したら立て、自分が次に牌を捨てたときと、誰かが鳴いたとき（暗槓も含む）に消える
+  private _ippatsu = false;
 
   constructor(
     public readonly person: Person,
@@ -90,6 +94,9 @@ export class GameRoundHandPlayer {
       seatWind: this.seatWind,
       roundWind: situation.roundWind,
       riichi: this.isRiichi,
+      doubleRiichi: this._doubleRiichi,
+      ippatsu: this._ippatsu,
+      firstTurn: this.isFirstTurn(situation),
       doras: situation.doras,
       lastTile: situation.restTilesCount === 0,
       rinshan: method === "tsumo" && this.hand.drawingTile?.kingsTile === true,
@@ -189,6 +196,8 @@ export class GameRoundHandPlayer {
     this._discardTiles = [];
     this._passedRon = false;
     this._riichi = false;
+    this._doubleRiichi = false;
+    this._ippatsu = false;
   }
 
   debugDiscardStatus() {
@@ -202,21 +211,45 @@ export class GameRoundHandPlayer {
     this.discard(tile, false);
   }
 
-  // 牌を捨ててリーチする（宣言牌は河で [ ] で囲む）
-  declareRiichi(tile: 牌): void {
+  // 牌を捨ててリーチする（宣言牌は河で [ ] で囲む）。第一巡ならダブルリーチ。一発の権利を立てる
+  declareRiichi(tile: 牌, double: boolean): void {
     this.discard(tile, true);
     this._riichi = true;
+    this._doubleRiichi = double;
+    this._ippatsu = true;
   }
 
   // 宣言牌でロンされたときに、リーチを取り消す（成立しないので、リーチ棒も出さない）
   cancelRiichi(): void {
     this._riichi = false;
+    this._doubleRiichi = false;
+    this._ippatsu = false;
+  }
+
+  get isDoubleRiichi(): boolean {
+    return this._doubleRiichi;
+  }
+
+  get isIppatsu(): boolean {
+    return this._ippatsu;
+  }
+
+  // 誰かが鳴いた（暗槓も含む）ので、一発が消える
+  loseIppatsu(): void {
+    this._ippatsu = false;
+  }
+
+  // 第一巡か（自分がまだ牌を捨てておらず、まだ誰も鳴いていない）
+  isFirstTurn(situation: HandSituation): boolean {
+    return situation.noCallsYet && this._discardTiles.length === 0;
   }
 
   private discard(tile: 牌, riichi: boolean): void {
     this.hand.discardTile(tile);
 
     this._discardTiles.push(new DiscardTile(tile, riichi));
+    // リーチの後、自分が次に牌を捨てたら一発は消える（リーチの宣言牌なら、declareRiichi がこの後で立て直す）
+    this._ippatsu = false;
     // 自分が牌を捨てたら、同巡内フリテンは解ける（鳴いたあとの打牌も含む）。リーチの後の見逃しは、局が終わるまで解けない
     if (!this._riichi) {
       this._passedRon = false;

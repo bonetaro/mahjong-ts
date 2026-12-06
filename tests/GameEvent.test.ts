@@ -179,8 +179,8 @@ test("ツモ和了すると、和了牌と、和了牌を除いた手牌が流�
     rinshan: false,
     hand: Tile.parse("1m2m3m4m5m6m1p2p3p7s8s9sew"),
     melds: [],
-    // ドラは山の積み方で変わるので、役だけを確かめる
-    yaku: expect.objectContaining({ yaku: [{ name: "門前清自摸和", han: 1 }], yakuman: 0 }),
+    // 親の最初のツモでの和了なので天和（役満なので、ほかの役とドラは数えない）
+    yaku: expect.objectContaining({ yaku: [{ name: "天和", han: 13 }], yakuman: 1 }),
     // 親のツモなので、子の3人が同じ点ずつ払う
     score: expect.objectContaining({ points: expect.objectContaining({ kind: "dealer-tsumo" }) }),
   });
