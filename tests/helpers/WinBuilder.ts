@@ -17,6 +17,7 @@ export const win = (tiles: string, overrides: Partial<WinInput> = {}): WinInput 
     ippatsu: false,
     firstTurn: false,
     doras: [],
+    uraDoras: [],
     lastTile: false,
     rinshan: false,
     chankan: false,

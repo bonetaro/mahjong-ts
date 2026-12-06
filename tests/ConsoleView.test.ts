@@ -3,6 +3,7 @@ import { ConsoleView, formatEvent } from "../src/cli/ConsoleView.js";
 import { EventBus } from "../src/lib/EventBus.js";
 import type { GameEvent, WonScore, WonYaku } from "../src/models/GameEvent.js";
 import { Tile } from "../src/models/Tile.js";
+import type { 牌 } from "../src/types/MahjongTypes.js";
 
 const names = ["Aさん", "Bさん", "Cさん", "Dさん"];
 const em = (tile: Parameters<typeof Tile.toEmojiMoji>[0]) => Tile.toEmojiMoji(tile);
@@ -31,7 +32,7 @@ test("ツモ和了は、嶺上開花かどうかと、手牌・副露・役・�
     rinshan: true,
     hand: Tile.parse("1m2m3m4m5m6m7m8m9mew"),
     melds: [{ kind: "ankan", tile: "nw" }],
-    yaku: { yaku: [{ name: "門前清自摸和", han: 1 }], yakuman: 0, dora: 0, han: 1 },
+    yaku: { yaku: [{ name: "門前清自摸和", han: 1 }], yakuman: 0, dora: 0, uraDora: 0, han: 1 },
     score: {
       fu: {
         items: [
@@ -46,6 +47,7 @@ test("ツモ和了は、嶺上開花かどうかと、手牌・副露・役・�
       limit: null,
       points: { kind: "dealer-tsumo", each: 1000 },
     },
+    uraDoras: [],
   };
 
   const lines = formatEvent(event, names).split("\n");
@@ -69,10 +71,10 @@ const pinfuRonScore: WonScore = {
   limit: null,
   points: { kind: "ron", points: 1000 },
 };
-const riichiOnly: WonYaku = { yaku: [{ name: "立直", han: 1 }], yakuman: 0, dora: 0, han: 1 };
+const riichiOnly: WonYaku = { yaku: [{ name: "立直", han: 1 }], yakuman: 0, dora: 0, uraDora: 0, han: 1 };
 
-// 南家が東家からロン和了した出来事
-const ronEvent = (yaku: WonYaku, score: WonScore = pinfuRonScore): GameEvent => ({
+// 南家が東家からロン和了した出来事（uraDoras は、リーチした人の和了のときに見せる裏ドラ）
+const ronEvent = (yaku: WonYaku, score: WonScore = pinfuRonScore, uraDoras: 牌[] = []): GameEvent => ({
   type: "won",
   method: "ron",
   seat: 1,
@@ -82,6 +84,7 @@ const ronEvent = (yaku: WonYaku, score: WonScore = pinfuRonScore): GameEvent => 
   melds: [],
   yaku,
   score,
+  uraDoras,
 });
 
 test("ロン和了は、振り込んだ人を出す", () => {
@@ -99,10 +102,11 @@ test("和了の役は、役ごとの翻とドラ、合計を出す。役満な�
       ],
       yakuman: 0,
       dora: 2,
-      han: 4,
+      uraDora: 1,
+      han: 5,
     })
-  ).toBe("役: 立直 1翻、断么九 1翻、ドラ 2  計4翻");
-  expect(yakuLine({ yaku: [{ name: "国士無双", han: 13 }], yakuman: 1, dora: 0, han: 13 })).toBe("役: 国士無双  役満");
+  ).toBe("役: 立直 1翻、断么九 1翻、ドラ 2、裏ドラ 1  計5翻");
+  expect(yakuLine({ yaku: [{ name: "国士無双", han: 13 }], yakuman: 1, dora: 0, uraDora: 0, han: 13 })).toBe("役: 国士無双  役満");
 });
 
 test("符の内訳は、合計が切り上げで変わらなければ、合計を1回だけ出す", () => {
@@ -128,11 +132,12 @@ test("点数の行：満貫以上は翻と上限の名前、子のツモは「�
     melds: [],
     yaku: riichiOnly,
     score: { ...pinfuRonScore, points: { kind: "non-dealer-tsumo", dealer: 1000, nonDealer: 500 } },
+    uraDoras: [],
   };
   expect(formatEvent(nonDealerTsumo, names).split("\n")[4]).toBe("30符 1翻 子のツモ 500・1000点");
 
   const yakuman = ronEvent(
-    { yaku: [{ name: "国士無双", han: 13 }], yakuman: 1, dora: 0, han: 13 },
+    { yaku: [{ name: "国士無双", han: 13 }], yakuman: 1, dora: 0, uraDora: 0, han: 13 },
     { ...pinfuRonScore, limit: "yakuman", points: { kind: "ron", points: 32000 } }
   );
   expect(formatEvent(yakuman, names).split("\n").slice(2)).toEqual(["役: 国士無双  役満", "役満 子のロン 32000点"]);
@@ -140,7 +145,7 @@ test("点数の行：満貫以上は翻と上限の名前、子のツモは「�
 
 test("役満が複合したら、役満の数の呼び名を出す（ダブル役満・トリプル役満・4倍役満）", () => {
   const yakumanLines = (count: number) => {
-    const yaku: WonYaku = { yaku: [{ name: "字一色", han: 13 }], yakuman: count, dora: 0, han: 13 * count };
+    const yaku: WonYaku = { yaku: [{ name: "字一色", han: 13 }], yakuman: count, dora: 0, uraDora: 0, han: 13 * count };
     const score: WonScore = { ...pinfuRonScore, limit: "yakuman", points: { kind: "ron", points: 32000 * count } };
     return formatEvent(ronEvent(yaku, score), names).split("\n").slice(2);
   };
@@ -225,4 +230,10 @@ test("半荘の終わりは、順位を出す", () => {
   };
 
   expect(formatEvent(event, names)).toBe("半荘終了\n1位 Bさん 28000\n2位 Aさん 24000");
+});
+
+test("リーチした人の和了なら、手牌の次の行に裏ドラを出す", () => {
+  const lines = formatEvent(ronEvent(riichiOnly, pinfuRonScore, ["3m", "ew"]), names).split("\n");
+  expect(lines[2]).toBe(`裏ドラ: ${em("3m")} ${em("ew")}`);
+  expect(lines[3]).toBe("役: 立直 1翻  計1翻");
 });

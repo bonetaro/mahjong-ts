@@ -7,6 +7,8 @@ export type HandSituation = {
   readonly roundWind: 四風牌;
   // ドラ（表示牌ではなく、ドラになる牌）
   readonly doras: readonly 牌[];
+  // 裏ドラ（めくった表示牌の数だけ）。リーチした人の和了だけ数える（役の判定が決める）
+  readonly uraDoras: readonly 牌[];
   // 山の残り枚数。0なら、最後の牌のツモ（海底）・最後の捨て牌のロン（河底）になり、鳴き・カンはできない。リーチできるか（4枚以上）にも使う
   readonly restTilesCount: number;
   // 槍槓の判定か（加槓・暗槓した牌でのロン）。ふつうは false で、槍槓を判定するときだけ true にする

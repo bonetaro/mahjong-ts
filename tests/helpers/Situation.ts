@@ -4,6 +4,7 @@ import type { HandSituation } from "../../src/models/HandSituation.js";
 export const situation = (overrides: Partial<HandSituation> = {}): HandSituation => ({
   roundWind: "ew",
   doras: [],
+  uraDoras: [],
   restTilesCount: 70,
   chankan: false,
   noCallsYet: false,

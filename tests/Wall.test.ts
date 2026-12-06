@@ -105,3 +105,17 @@ test("山が空なのに牌を取ると、undefined ではなく例外になる"
   expect(() => wall.pickTile()).toThrow("山に牌が残っていない");
   expect(() => wall.popTile()).toThrow("山に牌が残っていない");
 });
+
+test("裏ドラは、表示牌のすぐ後ろ（下の段）の牌が指す牌。カンドラをめくると、その下の牌も裏ドラになる", () => {
+  const deadWall = new KingsWall(new Wall(Tile.parse(deadWallTile)));
+  // 表示牌 5m の下は 6m
+  expect(deadWall.uraDoras.join("")).toBe("7m");
+
+  // 嶺上牌を2回とってから2枚めくる。表示牌は 5m・7m・2p で、その下は 6m・1p・3p
+  deadWall.pickTile("1s");
+  deadWall.pickTile("2s");
+  expect(deadWall.uraDoras.join("")).toBe("7m");
+  deadWall.revealDora();
+  deadWall.revealDora();
+  expect(deadWall.uraDoras.join("")).toBe("7m2p4p");
+});

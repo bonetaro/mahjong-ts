@@ -198,3 +198,21 @@ test("東家の1打目で南家がロン和了すると、局が終わる", asyn
   expect(south.discardTiles).toHaveLength(0);
   expect(input.isFinished).toBe(true);
 });
+
+test("リーチした人の和了なら、和了の出来事に裏ドラが載り、裏ドラも数える", () => {
+  const roundHand = createRoundHand();
+  const [playerA] = roundHand.players;
+  const [uraDora] = roundHand.table.kingsWall.uraDoras;
+  const won: { uraDoras: readonly string[]; uraDora: number }[] = [];
+  roundHand.events.subscribe("won", (event) => won.push({ uraDoras: event.uraDoras, uraDora: event.yaku.uraDora }));
+
+  // 裏ドラの単騎待ちでリーチして、裏ドラをツモる（裏ドラは少なくとも2枚）
+  playerA.hand = new PlayerHand(`1m2m3m4m5m6m7s8s9s1p2p3p${uraDora}`);
+  playerA.drawTile(new DrawTile("nw"));
+  playerA.declareRiichi("nw", false);
+  playerA.drawTile(new DrawTile(uraDora));
+  roundHand.playerWinEnd(new PlayerTurnResult(new TsumoCommand(playerA)));
+
+  expect(won).toEqual([{ uraDoras: roundHand.table.kingsWall.uraDoras, uraDora: playerA.hand.tiles.filter((tile) => tile === uraDora).length }]);
+  expect(won[0].uraDora).toBeGreaterThanOrEqual(2);
+});

@@ -98,6 +98,7 @@ export class GameRoundHandPlayer {
       ippatsu: this._ippatsu,
       firstTurn: this.isFirstTurn(situation),
       doras: situation.doras,
+      uraDoras: situation.uraDoras,
       lastTile: situation.restTilesCount === 0,
       rinshan: method === "tsumo" && this.hand.drawingTile?.kingsTile === true,
       chankan: method === "ron" && situation.chankan,

@@ -183,6 +183,8 @@ test("ツモ和了すると、和了牌と、和了牌を除いた手牌が流�
     yaku: expect.objectContaining({ yaku: [{ name: "天和", han: 13 }], yakuman: 1 }),
     // 親のツモなので、子の3人が同じ点ずつ払う
     score: expect.objectContaining({ points: expect.objectContaining({ kind: "dealer-tsumo" }) }),
+    // リーチしていないので、裏ドラは見せない
+    uraDoras: [],
   });
 });
 
@@ -217,5 +219,6 @@ test("ロン和了すると、振り込んだ人が流れる", async () => {
     melds: [],
     yaku: expect.objectContaining({ yaku: [{ name: "役牌 白", han: 1 }], yakuman: 0 }),
     score: expect.objectContaining({ points: expect.objectContaining({ kind: "ron" }) }),
+    uraDoras: [],
   });
 });

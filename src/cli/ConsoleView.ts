@@ -57,7 +57,9 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
       const hand = `${names[event.seat]}の手牌 [${emojis}${Tile.paddingAfter(emojis)}(${Tile.toMojiArray([...event.hand])})]${melds}`;
 
       const score = formatScore(event.yaku, event.score, event.seat === 0, event.method);
-      return [`${fullName(event.seat)}が${how}`, hand, formatYaku(event.yaku), ...score].join("\n");
+      // 裏ドラは、リーチした人の和了のときだけ見せる
+      const uraDoras = event.uraDoras.length > 0 ? [`裏ドラ: ${event.uraDoras.map((dora) => Tile.toEmojiMoji(dora)).join(" ")}`] : [];
+      return [`${fullName(event.seat)}が${how}`, hand, ...uraDoras, formatYaku(event.yaku), ...score].join("\n");
     }
     case "exhaustive-draw":
       return "流局しました";
@@ -83,13 +85,17 @@ const formatResult = (result: HandResult, fullName: (seat: number) => string): s
   }
 };
 
-// 和了の役。例: "役: 立直 1翻、門前清自摸和 1翻、ドラ 2  計4翻"、"役: 字一色、大四喜  ダブル役満"
+// 和了の役。例: "役: 立直 1翻、門前清自摸和 1翻、ドラ 2、裏ドラ 1  計5翻"、"役: 字一色、大四喜  ダブル役満"
 const formatYaku = (yaku: WonYaku): string => {
   if (yaku.yakuman > 0) {
     return `役: ${yaku.yaku.map(({ name }) => name).join("、")}  ${yakumanName(yaku.yakuman)}`;
   }
 
-  const items = [...yaku.yaku.map(({ name, han }) => `${name} ${han}翻`), ...(yaku.dora > 0 ? [`ドラ ${yaku.dora}`] : [])];
+  const items = [
+    ...yaku.yaku.map(({ name, han }) => `${name} ${han}翻`),
+    ...(yaku.dora > 0 ? [`ドラ ${yaku.dora}`] : []),
+    ...(yaku.uraDora > 0 ? [`裏ドラ ${yaku.uraDora}`] : []),
+  ];
   return `役: ${items.join("、")}  計${yaku.han}翻`;
 };
 

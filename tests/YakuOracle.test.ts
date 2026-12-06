@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { type CalledMeld, calculate, createGameState, type Direction, type MahjongTile, type Meld, type YakuName } from "riichi-score";
 import { expect, test } from "vitest";
 import { type WinPoints, winPoints } from "../src/lib/yaku/Score.js";
-import { judgeYaku } from "../src/lib/yaku/Yaku.js";
+import { judgeYaku, meldTiles } from "../src/lib/yaku/Yaku.js";
 import type { MeldSnapshot } from "../src/models/Mentsu.js";
 import { Tile, TileKinds } from "../src/models/Tile.js";
 import type { PlayerDirection, 四風牌, 牌 } from "../src/types/MahjongTypes.js";
@@ -157,7 +157,7 @@ const toMeld = (block: BlockSpec): MeldSnapshot => {
 // 同じ牌は4枚まで
 const isValidTiles = (tiles: readonly 牌[]): boolean => TileKinds.every((kind) => tiles.filter((tile) => tile === kind).length <= 4);
 
-// 和了の状況（どの席か・場風・ツモかロンか・リーチか・誰が捨てたか・どの牌で和了したか・山の最後か・嶺上牌か）
+// 和了の状況（どの席か・場風・ツモかロンか・リーチか・誰が捨てたか・どの牌で和了したか・山の最後か・嶺上牌か・ドラと裏ドラの表示牌など）
 const situationArb = fc.record({
   seat: fc.nat(3),
   round: fc.nat(1),
@@ -171,6 +171,8 @@ const situationArb = fc.record({
   doubleRiichi: fc.nat(3).map((n) => n === 0),
   ippatsu: fc.nat(3).map((n) => n === 0),
   firstTurn: fc.nat(5).map((n) => n === 0),
+  // ドラ表示牌と、その下の裏ドラ表示牌の組（最初の1組と、カンドラの分）
+  indicators: fc.array(fc.tuple(fc.constantFrom(...TileKinds), fc.constantFrom(...TileKinds)), { minLength: 1, maxLength: 5 }),
 });
 type Situation = typeof situationArb extends fc.Arbitrary<infer T> ? T : never;
 
@@ -238,6 +240,15 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
   const ippatsu = riichi && situation.ippatsu && !rinshan;
   // 第一巡は、まだ誰も鳴いておらず（副露なし）、リーチもしていない。山の最後でも嶺上牌でもない
   const firstTurn = situation.firstTurn && melds.length === 0 && !riichi && !lastTile && !rinshan;
+  // 表示牌も同じ牌の4枚から出るので、手牌・副露と合わせて5枚目になる組は使わない（ライブラリは5枚目を誤りにする）
+  const used = [...tiles, ...melds.flatMap(meldTiles)];
+  const indicators = situation.indicators.filter(([dora, ura]) => {
+    if (!isValidTiles([...used, dora, ura])) return false;
+    used.push(dora, ura);
+    return true;
+  });
+  const doraIndicators = indicators.map(([dora]) => dora);
+  const uraIndicators = indicators.map(([, ura]) => ura);
 
   const ours = judgeYaku({
     tiles,
@@ -250,7 +261,8 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
     doubleRiichi,
     ippatsu,
     firstTurn,
-    doras: [],
+    doras: doraIndicators.map((tile) => Tile.nextTile(tile)),
+    uraDoras: uraIndicators.map((tile) => Tile.nextTile(tile)),
     lastTile,
     rinshan,
     chankan,
@@ -268,6 +280,8 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
     gameState: createGameState({
       roundWind: directions[round],
       seatWind: directions[seat],
+      doraIndicators: doraIndicators.map(toLibraryTile),
+      uradoraIndicators: uraIndicators.map(toLibraryTile),
       isRiichi: riichi && !doubleRiichi,
       isDoubleRiichi: doubleRiichi,
       isIppatsu: ippatsu,
@@ -298,22 +312,29 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
   const best = interpretations.filter((interpretation) => interpretation.basicPoints === maxBasic);
   expect(ours.basicPoints.points).toBe(maxBasic);
 
-  // 役の名前・翻・符（役満は符を使わないので比べない）
+  // 役の名前・翻・符・ドラと裏ドラの数（役満は符・ドラを使わないので比べない）
   // 役満の翻は、ライブラリは0、こちらは役満1つにつき13にしているので比べない（役満の数は基本点で比べる）
-  const summary = (names: (string | undefined)[], han: number, fu: number) => ({ names: names.toSorted(), ...(ours.yakuman > 0 ? {} : { han, fu }) });
+  const summary = (names: (string | undefined)[], han: number, fu: number, dora: number, uraDora: number) => ({
+    names: names.toSorted(),
+    ...(ours.yakuman > 0 ? {} : { han, fu, dora, uraDora }),
+  });
   expect(
     best.map((interpretation) =>
       summary(
         interpretation.yaku.map((yaku) => yakuNames[yaku.name]),
         interpretation.han,
-        interpretation.fu
+        interpretation.fu,
+        interpretation.dora,
+        interpretation.uradora
       )
     )
   ).toContainEqual(
     summary(
       ours.yaku.map((yaku) => yaku.name),
       ours.han,
-      ours.fu.total
+      ours.fu.total,
+      ours.dora,
+      ours.uraDora
     )
   );
 

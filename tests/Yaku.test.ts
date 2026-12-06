@@ -446,3 +446,19 @@ describe("状況役（ダブル立直・一発・天和・地和）", () => {
     });
   });
 });
+
+describe("ドラ・裏ドラ", () => {
+  test("裏ドラは、リーチしているときだけ数える", () => {
+    expect(judgeYaku(win(noYakuHand, { riichi: true, uraDoras: ["ew"] }))).toMatchObject({ dora: 0, uraDora: 2, han: 3 });
+    expect(judgeYaku(win(noYakuHand, { method: "tsumo", uraDoras: ["ew"] }))).toMatchObject({ uraDora: 0, han: 1 });
+  });
+
+  test("同じ牌が2回ドラになっていれば（表示牌が同じ牌のとき）、1枚で2つ数える", () => {
+    expect(judgeYaku(win(noYakuHand, { riichi: true, doras: ["1m", "1m"], uraDoras: ["ew", "1m"] }))).toMatchObject({ dora: 2, uraDora: 3, han: 6 });
+  });
+
+  test("役満なら、ドラも裏ドラも数えない", () => {
+    const kokushi = win("1m9m1p9p1s9sewswwwnwwdgdrdrd", { riichi: true, doras: ["1m"], uraDoras: ["9m"] });
+    expect(judgeYaku(kokushi)).toMatchObject({ dora: 0, uraDora: 0, yakuman: 1 });
+  });
+});

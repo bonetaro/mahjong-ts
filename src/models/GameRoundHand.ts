@@ -74,6 +74,7 @@ export class GameRoundHand {
     return {
       roundWind: this.roundWind,
       doras: this.table.kingsWall.doras,
+      uraDoras: this.table.kingsWall.uraDoras,
       restTilesCount: this.table.restTilesCount,
       chankan: false,
       noCallsYet: this._noCallsYet,
@@ -271,6 +272,7 @@ export class GameRoundHand {
       melds: winner.hand.openMentsuList.map((mentsu) => mentsu.toSnapshot()),
       yaku,
       score,
+      uraDoras: this.uraDorasOf(winner),
     });
   }
 
@@ -300,6 +302,7 @@ export class GameRoundHand {
       melds: winner.hand.openMentsuList.map((mentsu) => mentsu.toSnapshot()),
       yaku,
       score,
+      uraDoras: this.uraDorasOf(winner),
     });
   }
 
@@ -316,9 +319,14 @@ export class GameRoundHand {
       throw new CustomError({ message: "役がないのに和了した", who: winner.name, tile, method });
     }
 
-    const { yaku, yakuman, dora, han, fu, basicPoints } = result;
+    const { yaku, yakuman, dora, uraDora, han, fu, basicPoints } = result;
     const points = winPoints(basicPoints.points, winner.seat === 0, method);
-    return { yaku: { yaku, yakuman, dora, han }, score: { fu, limit: basicPoints.limit, points } };
+    return { yaku: { yaku, yakuman, dora, uraDora, han }, score: { fu, limit: basicPoints.limit, points } };
+  }
+
+  // 和了の出来事に載せる裏ドラ。リーチした人の和了のときだけ見せる
+  private uraDorasOf(winner: GameRoundHandPlayer): 牌[] {
+    return winner.isRiichi ? this.table.kingsWall.uraDoras : [];
   }
 
   // 流局（山が尽きた）。テンパイの人（13枚でシャンテン数が0）を結果に入れる

@@ -26,6 +26,8 @@ export type WinInput = {
   readonly firstTurn: boolean;
   // ドラ（表示牌ではなく、ドラになる牌）
   readonly doras: readonly 牌[];
+  // 裏ドラ（表示牌ではなく、ドラになる牌）。リーチしていなければ数えない
+  readonly uraDoras: readonly 牌[];
   // 山が残っていないときの和了か（最後の牌のツモ＝海底摸月、最後の捨て牌のロン＝河底撈魚）
   readonly lastTile: boolean;
   // 嶺上牌（カンのあとに王牌からツモる牌）でのツモ和了か
@@ -252,7 +254,9 @@ export type YakuResult = {
   // 役満の数（0なら役満でない）。違う役満が2つならダブル役満
   readonly yakuman: number;
   readonly dora: number;
-  // 役の翻とドラの合計（役満なら役の翻だけ）
+  // 裏ドラの数（リーチしていなければ0）
+  readonly uraDora: number;
+  // 役の翻とドラ・裏ドラの合計（役満なら役の翻だけ）
   readonly han: number;
   readonly fu: FuResult;
   readonly basicPoints: BasicPoints;
@@ -264,11 +268,14 @@ export type YakuResult = {
  */
 export const judgeYaku = (input: WinInput): YakuResult | null => {
   const results = createYakuContexts(input)
-    .map((context) => judgeDecomposition(context, context.allTiles.filter((tile) => input.doras.includes(tile)).length))
+    .map((context) => judgeDecomposition(context, countDora(context.allTiles, input.doras), input.riichi ? countDora(context.allTiles, input.uraDoras) : 0))
     .filter((result) => result !== null);
 
   return results.reduce<YakuResult | null>((best, result) => (best === null || isHigher(result, best) ? result : best), null);
 };
+
+// ドラの数。同じ牌が2回ドラになっていれば（表示牌が同じ牌のとき）、1枚で2つ数える
+const countDora = (tiles: readonly 牌[], doras: readonly 牌[]): number => doras.reduce((sum, dora) => sum + tiles.filter((tile) => tile === dora).length, 0);
 
 // 点数が高いほうを採る。同じ点数なら翻が多いほう。それも同じなら先に見つかったもの
 const isHigher = (a: YakuResult, b: YakuResult): boolean => {
@@ -286,7 +293,7 @@ export const createYakuContexts = (input: WinInput): YakuContext[] => {
   return decompose(input.tiles, input.melds, input.winningTile).map((decomposition) => ({ ...input, decomposition, menzen, allTiles }));
 };
 
-const judgeDecomposition = (context: YakuContext, dora: number): YakuResult | null => {
+const judgeDecomposition = (context: YakuContext, dora: number, uraDora: number): YakuResult | null => {
   const candidates = YakuList.filter((yaku) => (context.menzen || yaku.openHan !== null) && yaku.test(context));
   // 上位の役に打ち消される役を除く
   const superseded = new Set(candidates.flatMap((yaku) => yaku.supersedes ?? []));
@@ -305,6 +312,7 @@ const judgeDecomposition = (context: YakuContext, dora: number): YakuResult | nu
       yaku,
       yakuman: yakuman.length,
       dora: 0,
+      uraDora: 0,
       han,
       fu: calculateFu(context, false),
       basicPoints: basicPoints(han, 0, yakuman.length),
@@ -312,19 +320,19 @@ const judgeDecomposition = (context: YakuContext, dora: number): YakuResult | nu
   }
 
   const yaku = matched.map(({ name, han, openHan }) => ({ name, han: context.menzen ? han : (openHan ?? han) }));
-  const han = sumHan(yaku) + dora;
+  const han = sumHan(yaku) + dora + uraDora;
   const fu = calculateFu(
     context,
     // 平和のツモは、ツモの2符を付けない
     matched.some((yaku) => yaku.name === PinfuName)
   );
-  return { decomposition: context.decomposition, yaku, yakuman: 0, dora, han, fu, basicPoints: basicPoints(han, fu.total, 0) };
+  return { decomposition: context.decomposition, yaku, yakuman: 0, dora, uraDora, han, fu, basicPoints: basicPoints(han, fu.total, 0) };
 };
 
 const sumHan = (yaku: readonly { han: number }[]): number => yaku.reduce((sum, { han }) => sum + han, 0);
 
 // 副露の牌（槓子は4枚）
-const meldTiles = (meld: MeldSnapshot): 牌[] => {
+export const meldTiles = (meld: MeldSnapshot): 牌[] => {
   switch (meld.kind) {
     case "ankan":
     case "daiminkan":

@@ -5,6 +5,7 @@ import { logger } from "../lib/logging.js";
 import type { 牌 } from "../types/MahjongTypes.js";
 
 // 最初のドラ表示牌の位置（王牌の先頭からの index）。カンドラの表示牌は、その2つ後ろずつ
+// 王牌は2段に積んだ牌を1列に並べたもので、表示牌のすぐ後ろ（index + 1）が、その下の段の牌（裏ドラ表示牌）
 const FirstIndicatorIndex = 4;
 
 export class KingsWall {
@@ -31,6 +32,11 @@ export class KingsWall {
 
   get doras(): 牌[] {
     return this.indicatorIndexes.map((index) => Tile.nextTile(this._wall.tile(index)));
+  }
+
+  // 裏ドラ（めくった表示牌の下の牌が指す牌。カンドラの下も含む）。和了するまでは誰にも見えない
+  get uraDoras(): 牌[] {
+    return this.indicatorIndexes.map((index) => Tile.nextTile(this._wall.tile(index + 1)));
   }
 
   // 嶺上牌をとる。引数の tile は、王牌を14枚に保つために足す牌（山の最後の牌）

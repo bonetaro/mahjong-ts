@@ -21,12 +21,14 @@ export type SeatPlayer = { readonly id: string; readonly name: string; readonly 
 // 半荘の最終の順位（順位の高い順）
 export type RankedPlayer = { readonly id: string; readonly name: string; readonly score: number };
 
-// 和了の役。yakuman は役満の数（0なら役満でない。役満ならドラは数えない）。han は役の翻とドラの合計
+// 和了の役。yakuman は役満の数（0なら役満でない。役満ならドラは数えない）。han は役の翻とドラ・裏ドラの合計
+// uraDora は裏ドラの数（リーチしていなければ0）
 // 役の判定の結果（YakuResult）から、分け方（decomposition）を除いたもの
 export type WonYaku = {
   readonly yaku: readonly { readonly name: string; readonly han: number }[];
   readonly yakuman: number;
   readonly dora: number;
+  readonly uraDora: number;
   readonly han: number;
 };
 
@@ -83,6 +85,8 @@ export type GameEvent =
       readonly melds: readonly MeldSnapshot[];
       readonly yaku: WonYaku;
       readonly score: WonScore;
+      // 裏ドラ（ドラになる牌）。リーチした人の和了のときだけ見せる（リーチでなければ空）
+      readonly uraDoras: readonly 牌[];
     } & ({ readonly method: "tsumo"; readonly rinshan: boolean } | { readonly method: "ron"; readonly from: PlayerIndex }))
   // 流局（山が尽きた）
   | { readonly type: "exhaustive-draw" };
