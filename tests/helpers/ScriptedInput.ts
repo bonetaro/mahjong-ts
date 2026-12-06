@@ -1,3 +1,5 @@
+import type { GameRoundHand } from "../../src/models/GameRoundHand.js";
+import type { GameRoundHandPlayer } from "../../src/models/GameRoundHandPlayer.js";
 import type { OtherPlayersChoice, PlayerChoice, PlayerInput } from "../../src/models/PlayerInput.js";
 import type { 牌 } from "../../src/types/MahjongTypes.js";
 
@@ -8,7 +10,10 @@ import type { 牌 } from "../../src/types/MahjongTypes.js";
  */
 export class ScriptedInput implements PlayerInput {
   readonly playerActions: PlayerChoice[] = [];
+  // 他家の答え。聞かれた順（打牌者に近い人から、選べるものがある人だけ）に並べる
   readonly otherPlayersActions: OtherPlayersChoice[] = [];
+  // 他家として聞かれた人の席（聞かれた順）
+  readonly askedOtherPlayers: number[] = [];
   readonly discardTiles: 牌[] = [];
 
   // 並べた答えを、すべて使い切ったか
@@ -20,8 +25,9 @@ export class ScriptedInput implements PlayerInput {
     return this.next(this.playerActions, "choosePlayerAction");
   }
 
-  async chooseOtherPlayersAction(): Promise<OtherPlayersChoice> {
-    return this.next(this.otherPlayersActions, "chooseOtherPlayersAction");
+  async chooseOtherPlayerAction(_roundHand: GameRoundHand, player: GameRoundHandPlayer): Promise<OtherPlayersChoice> {
+    this.askedOtherPlayers.push(player.seat);
+    return this.next(this.otherPlayersActions, "chooseOtherPlayerAction");
   }
 
   // 引数は使わないので書かない（引数の少ない関数は、多い関数の型に代入できる）

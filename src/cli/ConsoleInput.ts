@@ -33,13 +33,13 @@ export const otherPlayersChoiceLabel = (choice: OtherPlayersChoice): string => {
     case "nothing":
       return "何もしない";
     case "ron":
-      return `ロン（${choice.who.fullName}）`;
+      return "ロン";
     case "pon":
-      return `ポン（${choice.who.fullName}）`;
+      return "ポン";
     case "daiminkan":
-      return `カン（${choice.who.fullName}）`;
+      return "カン";
     case "chi":
-      return `チー ${Tile.toEmojiArray(choice.tatsu)}（${choice.who.fullName}）`;
+      return `チー ${Tile.toEmojiArray(choice.tatsu)}`;
     default:
       return Helper.assertNever(choice);
   }
@@ -67,14 +67,12 @@ export class ConsoleInput implements PlayerInput {
     return selectFrom(player.status, choices, playerChoiceLabel);
   }
 
-  async chooseOtherPlayersAction(roundHand: GameRoundHand, discardTile: 牌, choices: OtherPlayersChoice[]): Promise<OtherPlayersChoice> {
-    const otherPlayers = roundHand.players.filter((player) => player.id !== roundHand.currentPlayer.id);
-
+  // 1人ずつ聞くので、誰の選択か（名前と手牌）を見せる
+  async chooseOtherPlayerAction(roundHand: GameRoundHand, player: GameRoundHandPlayer, tile: 牌, choices: OtherPlayersChoice[]): Promise<OtherPlayersChoice> {
     logger.info(roundHand.riverStatus);
-    logger.info(`ほかのプレイヤー\n${otherPlayers.map((player) => `${player.windName}(${player.index}) ${player.status}`).join("\n")}`);
 
     // 槍槓（カンした牌）でも聞くので、「捨てられた」とは書かない
-    return selectFrom(`${Tile.toEmojiMoji(discardTile)}に対して、どうしますか`, choices, otherPlayersChoiceLabel);
+    return selectFrom(`${player.fullName} ${player.status}\n${Tile.toEmojiMoji(tile)}に対して、どうしますか`, choices, otherPlayersChoiceLabel);
   }
 
   async chooseDiscardTile(_roundHand: GameRoundHand, player: GameRoundHandPlayer, tiles: 牌[]): Promise<牌> {

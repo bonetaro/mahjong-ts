@@ -175,8 +175,9 @@ test("東家の1打目で南家がロン和了すると、局が終わる", asyn
   const cheatOption = new CheatOption([
     new PlayerDrawTiles(new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p"), ["ew"]),
     new PlayerDrawTiles(new PlayerHand("1s2s3s4s5s6s7s8s9swdwdwdew"), []),
-    new PlayerDrawTiles(new PlayerHand(), []),
-    new PlayerDrawTiles(new PlayerHand(), []),
+    // 西家・北家は東を持たない（東に何もできないので、聞かれない）
+    new PlayerDrawTiles(new PlayerHand("1m4m7m2p5p8p3s6s9sswwwnwgd"), []),
+    new PlayerDrawTiles(new PlayerHand("2m5m8m3p6p9p1s4s7sswwwnwrd"), []),
   ]);
   const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
   const input = new ScriptedInput();

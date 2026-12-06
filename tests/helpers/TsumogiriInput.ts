@@ -17,7 +17,7 @@ export class TsumogiriInput implements PlayerInput {
     return { kind: "discard", tile: drawingTile.tile };
   }
 
-  async chooseOtherPlayersAction(): Promise<OtherPlayersChoice> {
+  async chooseOtherPlayerAction(): Promise<OtherPlayersChoice> {
     return { kind: "nothing" };
   }
 

@@ -13,8 +13,8 @@ export type PlayerChoice =
   | { kind: "ankan"; tile: 牌 }
   | { kind: "kakan"; tile: 牌 };
 
-// 他家の選択。選べるものの一覧は、モデルが作る（Choices.ts の listOtherPlayersChoices）
-// 1つのメニューで1つだけ選ぶので、誰かが選べば、ほかの人は何もしない（見逃す）ことになる
+// 他家の選択。選べるものの一覧は、モデルが人ごとに作る（Choices.ts の listOtherPlayersChoices）
+// 1人ずつ自分の分を選び、何が起きるかは調停役（Arbiter.ts）が優先順位で決める
 export type OtherPlayersChoice =
   | { kind: "nothing" }
   | { kind: "ron"; who: GameRoundHandPlayer }
@@ -31,8 +31,9 @@ export interface PlayerInput {
   // 牌をツモったあとの行動（ツモ和了・九種九牌・暗槓・加槓・リーチ・打牌）
   choosePlayerAction(roundHand: GameRoundHand, player: GameRoundHandPlayer, choices: PlayerChoice[]): Promise<PlayerChoice>;
 
-  // 捨てられた牌に対する、他家の行動（何もしない・ロン・ポン・チー・大明槓）。槍槓（加槓・暗槓した牌へのロン）もこれで聞く
-  chooseOtherPlayersAction(roundHand: GameRoundHand, discardTile: 牌, choices: OtherPlayersChoice[]): Promise<OtherPlayersChoice>;
+  // 捨てられた牌に対する、他家1人の行動（何もしない・ロン・ポン・チー・大明槓）。槍槓（加槓・暗槓した牌へのロン）もこれで聞く
+  // 選べるものがある人に、打牌者に近い人から1人ずつ聞く
+  chooseOtherPlayerAction(roundHand: GameRoundHand, player: GameRoundHandPlayer, tile: 牌, choices: OtherPlayersChoice[]): Promise<OtherPlayersChoice>;
 
   // 鳴いたあとに捨てる牌（tiles から選ぶ）
   chooseDiscardTile(roundHand: GameRoundHand, player: GameRoundHandPlayer, tiles: 牌[]): Promise<牌>;

@@ -37,27 +37,29 @@ describe("選択肢の表示名", () => {
     expect(playerChoiceLabel({ kind: "discard", tile: "1m" })).toBe("🀇 (1m)");
   });
 
-  test("他家の選択肢には、誰の選択かを付ける", () => {
+  test("他家の選択肢（1人ずつ聞くので、誰の選択かは付けない）", () => {
     const { roundHand } = createRoundHand();
     const south = roundHand.players[1];
 
     expect(otherPlayersChoiceLabel({ kind: "nothing" })).toBe("何もしない");
-    expect(otherPlayersChoiceLabel({ kind: "ron", who: south })).toBe(`ロン（${south.fullName}）`);
-    expect(otherPlayersChoiceLabel({ kind: "chi", who: south, tatsu: ["2m", "3m"] })).toBe(`チー 🀈 🀉（${south.fullName}）`);
+    expect(otherPlayersChoiceLabel({ kind: "ron", who: south })).toBe("ロン");
+    expect(otherPlayersChoiceLabel({ kind: "pon", who: south })).toBe("ポン");
+    expect(otherPlayersChoiceLabel({ kind: "daiminkan", who: south })).toBe("カン");
+    expect(otherPlayersChoiceLabel({ kind: "chi", who: south, tatsu: ["2m", "3m"] })).toBe("チー 🀈 🀉");
   });
 });
 
 describe("ConsoleInput", () => {
-  test("一覧をそのままの順でメニューにし、選ばれたものを返す（2人がロンできるとき）", async () => {
+  test("他家1人分の一覧をそのままの順でメニューにし、選ばれたものを返す", async () => {
     const { input, roundHand } = createRoundHand();
-    const [, south, west] = roundHand.players;
-    const choices: OtherPlayersChoice[] = [{ kind: "nothing" }, { kind: "ron", who: south }, { kind: "ron", who: west }];
-    mockedSelect.mockResolvedValue("2");
+    const south = roundHand.players[1];
+    const choices: OtherPlayersChoice[] = [{ kind: "nothing" }, { kind: "ron", who: south }, { kind: "pon", who: south }];
+    mockedSelect.mockResolvedValue("1");
 
-    const choice = await input.chooseOtherPlayersAction(roundHand, "ew", choices);
+    const choice = await input.chooseOtherPlayerAction(roundHand, south, "ew", choices);
 
-    expect(choice).toBe(choices[2]);
-    expect(shownNames()).toEqual(["何もしない", `ロン（${south.fullName}）`, `ロン（${west.fullName}）`]);
+    expect(choice).toBe(choices[1]);
+    expect(shownNames()).toEqual(["何もしない", "ロン", "ポン"]);
   });
 
   test("手番の選択も、一覧から選ばれたものを返す", async () => {

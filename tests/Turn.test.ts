@@ -177,10 +177,10 @@ const ronHands = {
   north: "1m2m3m4m5m6m7m8m9m1p2p3p4p",
 } as const;
 
-test("他家がロンを選ぶと、和了の結果を返す。振り込んだのは捨てた人", async () => {
-  const { input, roundHand, turn, east, south } = setup(ronHands);
+test("他家がロンを選ぶと、和了の結果を返す。振り込んだのは捨てた人。聞くのは選べるものがある人だけで、打牌者に近い人から", async () => {
+  const { input, roundHand, turn, east, south, west } = setup(ronHands);
   input.playerActions.push({ kind: "discard", tile: "ew" });
-  input.otherPlayersActions.push({ kind: "ron", who: south });
+  input.otherPlayersActions.push({ kind: "ron", who: south }, { kind: "nothing" });
 
   await turn.playerTurn();
   const result = await turn.otherPlayersTurn("ew");
@@ -190,13 +190,14 @@ test("他家がロンを選ぶと、和了の結果を返す。振り込んだ�
   expect(ron.who.id).toBe(south.id);
   expect(ron.whomPlayer(roundHand).id).toBe(east.id);
   expect(ron.tile).toBe("ew");
+  expect(input.askedOtherPlayers).toEqual([south.seat, west.seat]);
   expect(input.isFinished).toBe(true);
 });
 
-test("2人がロンできるとき、打牌者から遠い人も選べる（近い人は見逃したことになる）", async () => {
+test("2人がロンできるとき、近い人が見逃せば、遠い人が和了する（近い人は見逃したことになる）", async () => {
   const { input, roundHand, turn, south, west } = setup(ronHands);
   input.playerActions.push({ kind: "discard", tile: "ew" });
-  input.otherPlayersActions.push({ kind: "ron", who: west });
+  input.otherPlayersActions.push({ kind: "nothing" }, { kind: "ron", who: west });
   const passed: number[] = [];
   roundHand.events.subscribe("ron-passed", (event) => passed.push(event.seat));
 
@@ -206,6 +207,20 @@ test("2人がロンできるとき、打牌者から遠い人も選べる（近�
   expect(expectRon(result).who.id).toBe(west.id);
   // 見逃した南家（席 1）が、出来事として流れる
   expect(passed).toEqual([south.seat]);
+});
+
+test("2人ともロンを選ぶと、打牌者に近い人だけが和了する（頭ハネ）。遠い人は見逃したことになる", async () => {
+  const { input, roundHand, turn, south, west } = setup(ronHands);
+  input.playerActions.push({ kind: "discard", tile: "ew" });
+  input.otherPlayersActions.push({ kind: "ron", who: south }, { kind: "ron", who: west });
+  const passed: number[] = [];
+  roundHand.events.subscribe("ron-passed", (event) => passed.push(event.seat));
+
+  await turn.playerTurn();
+  const result = await turn.otherPlayersTurn("ew");
+
+  expect(expectRon(result).who.id).toBe(south.id);
+  expect(passed).toEqual([west.seat]);
 });
 
 test("ロンできない人をロンの主体にすると、例外になる", async () => {
@@ -235,7 +250,7 @@ test("捨て牌フリテン：待ち牌の1つが自分の河にあると、別�
 test("同巡内フリテン：ロンを見逃すと、自分が次に牌を捨てるまでロンできない", async () => {
   const { input, roundHand, turn, south, west, north } = setup(ronHands);
   input.playerActions.push({ kind: "discard", tile: "ew" });
-  input.otherPlayersActions.push({ kind: "nothing" });
+  input.otherPlayersActions.push({ kind: "nothing" }, { kind: "nothing" });
 
   // 東家の東を、南家と西家が見逃す
   await turn.playerTurn();

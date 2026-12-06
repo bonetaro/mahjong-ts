@@ -104,8 +104,11 @@ const listAnkanTilesAfterRiichi = (player: GameRoundHandPlayer): 牌[] => {
 // todo 食い替えの禁止（鳴いた直後に、鳴いた牌と同じ牌などを捨てられない）は、ここで絞る
 export const listDiscardTiles = (player: GameRoundHandPlayer): 牌[] => [...new Set(player.hand.tiles)];
 
-// 捨てられた牌に対する、他家の選択肢。並びは 何もしない → ロン → ポン → 大明槓 → チー
-// ロンは鳴きより優先するので先に並べる。同じ種類の中では、打牌者に近い人（下家 → 対面 → 上家）から並べる
+// 他家1人分の選択肢。選べるものがある人にだけ、1人ずつ聞く（GUI・CPU・通信でも、各自が自分の分だけ答える）
+export type OtherPlayerChoices = { readonly player: GameRoundHandPlayer; readonly choices: OtherPlayersChoice[] };
+
+// 捨てられた牌に対する、他家の選択肢。人ごとに分け、打牌者に近い人（下家 → 対面 → 上家）から並べる
+// 1人分の並びは 何もしない → ロン → ポン → 大明槓 → チー。「何もしない」しか選べない人は入れない（聞かない）
 // ronOnly は、ロンされなければ途中流局になる打牌（四風連打・四家立直・四開槓）か。そのときは鳴きを出さない
 export const listOtherPlayersChoices = (
   discarder: GameRoundHandPlayer,
@@ -113,42 +116,48 @@ export const listOtherPlayersChoices = (
   tile: 牌,
   situation: HandSituation,
   ronOnly = false
-): OtherPlayersChoice[] => {
-  const players = sortBySeatFrom(discarder, otherPlayers);
+): OtherPlayerChoices[] => {
+  // 最後の捨て牌（山が残っていない）と、途中流局になる打牌は誰も鳴けない
+  const canMeldTile = situation.restTilesCount > 0 && !ronOnly;
 
-  const choices: OtherPlayersChoice[] = [{ kind: "nothing" }];
+  const choicesOf = (who: GameRoundHandPlayer): OtherPlayersChoice[] => {
+    const choices: OtherPlayersChoice[] = [{ kind: "nothing" }];
 
-  // ロン。捨て牌を足して和了形になり、役があるなら（見逃すこともできる）。フリテンならできない
-  // フリテンの確かめ（待ち牌を34種調べる）は重いので、軽い役の判定を先にする
-  // todo 役がなくてロンできない待ち牌を見逃したときのフリテン（今はロンの選択肢が出ないので、見逃しにならない）
-  choices.push(
-    ...players.filter((who) => who.judgeWin(tile, "ron", situation) !== null && !who.isFuriten).map((who): OtherPlayersChoice => ({ kind: "ron", who }))
-  );
+    // ロン。捨て牌を足して和了形になり、役があるなら（見逃すこともできる）。フリテンならできない
+    // フリテンの確かめ（待ち牌を34種調べる）は重いので、軽い役の判定を先にする
+    // todo 役がなくてロンできない待ち牌を見逃したときのフリテン（今はロンの選択肢が出ないので、見逃しにならない）
+    if (who.judgeWin(tile, "ron", situation) !== null && !who.isFuriten) {
+      choices.push({ kind: "ron", who });
+    }
 
-  // ここから下は鳴き。リーチしている人は鳴けない。最後の捨て牌（山が残っていない）と、途中流局になる打牌は誰も鳴けない
-  const canMeld = situation.restTilesCount > 0 && !ronOnly ? players.filter((who) => !who.isRiichi) : [];
+    // ここから下は鳴き。リーチしている人は鳴けない
+    if (!canMeldTile || who.isRiichi) {
+      return choices;
+    }
 
-  // ポン
-  choices.push(...canMeld.filter((who) => new PonCalculator(who.hand).canPon(tile)).map((who): OtherPlayersChoice => ({ kind: "pon", who })));
+    if (new PonCalculator(who.hand).canPon(tile)) {
+      choices.push({ kind: "pon", who });
+    }
 
-  // 大明槓（4回カンした後はできない）
-  choices.push(
-    ...(canKan(situation) ? canMeld : [])
-      .filter((who) => new KanCalculator(who.hand).canDaiminkan(tile))
-      .map((who): OtherPlayersChoice => ({ kind: "daiminkan", who }))
-  );
+    // 大明槓（4回カンした後はできない）
+    if (canKan(situation) && new KanCalculator(who.hand).canDaiminkan(tile)) {
+      choices.push({ kind: "daiminkan", who });
+    }
 
-  // チー。打牌者の下家（打牌者が上家にあたる人）だけができる。塔子ごとに選択肢にする
-  canMeld
-    .filter((who) => discarder.isLeftPlayerOf(who))
-    .forEach((who) => {
+    // チー。打牌者の下家（打牌者が上家にあたる人）だけができる。塔子ごとに選択肢にする
+    if (discarder.isLeftPlayerOf(who)) {
       choices.push(...new ChiCalculator(who.hand).chiCandidates(tile).map((tatsu): OtherPlayersChoice => ({ kind: "chi", who, tatsu })));
-    });
+    }
 
-  return choices;
+    return choices;
+  };
+
+  return sortBySeatFrom(discarder, otherPlayers)
+    .map((player) => ({ player, choices: choicesOf(player) }))
+    .filter(({ choices }) => choices.length > 1);
 };
 
-// 加槓・暗槓した牌に対する、他家の選択肢（槍槓）。並びは 何もしない → ロン（カンした人に近い人から）
+// 加槓・暗槓した牌に対する、他家の選択肢（槍槓）。ロンできる人だけを、カンした人に近い人から並べる（1人分は 何もしない → ロン）
 // 加槓にはどの和了形でもロンできる。暗槓には国士無双でしかロンできない。フリテンならできない
 export const listChankanChoices = (
   kanPlayer: GameRoundHandPlayer,
@@ -156,18 +165,15 @@ export const listChankanChoices = (
   tile: 牌,
   kan: "ankan" | "kakan",
   situation: HandSituation
-): OtherPlayersChoice[] => {
+): OtherPlayerChoices[] => {
   const canRob = (who: GameRoundHandPlayer): boolean => {
     const result = who.judgeWin(tile, "ron", { ...situation, chankan: true });
     return result !== null && (kan === "kakan" || result.decomposition.kind === "thirteen-orphans") && !who.isFuriten;
   };
 
-  return [
-    { kind: "nothing" },
-    ...sortBySeatFrom(kanPlayer, otherPlayers)
-      .filter(canRob)
-      .map((who): OtherPlayersChoice => ({ kind: "ron", who })),
-  ];
+  return sortBySeatFrom(kanPlayer, otherPlayers)
+    .filter(canRob)
+    .map((player) => ({ player, choices: [{ kind: "nothing" }, { kind: "ron", who: player }] }));
 };
 
 // 牌を出した人から見て近い順（下家 → 対面 → 上家）に並べる

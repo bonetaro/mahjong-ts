@@ -1,0 +1,30 @@
+import type { OtherPlayersChoice } from "./PlayerInput.js";
+import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
+
+// 調停役（Arbiter）。他家それぞれの答えを集めたものから、優先順位で何が起きるかを1つに決める
+// 答えを集めること（Turn が1人ずつ聞く）と、決めること（ここ）を分ける。決める側は入力だけで結果が決まる純粋な関数
+//
+// 優先順位：ロン → ポン・大明槓 → チー → 何もしない
+// - ロンは、ロンを選んだ人を全員、答えの並び（打牌者に近い順）のまま返す。何人が和了するかは、呼ぶ側が決める
+// - ポン・大明槓とチーは、同じ牌を2人が鳴くことになるので、ポン・大明槓を優先する（ポンと大明槓は、牌の数から同時には選べない）
+
+// 鳴きの選択（ポン・大明槓・チー）
+export type MeldChoice = Extract<OtherPlayersChoice, { kind: "pon" | "daiminkan" | "chi" }>;
+
+export type Arbitration =
+  | { readonly kind: "nothing" }
+  | { readonly kind: "ron"; readonly winners: readonly GameRoundHandPlayer[] }
+  | { readonly kind: "meld"; readonly choice: MeldChoice };
+
+// answers は、聞いた順（打牌者に近い順）の答え
+export const arbitrate = (answers: readonly OtherPlayersChoice[]): Arbitration => {
+  const winners = answers.flatMap((answer) => (answer.kind === "ron" ? [answer.who] : []));
+  if (winners.length > 0) {
+    return { kind: "ron", winners };
+  }
+
+  const melds = answers.filter((answer): answer is MeldChoice => answer.kind === "pon" || answer.kind === "daiminkan" || answer.kind === "chi");
+  const meld = melds.find((answer) => answer.kind !== "chi") ?? melds[0];
+
+  return meld === undefined ? { kind: "nothing" } : { kind: "meld", choice: meld };
+};

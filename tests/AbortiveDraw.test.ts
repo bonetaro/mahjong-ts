@@ -200,7 +200,8 @@ describe("四家立直", () => {
   test("宣言牌でロンされたら和了が優先し、4人目のリーチは成り立たない", async () => {
     const { input, roundHand, turn, players, abortiveDraws } = fourRiichi("sw");
     const [east, , , north] = players;
-    input.otherPlayersActions.push({ kind: "ron", who: east });
+    // 東・南・西の3人ともロンできる（聞く順は 東 → 南 → 西）
+    input.otherPlayersActions.push({ kind: "ron", who: east }, { kind: "nothing" }, { kind: "nothing" });
 
     roundHand.playerWinEnd(await turn.otherPlayersTurn("sw"));
 
@@ -211,7 +212,7 @@ describe("四家立直", () => {
 
   test("宣言牌でロンできる人が見逃したら、流局", async () => {
     const { input, roundHand, turn } = fourRiichi("sw");
-    input.otherPlayersActions.push({ kind: "nothing" });
+    input.otherPlayersActions.push({ kind: "nothing" }, { kind: "nothing" }, { kind: "nothing" });
 
     await turn.otherPlayersTurn("sw");
 
@@ -320,7 +321,7 @@ describe("カンは4回まで", () => {
   test("4回カンした後は、大明槓が選択肢に出ない（ポンは出る）", () => {
     const discarder = createPlayer(0, plainHand);
     const other = createPlayer(1, "9p9p9p1m2m3m4m5m6m7m8m9m1s");
-    const kinds = (kanCount: number) => listOtherPlayersChoices(discarder, [other], "9p", situation({ kanCount })).map((choice) => choice.kind);
+    const kinds = (kanCount: number) => listOtherPlayersChoices(discarder, [other], "9p", situation({ kanCount }))[0].choices.map((choice) => choice.kind);
 
     expect(kinds(3)).toEqual(["nothing", "pon", "daiminkan"]);
     expect(kinds(4)).toEqual(["nothing", "pon"]);
@@ -331,9 +332,16 @@ describe("カンは4回まで", () => {
     // 南家：7s をポンできる。西家：一気通貫の 4s・7s 待ちで、7s でロンできる
     const south = createPlayer(1, "7s7s1m2m3m4m5m6m7m8m9m1s2s");
     const west = createPlayer(2, "1p2p3p4p5p6p7p8p9p1s1s5s6s");
-    const kinds = (ronOnly: boolean) => listOtherPlayersChoices(discarder, [south, west], "7s", situation(), ronOnly).map((choice) => choice.kind);
+    const kinds = (ronOnly: boolean) =>
+      listOtherPlayersChoices(discarder, [south, west], "7s", situation(), ronOnly).map(({ player, choices }) => [
+        player.seat,
+        choices.map((choice) => choice.kind),
+      ]);
 
-    expect(kinds(false)).toEqual(["nothing", "ron", "pon"]);
-    expect(kinds(true)).toEqual(["nothing", "ron"]);
+    expect(kinds(false)).toEqual([
+      [1, ["nothing", "pon"]],
+      [2, ["nothing", "ron"]],
+    ]);
+    expect(kinds(true)).toEqual([[2, ["nothing", "ron"]]]);
   });
 });

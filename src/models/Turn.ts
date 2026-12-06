@@ -3,7 +3,9 @@ import { Helper } from "../lib/helper.js";
 import { logger } from "../lib/logging.js";
 import * as Commands from "./Command.js";
 import type { GameRoundHand } from "./GameRoundHand.js";
-import { isSameChoice, listChankanChoices, listOtherPlayersChoices, listPlayerChoices } from "./Choices.js";
+import { isSameChoice, listChankanChoices, listOtherPlayersChoices, listPlayerChoices, type OtherPlayerChoices } from "./Choices.js";
+import { type Arbitration, arbitrate } from "./Arbiter.js";
+import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
 import type { OtherPlayersChoice, PlayerChoice, PlayerInput } from "./PlayerInput.js";
 import { Tile } from "./Tile.js";
 import { OtherPlayersTurnResult, PlayerTurnResult, type TurnResult } from "./TurnResult.js";
@@ -148,69 +150,72 @@ export class Turn {
     }
   }
 
-  // 槍槓。カンした牌でロンできる人がいれば選ばせる。ロンが選ばれなければ null（本当に「ない」ことがあるので、型に書く）
+  // 槍槓。カンした牌でロンできる人に聞く。ロンする人がいなければ null（本当に「ない」ことがあるので、型に書く）
   private async decideChankanCommand(command: Commands.AnKanCommand | Commands.KaKanCommand): Promise<Commands.ChankanRonCommand | null> {
     const kanPlayer = command.who;
     const otherPlayers = this.roundHand.players.filter((player) => player.id !== kanPlayer.id);
-    const choices = listChankanChoices(kanPlayer, otherPlayers, command.tile, command.kind, this.roundHand.situation);
+    const list = listChankanChoices(kanPlayer, otherPlayers, command.tile, command.kind, this.roundHand.situation);
 
-    // ロンできる人がいなければ、聞かずに進める
-    if (choices.length === 1) {
-      return null;
-    }
+    // 槍槓の選択肢はロンと何もしないだけなので、調停の結果もそのどちらか
+    const arbitration = arbitrate(await this.askOtherPlayers(command.tile, list));
+    const winner = this.ronWinner(list, arbitration);
 
-    const choice = await this.input.chooseOtherPlayersAction(this.roundHand, command.tile, choices);
-    ensureInChoices(choices, choice);
-    this.passRonOthers(choices, choice);
-
-    if (choice.kind === "nothing") {
-      return null;
-    }
-    if (choice.kind !== "ron") {
-      throw new CustomError({ message: "槍槓でロン以外が選ばれた", choice });
-    }
-
-    return new Commands.ChankanRonCommand(choice.who, kanPlayer.getDirectionOf(choice.who), command.tile);
+    return winner === null ? null : new Commands.ChankanRonCommand(winner, kanPlayer.getDirectionOf(winner), command.tile);
   }
 
-  // ロンできたのに選ばなかった人は、同巡内フリテンになる（ほかの人のポンやロンが選ばれた場合も含む）
-  private passRonOthers(choices: OtherPlayersChoice[], choice: OtherPlayersChoice): void {
-    choices.forEach((other) => {
-      if (other.kind === "ron" && !isSameChoice(other, choice)) {
-        other.who.passRon();
-        this.roundHand.events.publish({ type: "ron-passed", seat: other.who.seat });
+  // 選べるものがある人に、1人ずつ聞く（打牌者に近い人から）。選んだものが、その人の一覧にあるかを確かめる
+  private async askOtherPlayers(tile: 牌, list: OtherPlayerChoices[]): Promise<OtherPlayersChoice[]> {
+    const answers: OtherPlayersChoice[] = [];
+    for (const { player, choices } of list) {
+      const choice = await this.input.chooseOtherPlayerAction(this.roundHand, player, tile, choices);
+      ensureInChoices(choices, choice);
+      answers.push(choice);
+    }
+    return answers;
+  }
+
+  // ロンで和了する人。和了するのは、ロンを選んだ人のうち打牌者にいちばん近い1人（頭ハネ）。ロンがなければ null
+  // ロンできたのに和了しない人は、見逃したことになり、同巡内フリテンになる（ほかの人の和了・鳴きになった場合も含む）
+  private ronWinner(list: OtherPlayerChoices[], arbitration: Arbitration): GameRoundHandPlayer | null {
+    const winner = arbitration.kind === "ron" ? arbitration.winners[0] : null;
+
+    for (const { player, choices } of list) {
+      if (choices.some((choice) => choice.kind === "ron") && player.id !== winner?.id) {
+        player.passRon();
+        this.roundHand.events.publish({ type: "ron-passed", seat: player.seat });
       }
-    });
+    }
+
+    return winner;
   }
 
-  // 他家に選ばせ、選んだものが一覧にあるかを確かめてからコマンドにする
+  // 他家に1人ずつ聞き、調停役が決めたものをコマンドにする
   // ronOnly は、ロンされなければ途中流局になる打牌か（鳴きは選択肢に出ない）
   private async decideOtherPlayersCommand(discardTile: 牌, ronOnly: boolean): Promise<Commands.OtherPlayersCommand> {
     const currentPlayer = this.roundHand.currentPlayer;
     const otherPlayers = this.roundHand.players.filter((player) => player.id !== currentPlayer.id);
-    const choices = listOtherPlayersChoices(currentPlayer, otherPlayers, discardTile, this.roundHand.situation, ronOnly);
+    const list = listOtherPlayersChoices(currentPlayer, otherPlayers, discardTile, this.roundHand.situation, ronOnly);
 
-    // 「何もしない」しか選べないなら、聞かずに進める（河やほかのプレイヤーの表示も出さない）
-    if (choices.length === 1) {
+    // 誰も「何もしない」しか選べないなら、聞かずに進める（河やほかのプレイヤーの表示も出さない）
+    if (list.length === 0) {
       logger.debug(`${Tile.toEmojiMoji(discardTile)}に対して、誰もアクションできないので次へ進みます`);
       return new Commands.NothingCommand();
     }
 
-    const choice = await this.input.chooseOtherPlayersAction(this.roundHand, discardTile, choices);
-    ensureInChoices(choices, choice);
+    const arbitration = arbitrate(await this.askOtherPlayers(discardTile, list));
+    const winner = this.ronWinner(list, arbitration);
 
-    this.passRonOthers(choices, choice);
-
-    if (choice.kind === "nothing") {
+    // 牌を捨てた人（currentPlayer）が、ロン・鳴きをする人から見てどの方向にいるか
+    if (winner !== null) {
+      return new Commands.RonCommand(winner, currentPlayer.getDirectionOf(winner), discardTile);
+    }
+    if (arbitration.kind !== "meld") {
       return new Commands.NothingCommand();
     }
 
-    // 牌を捨てた人（currentPlayer）が、鳴く人から見てどの方向にいるか
+    const choice = arbitration.choice;
     const direction = currentPlayer.getDirectionOf(choice.who);
-
     switch (choice.kind) {
-      case "ron":
-        return new Commands.RonCommand(choice.who, direction, discardTile);
       case "pon":
         return new Commands.PonCommand(choice.who, direction, discardTile);
       case "daiminkan":

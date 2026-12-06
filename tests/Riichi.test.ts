@@ -97,9 +97,9 @@ describe("リーチの選択肢", () => {
     const south = riichiPlayer("1m2m3m4m5m6m9p9p9pewewrdrd", "nw", 1);
     const others = [south, createPlayer(2, "1m4m7m2p5p8p3s6s9sewswwwnw"), createPlayer(3, "1m4m7m2p5p8p3s6s9sewswwwnw")];
 
-    const choices = listOtherPlayersChoices(discarder, others, "rd", situation());
+    const list = listOtherPlayersChoices(discarder, others, "rd", situation());
 
-    expect(choices.map((choice) => choice.kind)).toEqual(["nothing", "ron"]);
+    expect(list.map(({ player, choices }) => [player.seat, choices.map((choice) => choice.kind)])).toEqual([[1, ["nothing", "ron"]]]);
   });
 
   test("リーチは役になる。ほかに役がない手でも、リーチしていればロンできる", () => {
@@ -107,7 +107,7 @@ describe("リーチの選択肢", () => {
     // 南家は東の単騎待ち。南家・東場なので、東の対子は役にならない
     const south = riichiPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "nw", 1);
 
-    expect(listOtherPlayersChoices(discarder, [south], "ew", situation())).toContainEqual({ kind: "ron", who: south });
+    expect(listOtherPlayersChoices(discarder, [south], "ew", situation())[0].choices).toContainEqual({ kind: "ron", who: south });
   });
 });
 
@@ -166,7 +166,7 @@ const riichiThenTsumogiriInput = (asked: number[]): PlayerInput => {
       asked.push(player.seat);
       return choices.find((choice) => choice.kind === "riichi" && choice.tile === "sw") ?? tsumogiri.choosePlayerAction(roundHand, player);
     },
-    chooseOtherPlayersAction: () => tsumogiri.chooseOtherPlayersAction(),
+    chooseOtherPlayerAction: () => tsumogiri.chooseOtherPlayerAction(),
     chooseDiscardTile: () => tsumogiri.chooseDiscardTile(),
     confirmNextHand: () => tsumogiri.confirmNextHand(),
   };
@@ -207,8 +207,9 @@ test("宣言牌でロンされると、リーチは成立せず、リーチ棒�
   const cheatOption = new CheatOption([
     new PlayerDrawTiles(new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p"), ["ew"]),
     new PlayerDrawTiles(new PlayerHand("1s2s3s4s5s6s7s8s9swdwdwdew"), []),
-    new PlayerDrawTiles(new PlayerHand(), []),
-    new PlayerDrawTiles(new PlayerHand(), []),
+    // 西家・北家は東を持たない（東に何もできないので、聞かれない）
+    new PlayerDrawTiles(new PlayerHand("1m4m7m2p5p8p3s6s9sswwwnwgd"), []),
+    new PlayerDrawTiles(new PlayerHand("2m5m8m3p6p9p1s4s7sswwwnwrd"), []),
   ]);
   const input = new ScriptedInput();
   const game = new Game(new GameOption(createPersons(), cheatOption), input);
