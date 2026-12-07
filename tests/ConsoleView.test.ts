@@ -203,7 +203,7 @@ test("局の終わりは、結果と、席ごとの点の増減・精算後の�
 test("局の結果の要約：ロンは振り込んだ人、流局でテンパイがいなければ「なし」。親が移るとき", () => {
   const ron: GameEvent = {
     type: "round-hand-ended",
-    result: { kind: "ron", winner: 1, from: 0, points: { kind: "ron", points: 1000 }, pao: null },
+    result: { kind: "ron", from: 0, wins: [{ winner: 1, points: { kind: "ron", points: 1000 }, pao: null }] },
     deltas: [0, 0, 0, 0],
     scores: [25000, 25000, 25000, 25000],
     renchan: false,
@@ -228,8 +228,22 @@ test("局の結果の要約：ロンは振り込んだ人、流局でテンパ�
   const abortive: GameEvent = { ...ron, result: { kind: "abortive-draw", reason: "four-riichi" } };
   expect(formatEvent(abortive, names).split("\n")[0]).toBe("局の結果: 途中流局（四家立直）");
 
-  const paoRon: GameEvent = { ...ron, result: { kind: "ron", winner: 1, from: 3, points: { kind: "ron", points: 32000 }, pao: 2 } };
-  expect(formatEvent(paoRon, names).split("\n")[0]).toBe("局の結果: 南家 Bさんのロン和了（北家 Dさんから、包: 西家 Cさん）");
+  const paoRon: GameEvent = { ...ron, result: { kind: "ron", from: 3, wins: [{ winner: 1, points: { kind: "ron", points: 32000 }, pao: 2 }] } };
+  expect(formatEvent(paoRon, names).split("\n")[0]).toBe("局の結果: 南家 Bさん（包: 西家 Cさん）のロン和了（北家 Dさんから）");
+  const doubleRon: GameEvent = {
+    ...ron,
+    result: {
+      kind: "ron",
+      from: 0,
+      wins: [
+        { winner: 1, points: { kind: "ron", points: 1000 }, pao: null },
+        { winner: 2, points: { kind: "ron", points: 32000 }, pao: 3 },
+      ],
+    },
+  };
+  expect(formatEvent(doubleRon, names).split("\n")[0]).toBe("局の結果: 南家 Bさん・西家 Cさん（包: 北家 Dさん）のロン和了（東家 Aさんから）");
+  const tripleRon: GameEvent = { ...ron, result: { kind: "abortive-draw", reason: "triple-ron" } };
+  expect(formatEvent(tripleRon, names).split("\n")[0]).toBe("局の結果: 途中流局（三家和）");
   const paoTsumo: GameEvent = { ...ron, result: { kind: "tsumo", winner: 1, points: { kind: "dealer-tsumo", each: 16000 }, pao: 0 } };
   expect(formatEvent(paoTsumo, names).split("\n")[0]).toBe("局の結果: 南家 Bさんのツモ和了（包: 東家 Aさん）");
 });

@@ -33,11 +33,11 @@ test("ツモ和了の結果なら、局を終えられる（例外が出ない�
 
 test("役がないのに和了の結果なら、例外が出る（和了の選択肢は役があるときだけ出るので、起きないはず）", () => {
   const roundHand = createRoundHand();
-  const [, playerB] = roundHand.players;
+  const [playerA, playerB] = roundHand.players;
   // 東の単騎待ち。南家なので、東の対子は役にならない
   playerB.hand = new PlayerHand("1m2m3m4m5m6m1p2p3p7s8s9sew");
 
-  expect(() => roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand(playerB, "toTheLeft", "ew")))).toThrow("役がないのに和了した");
+  expect(() => roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand([playerB], playerA, "ew")))).toThrow("役がないのに和了した");
 });
 
 test("和了の出来事の役には、ドラも数える（副露していなければ手牌の中のドラ）", () => {
@@ -68,11 +68,11 @@ test("ツモ牌がないのにツモ和了の結果なら、例外が出る", ()
 
 test("ロン和了の結果なら、局を終えられる（例外が出ない）", () => {
   const roundHand = createRoundHand();
-  const [, playerB] = roundHand.players;
+  const [playerA, playerB] = roundHand.players;
 
   // Bさんが、上家のAさんが捨てた東でロンする（白の刻子があるので役牌）
   playerB.hand = new PlayerHand("1s2s3s4s5s6s7s8s9swdwdwdew");
-  expect(() => roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand(playerB, "toTheLeft", "ew")))).not.toThrow();
+  expect(() => roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand([playerB], playerA, "ew")))).not.toThrow();
 });
 
 test("和了ではない結果なら、例外が出る", () => {

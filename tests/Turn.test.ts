@@ -12,6 +12,9 @@ import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 
 // 結果のコマンドがロンであることを確かめ、ロンの型に絞って返す（kind で判別できるので、型が RonCommand に絞られる）
+// 人の並びを id の並びにする（比べやすくする）
+const ids = (players: readonly { id: string }[]) => players.map((player) => player.id);
+
 const expectRon = (result: TurnResult) => {
   const command = result.command;
   if (command.kind !== "ron") {
@@ -178,7 +181,7 @@ const ronHands = {
 } as const;
 
 test("他家がロンを選ぶと、和了の結果を返す。振り込んだのは捨てた人。聞くのは選べるものがある人だけで、打牌者に近い人から", async () => {
-  const { input, roundHand, turn, east, south, west } = setup(ronHands);
+  const { input, turn, east, south, west } = setup(ronHands);
   input.playerActions.push({ kind: "discard", tile: "ew" });
   input.otherPlayersActions.push({ kind: "ron", who: south }, { kind: "nothing" });
 
@@ -187,8 +190,8 @@ test("他家がロンを選ぶと、和了の結果を返す。振り込んだ�
 
   expect(result.playerWin).toBe(true);
   const ron = expectRon(result);
-  expect(ron.who.id).toBe(south.id);
-  expect(ron.whomPlayer(roundHand).id).toBe(east.id);
+  expect(ids(ron.winners)).toEqual([south.id]);
+  expect(ron.from.id).toBe(east.id);
   expect(ron.tile).toBe("ew");
   expect(input.askedOtherPlayers).toEqual([south.seat, west.seat]);
   expect(input.isFinished).toBe(true);
@@ -204,23 +207,68 @@ test("2人がロンできるとき、近い人が見逃せば、遠い人が和�
   await turn.playerTurn();
   const result = await turn.otherPlayersTurn("ew");
 
-  expect(expectRon(result).who.id).toBe(west.id);
+  expect(ids(expectRon(result).winners)).toEqual([west.id]);
   // 見逃した南家（席 1）が、出来事として流れる
   expect(passed).toEqual([south.seat]);
 });
 
-test("2人ともロンを選ぶと、打牌者に近い人だけが和了する（頭ハネ）。遠い人は見逃したことになる", async () => {
-  const { input, roundHand, turn, south, west } = setup(ronHands);
+test("2人ともロンを選ぶと、2人とも和了する（ダブロン）。並びは打牌者に近い順で、どちらも見逃したことにはならない", async () => {
+  const { input, roundHand, turn, east, south, west } = setup(ronHands);
   input.playerActions.push({ kind: "discard", tile: "ew" });
   input.otherPlayersActions.push({ kind: "ron", who: south }, { kind: "ron", who: west });
   const passed: number[] = [];
   roundHand.events.subscribe("ron-passed", (event) => passed.push(event.seat));
+  const won: GameEvent[] = [];
+  roundHand.events.subscribe("won", (event) => won.push(event));
 
   await turn.playerTurn();
   const result = await turn.otherPlayersTurn("ew");
 
-  expect(expectRon(result).who.id).toBe(south.id);
-  expect(passed).toEqual([west.seat]);
+  expect(ids(expectRon(result).winners)).toEqual([south.id, west.id]);
+  expect(passed).toEqual([]);
+
+  // 局の結果は和了した人ごとに点を持ち、和了の出来事も1人ずつ流れる
+  roundHand.playerWinEnd(result);
+  expect(roundHand.result).toMatchObject({ kind: "ron", from: east.seat, wins: [{ winner: south.seat }, { winner: west.seat }] });
+  expect(won).toMatchObject([
+    { seat: south.seat, from: east.seat },
+    { seat: west.seat, from: east.seat },
+  ]);
+});
+
+// ronHands に加えて、北家も東の単騎待ちのテンパイ（發の刻子）
+const tripleRonHands = { ...ronHands, north: "1p2p3p4p5p6p7p8p9pgdgdgdew" } as const;
+
+test("3人ともロンを選ぶと、誰も和了せずに途中流局（三家和）。見逃しにもならない", async () => {
+  const { input, roundHand, turn } = setup(tripleRonHands);
+  input.playerActions.push({ kind: "discard", tile: "ew" });
+  input.otherPlayersActions.push(
+    { kind: "ron", who: roundHand.players[1] },
+    { kind: "ron", who: roundHand.players[2] },
+    { kind: "ron", who: roundHand.players[3] }
+  );
+  const events: GameEvent[] = [];
+  roundHand.events.subscribeAll((event) => events.push(event));
+
+  await turn.playerTurn();
+  const result = await turn.otherPlayersTurn("ew");
+
+  expect(result.playerWin).toBe(false);
+  expect(roundHand.result).toEqual({ kind: "abortive-draw", reason: "triple-ron" });
+  expect(events.filter((event) => event.type !== "tile-discarded")).toEqual([{ type: "abortive-draw", reason: "triple-ron" }]);
+});
+
+test("3人がロンできても、2人だけがロンを選べばダブロン。選ばなかった人は見逃したことになる", async () => {
+  const { input, roundHand, turn, south, west, north } = setup(tripleRonHands);
+  input.playerActions.push({ kind: "discard", tile: "ew" });
+  input.otherPlayersActions.push({ kind: "ron", who: south }, { kind: "nothing" }, { kind: "ron", who: north });
+
+  await turn.playerTurn();
+  const result = await turn.otherPlayersTurn("ew");
+
+  expect(ids(expectRon(result).winners)).toEqual([south.id, north.id]);
+  expect(west.isFuriten).toBe(true);
+  expect(roundHand.isEnded).toBe(false);
 });
 
 test("ロンできない人をロンの主体にすると、例外になる", async () => {
@@ -307,7 +355,7 @@ test("加槓した牌でロンできる人がいれば、槍槓できる。槍�
   expect(won.map((event) => event.type)).toEqual([]);
 
   roundHand.playerWinEnd(result);
-  expect(roundHand.result).toMatchObject({ kind: "ron", winner: south.seat, from: east.seat });
+  expect(roundHand.result).toMatchObject({ kind: "ron", from: east.seat, wins: [{ winner: south.seat }] });
   expect(won.find((event) => event.type === "won")).toMatchObject({
     yaku: { yaku: [{ name: "槍槓", han: 1 }, { name: "平和" }] },
   });
@@ -340,7 +388,7 @@ test("暗槓した牌では、国士無双でしか槍槓できない", async ()
 
   const result = await turn.playerTurn();
 
-  expect(result.command).toMatchObject({ kind: "chankan", who: south });
+  expect(result.command).toMatchObject({ kind: "chankan", winners: [south] });
   // 西家は選択肢に出ないので、見逃したことにもならない
   expect(west.isFuriten).toBe(false);
 });
@@ -390,6 +438,40 @@ test("大明槓のあとは、ふつうの手番と同じに打牌を選び、�
   expect(result.command.kind).toBe("nothing");
   expect(roundHand.currentPlayer.id).toBe(south.id);
   expect(south.discardTiles.map((tile) => tile.tile)).toEqual(["9s"]);
+  expect(input.isFinished).toBe(true);
+});
+
+test("加槓した牌で3人ともロンを選ぶと、三家和。カンは成り立たない", async () => {
+  // 南家に加えて、西家・北家も 1m・4m 待ちの平和
+  const { input, roundHand, turn, east, south, west, north } = kakanSetup();
+  west.hand = new PlayerHand("2m3m4p5p6p7p8p9p2s3s4s5s5s");
+  north.hand = new PlayerHand("2m3m4p5p6p7p8p9p2s3s4s5s5s");
+  input.playerActions.push({ kind: "kakan", tile: "1m" });
+  input.otherPlayersActions.push({ kind: "ron", who: south }, { kind: "ron", who: west }, { kind: "ron", who: north });
+
+  const result = await turn.playerTurn();
+
+  expect(result.playerWin).toBe(false);
+  expect(roundHand.result).toEqual({ kind: "abortive-draw", reason: "triple-ron" });
+  expect(east.hand.openMentsuList[0]).toBeInstanceOf(MinKouMentsu);
+});
+
+test("大明槓のあとの加槓で三家和になったら、局が終わる（打牌には進まない）", async () => {
+  // 南家は 1m をポンしていて、東を大明槓したあと、手牌の 1m で加槓する。ほかの3人は 1m・4m 待ちの平和
+  const pinfu = "2m3m4p5p6p7p8p9p2s3s4s5s5s";
+  const { input, roundHand, turn, south, west, north } = setup({ east: pinfu, draw: "ew", south: "ewewew1m2m3m4m5m6mwd7p8p9p", west: pinfu, north: pinfu });
+  south.hand.removeTiles(["7p", "8p", "9p"]);
+  south.hand.openMentsuList.push(new MinKouMentsu("1m", "toTheLeft"));
+  vi.spyOn(roundHand, "pickKingsTile").mockReturnValue(new DrawTile("9s", true));
+  input.playerActions.push({ kind: "discard", tile: "ew" }, { kind: "kakan", tile: "1m" });
+  input.otherPlayersActions.push({ kind: "daiminkan", who: south });
+  input.otherPlayersActions.push({ kind: "ron", who: west }, { kind: "ron", who: north }, { kind: "ron", who: roundHand.players[0] });
+
+  await turn.playerTurn();
+  const result = await turn.otherPlayersTurn("ew");
+
+  expect(result.command.kind).toBe("kakan");
+  expect(roundHand.result).toEqual({ kind: "abortive-draw", reason: "triple-ron" });
   expect(input.isFinished).toBe(true);
 });
 

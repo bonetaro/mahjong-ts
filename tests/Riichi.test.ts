@@ -130,7 +130,7 @@ test("河の宣言牌は [ ] で囲み、名前の後ろに「リーチ」を付
 test("リーチ棒：リーチした人は1000点を出し、和了した人がもらう。流局なら持ち越す", () => {
   // 南家と西家がリーチし、西家が東家から1000点をロン和了。西家は和了の1000点と、自分の分を含む供託2本をもらう
   expect(
-    settleHand({ kind: "ron", winner: 2, from: 0, points: { kind: "ron", points: 1000 }, pao: null }, { honba: 0, kyotaku: 0, riichi: [1, 2] })
+    settleHand({ kind: "ron", from: 0, wins: [{ winner: 2, points: { kind: "ron", points: 1000 }, pao: null }] }, { honba: 0, kyotaku: 0, riichi: [1, 2] })
   ).toMatchObject({
     deltas: [-1000, -1000, 2000, 0],
     kyotaku: 0,
@@ -227,7 +227,7 @@ test("宣言牌でロンされると、リーチは成立せず、リーチ棒�
   expect(east.isIppatsu).toBe(false);
   // 東家は和了の点だけを払う（リーチ棒の1000点は出さない）
   const { result } = roundHand;
-  const paid = result.kind === "ron" && result.points.kind === "ron" ? result.points.points : Number.NaN;
+  const paid = result.kind === "ron" && result.wins[0].points.kind === "ron" ? result.wins[0].points.points : Number.NaN;
   expect(roundHand.players.map((player) => game.scoreBoard.scoreOf(player.person))).toEqual([25000 - paid, 25000 + paid, 25000, 25000]);
   expect(game.kyotaku).toBe(0);
 });
@@ -244,7 +244,7 @@ test("リーチの宣言牌を捨てた次の手番で暗槓し、国士無双�
   east.declareRiichi("ew", false);
   south.hand = new PlayerHand("9m1p9p1s9sewswwwnwwdgdrdrd");
 
-  roundHand.ronEnd(new ChankanRonCommand(south, "toTheLeft", "1m"));
+  roundHand.ronEnd(new ChankanRonCommand([south], east, "1m"));
 
   expect(east.isRiichi).toBe(true);
 });

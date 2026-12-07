@@ -203,7 +203,7 @@ describe("一発", () => {
     drawAndDiscard(roundHand, east, "nw");
     drawAndRiichi(roundHand, south, "nw");
 
-    roundHand.ronEnd(new ChankanRonCommand(south, "toTheLeft", "1m"));
+    roundHand.ronEnd(new ChankanRonCommand([south], east, "1m"));
 
     expect(wonYaku()).toEqual(["ダブル立直", "一発", "槍槓"]);
   });

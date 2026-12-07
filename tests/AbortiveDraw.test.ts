@@ -14,7 +14,7 @@ import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { situation } from "./helpers/Situation.js";
 
-// 途中流局（九種九牌・四風連打・四家立直・四開槓）と、カンは4回までであること
+// 途中流局（九種九牌・四風連打・四家立直・四開槓・三家和）と、カンは4回までであること
 
 const createPersons = (): FourMembers<Person> => [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
 
@@ -205,9 +205,21 @@ describe("四家立直", () => {
 
     roundHand.playerWinEnd(await turn.otherPlayersTurn("sw"));
 
-    expect(roundHand.result).toMatchObject({ kind: "ron", winner: east.seat, from: north.seat });
+    expect(roundHand.result).toMatchObject({ kind: "ron", from: north.seat, wins: [{ winner: east.seat }] });
     expect(abortiveDraws()).toEqual([]);
     expect(north.isRiichi).toBe(false);
+  });
+
+  test("宣言牌で3人ともロンを選んだら、四家立直ではなく三家和。振り込みではないので、リーチは成り立つ", async () => {
+    const { input, roundHand, turn, players, abortiveDraws } = fourRiichi("sw");
+    const [east, south, west, north] = players;
+    input.otherPlayersActions.push({ kind: "ron", who: east }, { kind: "ron", who: south }, { kind: "ron", who: west });
+
+    await turn.otherPlayersTurn("sw");
+
+    expect(roundHand.result).toEqual({ kind: "abortive-draw", reason: "triple-ron" });
+    expect(abortiveDraws()).toEqual([{ type: "abortive-draw", reason: "triple-ron" }]);
+    expect(north.isRiichi).toBe(true);
   });
 
   test("宣言牌でロンできる人が見逃したら、流局", async () => {
@@ -277,7 +289,7 @@ describe("四開槓", () => {
 
     roundHand.playerWinEnd(await turn.otherPlayersTurn("8p"));
 
-    expect(roundHand.result).toMatchObject({ kind: "ron", winner: west.seat });
+    expect(roundHand.result).toMatchObject({ kind: "ron", wins: [{ winner: west.seat }] });
     expect(abortiveDraws()).toEqual([]);
   });
 

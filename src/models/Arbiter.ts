@@ -5,8 +5,12 @@ import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
 // 答えを集めること（Turn が1人ずつ聞く）と、決めること（ここ）を分ける。決める側は入力だけで結果が決まる純粋な関数
 //
 // 優先順位：ロン → ポン・大明槓 → チー → 何もしない
-// - ロンは、ロンを選んだ人を全員、答えの並び（打牌者に近い順）のまま返す。何人が和了するかは、呼ぶ側が決める
+// - ロンは、ロンを選んだ人が全員和了する（ダブロン）。答えの並び（打牌者に近い順）のまま返すので、先頭が上家取りで本場・供託をもらう人
+// - ロンを選んだ人が3人なら、三家和（途中流局）で誰も和了しない
 // - ポン・大明槓とチーは、同じ牌を2人が鳴くことになるので、ポン・大明槓を優先する（ポンと大明槓は、牌の数から同時には選べない）
+
+// 1つの牌で和了できる人の数の上限（これを超えたら三家和）
+export const MaxRonWinners = 2;
 
 // 鳴きの選択（ポン・大明槓・チー）
 export type MeldChoice = Extract<OtherPlayersChoice, { kind: "pon" | "daiminkan" | "chi" }>;
@@ -14,11 +18,15 @@ export type MeldChoice = Extract<OtherPlayersChoice, { kind: "pon" | "daiminkan"
 export type Arbitration =
   | { readonly kind: "nothing" }
   | { readonly kind: "ron"; readonly winners: readonly GameRoundHandPlayer[] }
+  | { readonly kind: "triple-ron" }
   | { readonly kind: "meld"; readonly choice: MeldChoice };
 
 // answers は、聞いた順（打牌者に近い順）の答え
 export const arbitrate = (answers: readonly OtherPlayersChoice[]): Arbitration => {
   const winners = answers.flatMap((answer) => (answer.kind === "ron" ? [answer.who] : []));
+  if (winners.length > MaxRonWinners) {
+    return { kind: "triple-ron" };
+  }
   if (winners.length > 0) {
     return { kind: "ron", winners };
   }

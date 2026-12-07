@@ -93,7 +93,7 @@ export class GameRoundHand {
   // いま捨てられた牌が、ロンされなければ途中流局になるか。なるならその理由、ならなければ null
   // 四風連打：誰も鳴かずに、4人の最初の打牌が同じ風牌。四家立直：4人ともリーチした
   // 四開槓：4回のカンを2人以上でした（1人で4回なら四槓子のテンパイなので続ける。もうカンはできない）
-  abortiveDrawReasonAfterDiscard(): Exclude<AbortiveDrawReason, "nine-terminals"> | null {
+  abortiveDrawReasonAfterDiscard(): Exclude<AbortiveDrawReason, "nine-terminals" | "triple-ron"> | null {
     const firstDiscards = this.players.map((player) => player.discardTiles.map((discard) => discard.tile));
     if (this._noCallsYet && firstDiscards.every((tiles) => tiles.length === 1 && Tile.isKazehai(tiles[0]) && tiles[0] === firstDiscards[0][0])) {
       return "four-winds";
@@ -312,35 +312,40 @@ export class GameRoundHand {
     });
   }
 
-  // ロン和了。結果を覚え、出来事を流す（ロンした人・振り込んだ人・和了牌・手牌と副露）。精算は Game が行う
+  // ロン和了（ダブロンなら2人）。結果を覚え、和了した人ごとに出来事を流す（ロンした人・振り込んだ人・和了牌・手牌と副露）。精算は Game が行う
   ronEnd(command: Commands.RonCommand | Commands.ChankanRonCommand): void {
-    const winner = command.who;
-    const whom = command.whomPlayer(this);
-    const from = whom.seat;
+    const from = command.from.seat;
     // 槍槓は、カンした牌でのロン（役の判定に、槍槓であることを渡す）
     const chankan = command.kind === "chankan";
-    const { yaku, score } = this.judgeWinningScore(winner, command.tile, "ron", { ...this.situation, chankan });
-    this._result = { kind: "ron", winner: winner.seat, from, points: score.points, pao: winner.paoSeat };
+    const situation = { ...this.situation, chankan };
+
+    const wins = command.winners.map((winner) => {
+      const { yaku, score } = this.judgeWinningScore(winner, command.tile, "ron", situation);
+      return { winner, yaku, score };
+    });
+    this._result = { kind: "ron", from, wins: wins.map(({ winner, score }) => ({ winner: winner.seat, points: score.points, pao: winner.paoSeat })) };
 
     // リーチの宣言牌でロンされたら、リーチは成立しない（リーチ棒を出さない）。槍槓は捨て牌ではないので関係ない
-    if (!chankan && whom.isRiichi && whom.isLastDiscardRiichiTile) {
-      whom.cancelRiichi();
+    if (!chankan && command.from.isRiichi && command.from.isLastDiscardRiichiTile) {
+      command.from.cancelRiichi();
     }
 
     // 和了牌は手牌に入っていないので、手牌はそのまま載せる
-    this.events.publish({
-      type: "won",
-      method: "ron",
-      seat: winner.seat,
-      from,
-      tile: command.tile,
-      hand: [...winner.hand.tiles],
-      melds: winner.hand.openMentsuList.map((mentsu) => mentsu.toSnapshot()),
-      yaku,
-      score,
-      uraDoras: this.uraDorasOf(winner),
-      pao: winner.paoSeat,
-    });
+    for (const { winner, yaku, score } of wins) {
+      this.events.publish({
+        type: "won",
+        method: "ron",
+        seat: winner.seat,
+        from,
+        tile: command.tile,
+        hand: [...winner.hand.tiles],
+        melds: winner.hand.openMentsuList.map((mentsu) => mentsu.toSnapshot()),
+        yaku,
+        score,
+        uraDoras: this.uraDorasOf(winner),
+        pao: winner.paoSeat,
+      });
+    }
   }
 
   // 和了した人の役（ドラも数える）と点数。和了は選択肢（役があるときだけ出る）から選ぶので、役がないのは誤り

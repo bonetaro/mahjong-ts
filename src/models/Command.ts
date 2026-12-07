@@ -6,7 +6,8 @@ import type { PlayerDirection, 塔子like, 数牌, 牌 } from "../types/MahjongT
 
 // コマンドの種類は、各クラスの kind（リテラル型）で見分ける。kind はクラスごとに一意
 // メニューで選ぶ選択肢（CommandType：ポン・カン…）とは別。たとえばメニューの「カン」は、暗槓・加槓・大明槓の3種類のコマンドになる
-// 「誰が」（who）は、それを持つコマンドの基底クラス（BasePlayerCommand・BaseOtherPlayersCommand）で持つ。何もしない（NothingCommand）は持たない
+// 「誰が」（who）は、それを持つコマンドの基底クラス（BasePlayerCommand・BaseOtherPlayersCommand）で持つ
+// ロン・槍槓は和了する人が2人のこともあるので、who ではなく winners を持つ（BaseRonCommand）。何もしない（NothingCommand）は持たない
 export abstract class BaseCommand {
   abstract readonly kind: string;
 
@@ -187,27 +188,29 @@ export class NothingCommand extends BaseCommand {
   }
 }
 
-// ロン
-export class RonCommand extends BaseOtherPlayersCommand {
-  readonly kind = "ron";
-
-  constructor(who: GameRoundHandPlayer, direction: PlayerDirection, tile: 牌) {
-    super(who, direction, tile);
+// ロン・槍槓の共通部分。和了する人（winners。1人か2人で、牌を出した人に近い順）・牌を出した人（from）・和了牌
+// 和了する人ごとに牌を出した人の方向が違うので、方向ではなく牌を出した人を持つ
+export abstract class BaseRonCommand extends BaseCommand {
+  constructor(
+    public readonly winners: readonly GameRoundHandPlayer[],
+    public readonly from: GameRoundHandPlayer,
+    public readonly tile: 牌
+  ) {
+    super();
   }
 
   execute(_roundHand: GameRoundHand): void {}
 }
 
+// ロン
+export class RonCommand extends BaseRonCommand {
+  readonly kind = "ron";
+}
+
 // 槍槓
-// 親の kind（"ron"）と子の kind（"chankan"）はリテラル型として両立しないので、RonCommand は継承しない
-export class ChankanRonCommand extends BaseOtherPlayersCommand {
+// kind（"ron" と "chankan"）はリテラル型として両立しないので、RonCommand は継承せず、共通部分を基底クラスにする
+export class ChankanRonCommand extends BaseRonCommand {
   readonly kind = "chankan";
-
-  constructor(who: GameRoundHandPlayer, direction: PlayerDirection, tile: 牌) {
-    super(who, direction, tile);
-  }
-
-  execute(_roundHand: GameRoundHand): void {}
 }
 
 export class PonCommand extends BaseOtherPlayersCommand {

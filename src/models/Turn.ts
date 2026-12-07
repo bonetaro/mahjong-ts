@@ -4,8 +4,7 @@ import { logger } from "../lib/logging.js";
 import * as Commands from "./Command.js";
 import type { GameRoundHand } from "./GameRoundHand.js";
 import { isSameChoice, listChankanChoices, listOtherPlayersChoices, listPlayerChoices, type OtherPlayerChoices } from "./Choices.js";
-import { type Arbitration, arbitrate } from "./Arbiter.js";
-import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
+import { arbitrate, type MeldChoice } from "./Arbiter.js";
 import type { OtherPlayersChoice, PlayerChoice, PlayerInput } from "./PlayerInput.js";
 import { Tile } from "./Tile.js";
 import { OtherPlayersTurnResult, PlayerTurnResult, type TurnResult } from "./TurnResult.js";
@@ -56,6 +55,10 @@ export class Turn {
           if (chankanCommand !== null) {
             return new OtherPlayersTurnResult(chankanCommand);
           }
+          // 槍槓が三家和になったときも、カンは成り立たずに局が終わる
+          if (this.roundHand.isEnded) {
+            return new PlayerTurnResult(playerCommand);
+          }
 
           // カン（暗槓 or 加槓）を実行
           this.roundHand.executeCommand(playerCommand);
@@ -80,6 +83,11 @@ export class Turn {
       const abortiveReason = this.roundHand.abortiveDrawReasonAfterDiscard();
       const otherPlayerCommand = await this.decideOtherPlayersCommand(discardTile, abortiveReason !== null);
 
+      // 三家和で、局がもう終わっている（ほかの途中流局よりも先に決まる）
+      if (this.roundHand.isEnded) {
+        return new OtherPlayersTurnResult(otherPlayerCommand);
+      }
+
       // 誰もロンしなかったので、途中流局
       if (abortiveReason !== null && otherPlayerCommand.kind === "nothing") {
         this.roundHand.abortiveDrawEnd(abortiveReason);
@@ -99,8 +107,9 @@ export class Turn {
           this.roundHand.setCurrentPlayer(otherPlayerCommand.who);
           this.roundHand.executeCommand(otherPlayerCommand);
 
+          // 嶺上開花・槍槓で和了したか、槍槓の三家和で局が終わったら抜ける
           const result = await this.playerTurn();
-          if (result.playerWin) {
+          if (result.playerWin || this.roundHand.isEnded) {
             return result;
           }
           discardTile = discardedTileOf(result);
@@ -151,16 +160,26 @@ export class Turn {
   }
 
   // 槍槓。カンした牌でロンできる人に聞く。ロンする人がいなければ null（本当に「ない」ことがあるので、型に書く）
+  // 3人がロンを選んだら、三家和で局を終えて null を返す（呼ぶ側は、局が終わったかを確かめる）
   private async decideChankanCommand(command: Commands.AnKanCommand | Commands.KaKanCommand): Promise<Commands.ChankanRonCommand | null> {
     const kanPlayer = command.who;
     const otherPlayers = this.roundHand.players.filter((player) => player.id !== kanPlayer.id);
     const list = listChankanChoices(kanPlayer, otherPlayers, command.tile, command.kind, this.roundHand.situation);
 
-    // 槍槓の選択肢はロンと何もしないだけなので、調停の結果もそのどちらか
-    const arbitration = arbitrate(await this.askOtherPlayers(command.tile, list));
-    const winner = this.ronWinner(list, arbitration);
+    const answers = await this.askOtherPlayers(command.tile, list);
+    this.recordPassedRons(list, answers);
 
-    return winner === null ? null : new Commands.ChankanRonCommand(winner, kanPlayer.getDirectionOf(winner), command.tile);
+    // 槍槓の選択肢はロンと何もしないだけなので、鳴きにはならない
+    const arbitration = arbitrate(answers);
+    switch (arbitration.kind) {
+      case "ron":
+        return new Commands.ChankanRonCommand(arbitration.winners, kanPlayer, command.tile);
+      case "triple-ron":
+        this.roundHand.abortiveDrawEnd("triple-ron");
+        return null;
+      default:
+        return null;
+    }
   }
 
   // 選べるものがある人に、1人ずつ聞く（打牌者に近い人から）。選んだものが、その人の一覧にあるかを確かめる
@@ -174,19 +193,15 @@ export class Turn {
     return answers;
   }
 
-  // ロンで和了する人。和了するのは、ロンを選んだ人のうち打牌者にいちばん近い1人（頭ハネ）。ロンがなければ null
-  // ロンできたのに和了しない人は、見逃したことになり、同巡内フリテンになる（ほかの人の和了・鳴きになった場合も含む）
-  private ronWinner(list: OtherPlayerChoices[], arbitration: Arbitration): GameRoundHandPlayer | null {
-    const winner = arbitration.kind === "ron" ? arbitration.winners[0] : null;
-
-    for (const { player, choices } of list) {
-      if (choices.some((choice) => choice.kind === "ron") && player.id !== winner?.id) {
+  // ロンできたのにロンを選ばなかった人は、見逃したことになり、同巡内フリテンになる（ほかの人の和了・鳴きになった場合も含む）
+  // answers は list と同じ順（askOtherPlayers が返したもの）
+  private recordPassedRons(list: OtherPlayerChoices[], answers: OtherPlayersChoice[]): void {
+    list.forEach(({ player, choices }, index) => {
+      if (choices.some((choice) => choice.kind === "ron") && answers[index].kind !== "ron") {
         player.passRon();
         this.roundHand.events.publish({ type: "ron-passed", seat: player.seat });
       }
-    }
-
-    return winner;
+    });
   }
 
   // 他家に1人ずつ聞き、調停役が決めたものをコマンドにする
@@ -202,19 +217,30 @@ export class Turn {
       return new Commands.NothingCommand();
     }
 
-    const arbitration = arbitrate(await this.askOtherPlayers(discardTile, list));
-    const winner = this.ronWinner(list, arbitration);
+    const answers = await this.askOtherPlayers(discardTile, list);
+    this.recordPassedRons(list, answers);
 
-    // 牌を捨てた人（currentPlayer）が、ロン・鳴きをする人から見てどの方向にいるか
-    if (winner !== null) {
-      return new Commands.RonCommand(winner, currentPlayer.getDirectionOf(winner), discardTile);
+    const arbitration = arbitrate(answers);
+    switch (arbitration.kind) {
+      case "nothing":
+        return new Commands.NothingCommand();
+      case "ron":
+        return new Commands.RonCommand(arbitration.winners, currentPlayer, discardTile);
+      case "triple-ron":
+        // 3人がロンを選んだら、誰も和了せずに途中流局（三家和）
+        this.roundHand.abortiveDrawEnd("triple-ron");
+        return new Commands.NothingCommand();
+      case "meld":
+        return this.meldCommand(arbitration.choice, discardTile);
+      default:
+        return Helper.assertNever(arbitration);
     }
-    if (arbitration.kind !== "meld") {
-      return new Commands.NothingCommand();
-    }
+  }
 
-    const choice = arbitration.choice;
-    const direction = currentPlayer.getDirectionOf(choice.who);
+  // 調停役が決めた鳴きを、コマンドにする
+  private meldCommand(choice: MeldChoice, discardTile: 牌): Commands.MeldCommand {
+    // 牌を捨てた人（currentPlayer）が、鳴く人から見てどの方向にいるか
+    const direction = this.roundHand.currentPlayer.getDirectionOf(choice.who);
     switch (choice.kind) {
       case "pon":
         return new Commands.PonCommand(choice.who, direction, discardTile);

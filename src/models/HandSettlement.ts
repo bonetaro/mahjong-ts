@@ -9,14 +9,18 @@ import { ManganPoints, totalWinPoints, type WinPoints, winPoints } from "../lib/
 // | 子が和了         | 和了の点・本場・供託             | 次の人へ                            | 0      |
 // | 流局（山が尽きた）| ノーテン罰符（場に3000点）       | 親がテンパイなら連荘、ノーテンなら次へ | +1     |
 // | 流し満貫         | 満貫ツモの点（ノーテン罰符の代わり。本場・供託はもらわない） | 親がテンパイなら連荘 | +1 |
-// | 途中流局         | なし                             | 連荘                                | +1     |
+// | 途中流局（三家和も）| なし                           | 連荘                                | +1     |
 //
 // リーチ棒：リーチが成立した人は1000点を供託に出す。和了した人がもらい、流局なら次の局に持ち越す
+//
+// ダブロン（2人がロン）：和了した人ごとに、和了の点を振り込んだ人からもらう。本場の点と供託は、振り込んだ人に近い人（先頭）だけがもらう（上家取り）
+// 和了した人に親がいれば連荘して本場を積み、いなければ親が移って本場は0に戻る
 //
 // 包（大三元・大四喜を確定させる牌を鳴かせた人）があるとき、払う人だけが変わる（点はそのまま。供託は和了した人がもらう）
 // - ツモ：包の人が和了の点の全額と本場の点を払う
 // - 包の人以外からのロン：振り込んだ人と包の人が和了の点を半分ずつ払い、本場の点は包の人が払う
 // - 包の人からのロン：両方の半分を同じ人が払うので、ふつうのロンと同じになる
+// - ダブロンなら、包は和了した人ごとに当てはめる（包のない人の分は、振り込んだ人が払う）
 
 export const StartingScore = 25000; // 持ち点の初期値
 export const HonbaRonPoints = 300; // ロンのとき、本場1本につき振り込んだ人が払う点
@@ -28,13 +32,17 @@ export const NotenPenalty = 3000; // ノーテン罰符（場に）
 const DealerSeat: PlayerIndex = 0;
 const Seats: readonly PlayerIndex[] = [0, 1, 2, 3];
 
-// 途中流局の理由。九種九牌・四風連打・四家立直・四開槓
-export type AbortiveDrawReason = "nine-terminals" | "four-winds" | "four-riichi" | "four-kans";
+// 途中流局の理由。九種九牌・四風連打・四家立直・四開槓・三家和
+export type AbortiveDrawReason = "nine-terminals" | "four-winds" | "four-riichi" | "four-kans" | "triple-ron";
+
+// ロンで和了した1人分。誰がいくら払うか（points。本場・供託は含まない）と、包の人の席（pao。なければ null）
+export type RonWin = { readonly winner: PlayerIndex; readonly points: WinPoints; readonly pao: PlayerIndex | null };
 
 // 局の結果。人は席の番号で表す。和了なら、誰がいくら払うか（points。本場・供託は含まない）と、包の人の席（pao。なければ null）も持つ
+// ロンは和了した人が2人のこともある（ダブロン）。wins は、振り込んだ人（from）に近い順
 export type HandResult =
   | { readonly kind: "tsumo"; readonly winner: PlayerIndex; readonly points: WinPoints; readonly pao: PlayerIndex | null }
-  | { readonly kind: "ron"; readonly winner: PlayerIndex; readonly from: PlayerIndex; readonly points: WinPoints; readonly pao: PlayerIndex | null }
+  | { readonly kind: "ron"; readonly from: PlayerIndex; readonly wins: readonly RonWin[] }
   // 流局（山が尽きた）。nagashi は流し満貫の人の席（いなければ空）
   | { readonly kind: "exhaustive-draw"; readonly tenpai: readonly PlayerIndex[]; readonly nagashi: readonly PlayerIndex[] }
   | { readonly kind: "abortive-draw"; readonly reason: AbortiveDrawReason };
@@ -79,23 +87,34 @@ export const settleHand = (
       // 供託は、和了した人がもらう
       deltas[result.winner] += KyotakuPoints * kyotaku;
 
-      return winSettlement(deltas, result.winner, honba);
+      return winSettlement(deltas, [result.winner], honba);
     }
 
     case "ron": {
-      const points = ronPayment(result.points);
-      const honbaPoints = HonbaRonPoints * honba;
-      if (result.pao !== null) {
-        // 包：振り込んだ人と包の人が和了の点を半分ずつ払い、本場は包の人が払う（包の人が振り込んだら、同じ人が全部払う）
-        deltas[result.from] -= points / 2;
-        deltas[result.pao] -= points / 2 + honbaPoints;
-      } else {
-        // 和了の点と本場：振り込んだ人が、和了の点と300点×本場を払う
-        deltas[result.from] -= points + honbaPoints;
-      }
-      deltas[result.winner] += points + honbaPoints + KyotakuPoints * kyotaku;
+      result.wins.forEach((win, index) => {
+        const { winner, pao } = win;
+        const points = ronPayment(win.points);
+        // 本場の点は、振り込んだ人に近い人（先頭）だけがもらう（上家取り）
+        const honbaPoints = index === 0 ? HonbaRonPoints * honba : 0;
+        if (pao !== null) {
+          // 包：振り込んだ人と包の人が和了の点を半分ずつ払い、本場は包の人が払う（包の人が振り込んだら、同じ人が全部払う）
+          deltas[result.from] -= points / 2;
+          deltas[pao] -= points / 2 + honbaPoints;
+        } else {
+          // 和了の点と本場：振り込んだ人が、和了の点と300点×本場を払う
+          deltas[result.from] -= points + honbaPoints;
+        }
+        deltas[winner] += points + honbaPoints;
+      });
+      // 供託も、振り込んだ人に近い人がもらう
+      const [first] = result.wins;
+      deltas[first.winner] += KyotakuPoints * kyotaku;
 
-      return winSettlement(deltas, result.winner, honba);
+      return winSettlement(
+        deltas,
+        result.wins.map(({ winner }) => winner),
+        honba
+      );
     }
 
     case "exhaustive-draw": {
@@ -146,8 +165,8 @@ const ronPayment = (points: WinPoints): number => {
   return points.points;
 };
 
-// 和了したとき：親が和了なら連荘して本場を積み、子が和了なら親が移って本場は0に戻る。供託は和了した人がもらったので0
-const winSettlement = (deltas: FourMembers<number>, winner: PlayerIndex, honba: number): HandSettlement => {
-  const renchan = winner === DealerSeat;
+// 和了したとき：和了した人に親がいれば連荘して本場を積み、いなければ親が移って本場は0に戻る。供託は和了した人がもらったので0
+const winSettlement = (deltas: FourMembers<number>, winners: readonly PlayerIndex[], honba: number): HandSettlement => {
+  const renchan = winners.includes(DealerSeat);
   return { deltas, renchan, honba: renchan ? honba + 1 : 0, kyotaku: 0 };
 };

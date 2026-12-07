@@ -200,9 +200,9 @@ describe("和了の結果と出来事", () => {
     west.drawTile(new DrawTile("1m"));
     roundHand.executeCommand(new DiscardCommand(west, "1m"));
 
-    roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand(south, "toTheRight", "1m")));
+    roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand([south], west, "1m")));
 
-    expect(roundHand.result).toMatchObject({ kind: "ron", winner: south.seat, from: west.seat, pao: east.seat });
+    expect(roundHand.result).toMatchObject({ kind: "ron", from: west.seat, wins: [{ winner: south.seat, pao: east.seat }] });
   });
 
   test("包がなければ、結果と出来事の包は null", () => {

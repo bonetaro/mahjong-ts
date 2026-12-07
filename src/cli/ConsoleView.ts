@@ -85,8 +85,11 @@ const formatResult = (result: HandResult, fullName: (seat: number) => string): s
   switch (result.kind) {
     case "tsumo":
       return `${fullName(result.winner)}のツモ和了${result.pao === null ? "" : `（包: ${fullName(result.pao)}）`}`;
-    case "ron":
-      return `${fullName(result.winner)}のロン和了（${fullName(result.from)}から${result.pao === null ? "" : `、包: ${fullName(result.pao)}`}）`;
+    case "ron": {
+      // ダブロンなら、和了した人を「・」でつなぐ。包は和了した人ごとに書く
+      const winners = result.wins.map(({ winner, pao }) => `${fullName(winner)}${pao === null ? "" : `（包: ${fullName(pao)}）`}`);
+      return `${winners.join("・")}のロン和了（${fullName(result.from)}から）`;
+    }
     case "exhaustive-draw": {
       const tenpai = result.tenpai.length > 0 ? result.tenpai.map((seat) => fullName(seat)).join("、") : "なし";
       const nagashi = result.nagashi.length > 0 ? `、流し満貫: ${result.nagashi.map((seat) => fullName(seat)).join("、")}` : "";
@@ -186,6 +189,7 @@ const abortiveDrawNames = {
   "four-winds": "四風連打",
   "four-riichi": "四家立直",
   "four-kans": "四開槓",
+  "triple-ron": "三家和",
 } satisfies Record<AbortiveDrawReason, string>;
 
 const meldKindNames = { pon: "ポン", chi: "チー", daiminkan: "大明槓", kakan: "加槓", ankan: "暗槓" } satisfies Record<MeldKind, string>;
