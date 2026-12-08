@@ -130,16 +130,10 @@ export class PlayerHand {
     return tiles;
   }
 
-  // 牌を捨てる（どの1枚かは、まだ種類で選ぶ）。捨てた卓の牌を返す
-  // ツモった牌と同じ種類ならツモった牌を（ツモ切り）、そうでなければ赤でない牌を先に捨てる
-  discardTile(tile: 牌): 卓牌 {
-    const drawn = this._drawingTile?.tableTile;
-    const isDrawnInHand = drawn !== undefined && this._tiles.some((inHand) => inHand.id === drawn.id);
-    const discarded = drawn !== undefined && isDrawnInHand && drawn.kind === tile ? drawn : this.chooseTile(tile);
-
-    this.removeTableTile(discarded);
+  // この1枚（番号で探す）を捨てる。手牌になければ例外
+  discardTile(tile: 卓牌): void {
+    this.removeTableTile(tile);
     this._drawingTile = null;
-    return discarded;
   }
 
   // 種類ごとに1枚ずつ選んで取り除き、取り除いた卓の牌を返す（鳴き・カンのとき）。赤でない牌を先に使う

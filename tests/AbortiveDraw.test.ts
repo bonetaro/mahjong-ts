@@ -13,6 +13,8 @@ import { Turn } from "../src/models/Turn.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { situation } from "./helpers/Situation.js";
+import { handTile } from "./helpers/handTile.js";
+import { choiceTexts } from "./helpers/choiceText.js";
 
 // 途中流局（九種九牌・四風連打・四家立直・四開槓・三家和）と、カンは4回までであること
 
@@ -42,7 +44,7 @@ type RoundHand = ReturnType<typeof setup>["roundHand"];
 const discardBy = (roundHand: RoundHand, player: GameRoundHandPlayer, tile: 牌, riichi = false) => {
   roundHand.setCurrentPlayer(player);
   player.drawTile(new DrawTile(tile));
-  roundHand.executeCommand(riichi ? new RiichiCommand(player, tile) : new DiscardCommand(player, tile));
+  roundHand.executeCommand(riichi ? new RiichiCommand(player, handTile(player.hand, tile)) : new DiscardCommand(player, handTile(player.hand, tile)));
 };
 
 // どの牌にも反応できない手（ロン・ポン・チー・カンできない。么九牌は8種）
@@ -64,7 +66,7 @@ describe("九種九牌", () => {
     const choices = listPlayerChoices(drawnPlayer("1m9m1p9p1s9sewswww2m3m4m5m", "6m"), firstTurn);
 
     expect(choices[0]).toEqual({ kind: "nine-terminals" });
-    expect(choices).toContainEqual({ kind: "discard", tile: "6m" });
+    expect(choiceTexts(choices)).toContain("discard 6m");
   });
 
   test("ツモった牌も数える", () => {
@@ -84,7 +86,7 @@ describe("九種九牌", () => {
     });
 
     const player = drawnPlayer("1m9m1p9p1s9sewswww2m3m4m5m", "6m");
-    player.discardTile("6m");
+    player.discardTile(handTile(player.hand, "6m"));
     player.drawTile(new DrawTile("7m"));
     expect(listPlayerChoices(player, firstTurn)).not.toContainEqual({ kind: "nine-terminals" });
   });
@@ -323,7 +325,7 @@ describe("カンは4回まで", () => {
     // 8m・9m の双碰待ち。1m を暗槓しても待ちは変わらない
     const player = createPlayer(0, "1m1m1m2p3p4p5s6s7s8m8m9m9m");
     player.drawTile(new DrawTile("nw"));
-    player.declareRiichi("nw", false);
+    player.declareRiichi(handTile(player.hand, "nw"), false);
     player.drawTile(new DrawTile("1m"));
 
     expect(listPlayerChoices(player, situation({ kanCount: 3 }))).toContainEqual({ kind: "ankan", tile: "1m" });

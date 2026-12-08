@@ -11,6 +11,7 @@ import { DrawTile } from "../src/models/TableTile.js";
 import { OtherPlayersTurnResult, PlayerTurnResult } from "../src/models/TurnResult.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
+import { handTile } from "./helpers/handTile.js";
 
 // 包：大三元・大四喜を確定させる牌（三元牌の3つ目・風牌の4つ目）を鳴かせた人
 
@@ -43,7 +44,7 @@ const handWithMelds = (tiles: string, melds: IMentsu[], removed: 牌[]) => {
 const discardByEast = (roundHand: RoundHand, east: GameRoundHandPlayer, tile: 牌) => {
   roundHand.setCurrentPlayer(east);
   east.drawTile(new DrawTile(tile));
-  roundHand.executeCommand(new DiscardCommand(east, tile));
+  roundHand.executeCommand(new DiscardCommand(east, handTile(east.hand, tile)));
 };
 
 // 南家：白・發をポンしていて、中の対子を持つ（中をポンすれば大三元が確定する）
@@ -161,7 +162,7 @@ describe("包にならないとき", () => {
     );
     roundHand.setCurrentPlayer(west);
     west.drawTile(new DrawTile("1m"));
-    roundHand.executeCommand(new DiscardCommand(west, "1m"));
+    roundHand.executeCommand(new DiscardCommand(west, handTile(west.hand, "1m")));
 
     roundHand.executeCommand(new PonCommand(south, "toTheRight", "1m"));
 
@@ -178,7 +179,7 @@ describe("和了の結果と出来事", () => {
     south.hand = twoDragonsHand();
     discardByEast(roundHand, east, "rd");
     roundHand.executeCommand(new PonCommand(south, "toTheLeft", "rd"));
-    roundHand.executeCommand(new DiscardCommand(south, "4m"));
+    roundHand.executeCommand(new DiscardCommand(south, handTile(south.hand, "4m")));
     return context;
   };
 
@@ -198,7 +199,7 @@ describe("和了の結果と出来事", () => {
     const [east, south, west] = players;
     roundHand.setCurrentPlayer(west);
     west.drawTile(new DrawTile("1m"));
-    roundHand.executeCommand(new DiscardCommand(west, "1m"));
+    roundHand.executeCommand(new DiscardCommand(west, handTile(west.hand, "1m")));
 
     roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand([south], west, "1m")));
 

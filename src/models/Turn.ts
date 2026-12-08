@@ -3,9 +3,9 @@ import { Helper } from "../lib/helper.js";
 import { logger } from "../lib/logging.js";
 import * as Commands from "./Command.js";
 import type { GameRoundHand } from "./GameRoundHand.js";
-import { isSameChoice, listChankanChoices, listOtherPlayersChoices, listPlayerChoices, type OtherPlayerChoices } from "./Choices.js";
+import { findInChoices, listChankanChoices, listDiscardChoices, listOtherPlayersChoices, listPlayerChoices, type OtherPlayerChoices } from "./Choices.js";
 import { arbitrate, type MeldChoice } from "./Arbiter.js";
-import type { OtherPlayersChoice, PlayerChoice, PlayerInput } from "./PlayerInput.js";
+import type { OtherPlayersChoice, PlayerInput } from "./PlayerInput.js";
 import { Tile } from "./Tile.js";
 import { OtherPlayersTurnResult, PlayerTurnResult, type TurnResult } from "./TurnResult.js";
 import type { 牌 } from "../types/MahjongTypes.js";
@@ -117,14 +117,18 @@ export class Turn {
         }
 
         case "pon":
-        case "chi":
+        case "chi": {
           // 鳴いた人に手番を変更する
           this.roundHand.setCurrentPlayer(otherPlayerCommand.who);
-          // 鳴きを実行
-          discardTile = await this.roundHand.executeMeldCommand(otherPlayerCommand, otherPlayerCommand.who);
+          // 鳴きを実行し、捨てる牌を選ばせる（大明槓と違って嶺上牌をツモらないので、打牌だけ）
+          this.roundHand.executeCommand(otherPlayerCommand);
+          const discardCommand = await this.decideDiscardAfterCall();
+          this.roundHand.executeCommand(discardCommand);
+          discardTile = discardCommand.tile;
 
           // 捨てた牌に対し、ほかのプレイヤーにアクションをさせるために、whileループを繰り返す
           continue;
+        }
 
         default:
           return Helper.assertNever(otherPlayerCommand);
@@ -138,8 +142,8 @@ export class Turn {
     const choices = listPlayerChoices(player, this.roundHand.situation);
 
     // 選べるものが1つ（リーチの後のツモ切りなど）なら、聞かずに進める
-    const choice = choices.length === 1 ? choices[0] : await this.input.choosePlayerAction(this.roundHand, player, choices);
-    ensureInChoices(choices, choice);
+    const answer = choices.length === 1 ? choices[0] : await this.input.choosePlayerAction(this.roundHand, player, choices);
+    const choice = findInChoices(choices, answer);
 
     switch (choice.kind) {
       case "discard":
@@ -182,13 +186,23 @@ export class Turn {
     }
   }
 
+  // 鳴いた（ポン・チー）あとの打牌を選ばせる。一覧は打牌だけなので、手番の選択と同じ形で聞く
+  private async decideDiscardAfterCall(): Promise<Commands.DiscardCommand> {
+    const player = this.roundHand.currentPlayer;
+    const choices = listDiscardChoices(player);
+    const choice = findInChoices(choices, await this.input.choosePlayerAction(this.roundHand, player, choices));
+    if (choice.kind !== "discard") {
+      throw new CustomError({ message: "鳴いたあとに打牌でないものが選ばれた", choice });
+    }
+    return new Commands.DiscardCommand(player, choice.tile);
+  }
+
   // 選べるものがある人に、1人ずつ聞く（打牌者に近い人から）。選んだものが、その人の一覧にあるかを確かめる
   private async askOtherPlayers(tile: 牌, list: OtherPlayerChoices[]): Promise<OtherPlayersChoice[]> {
     const answers: OtherPlayersChoice[] = [];
     for (const { player, choices } of list) {
-      const choice = await this.input.chooseOtherPlayerAction(this.roundHand, player, tile, choices);
-      ensureInChoices(choices, choice);
-      answers.push(choice);
+      const answer = await this.input.chooseOtherPlayerAction(this.roundHand, player, tile, choices);
+      answers.push(findInChoices(choices, answer));
     }
     return answers;
   }
@@ -261,11 +275,4 @@ const discardedTileOf = (result: TurnResult): 牌 => {
     return command.tile;
   }
   throw new CustomError(result);
-};
-
-// 選んだものが一覧にあるかを確かめる（確かめるのはここだけ。種類ごとに確かめると書き漏らしやすい）
-const ensureInChoices = <T extends PlayerChoice | OtherPlayersChoice>(choices: T[], choice: T): void => {
-  if (!choices.some((c) => isSameChoice(c, choice))) {
-    throw new CustomError({ message: "選択肢にないものが選ばれた", choice });
-  }
 };

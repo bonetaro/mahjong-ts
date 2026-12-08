@@ -13,12 +13,14 @@ import { Person } from "../src/models/Person.js";
 import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import type { PlayerChoice, PlayerInput } from "../src/models/PlayerInput.js";
-import { DrawTile } from "../src/models/TableTile.js";
+import { DrawTile, tableTileOf } from "../src/models/TableTile.js";
 import { Tile } from "../src/models/Tile.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { situation } from "./helpers/Situation.js";
 import { TsumogiriInput } from "./helpers/TsumogiriInput.js";
+import { handTile } from "./helpers/handTile.js";
+import { choiceTexts } from "./helpers/choiceText.js";
 
 const createPlayer = (index: number, tiles: string, startScore?: number) =>
   new GameRoundHandPlayer(new Person(`P${index}`), index, new PlayerHand(tiles), startScore);
@@ -34,16 +36,14 @@ const drawnPlayer = (tiles: string, draw: 牌, startScore?: number) => {
 const riichiPlayer = (tiles: string, declareTile: 牌, index = 0) => {
   const player = createPlayer(index, tiles);
   player.drawTile(new DrawTile(declareTile));
-  player.declareRiichi(declareTile, false);
+  player.declareRiichi(handTile(player.hand, declareTile), false);
   return player;
 };
-
-const kinds = (choices: PlayerChoice[]) => choices.map((choice) => ("tile" in choice ? `${choice.kind} ${choice.tile}` : choice.kind));
 
 describe("リーチの選択肢", () => {
   test("捨てるとテンパイになる牌ごとに、リーチが並ぶ。並びは暗槓・加槓の後、打牌の前", () => {
     // 東を捨てれば南待ち、南を捨てれば東待ちのテンパイ
-    const choices = kinds(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw"), situation()));
+    const choices = choiceTexts(listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw"), situation()));
 
     expect(choices.filter((choice) => choice.startsWith("riichi"))).toEqual(["riichi ew", "riichi sw"]);
     expect(choices.indexOf("riichi ew")).toBeLessThan(choices.indexOf("discard 1m"));
@@ -67,11 +67,12 @@ describe("リーチの選択肢", () => {
   test("リーチの後は、ツモ切りだけ。和了牌ならツモも選べる", () => {
     const player = riichiPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw");
     player.drawTile(new DrawTile("9s"));
-    expect(listPlayerChoices(player, situation())).toEqual([{ kind: "discard", tile: "9s" }]);
+    expect(choiceTexts(listPlayerChoices(player, situation()), player.hand.drawingTile?.tableTile)).toEqual(["discard 9s*"]);
 
-    player.discardTile("9s");
+    player.discardTile(handTile(player.hand, "9s"));
     player.drawTile(new DrawTile("ew"));
-    expect(listPlayerChoices(player, situation())).toEqual([{ kind: "tsumo" }, { kind: "discard", tile: "ew" }]);
+    // 手牌にも東があるが、捨てられるのはツモ牌（*）だけ
+    expect(choiceTexts(listPlayerChoices(player, situation()), player.hand.drawingTile?.tableTile)).toEqual(["tsumo", "discard ew*"]);
   });
 
   test("リーチの後の暗槓は、ツモ牌で4枚そろい、待ちが変わらないときだけできる", () => {
@@ -83,13 +84,13 @@ describe("リーチの選択肢", () => {
     // 2m・3m 待ち（111m+2m の単騎と、11m+12m）。1m を暗槓すると 2m 待ちだけになるので、できない
     const changes = riichiPlayer("1m1m1m2m5p6p7p9s9s9sewewew", "nw");
     changes.drawTile(new DrawTile("1m"));
-    expect(listPlayerChoices(changes, situation())).toEqual([{ kind: "discard", tile: "1m" }]);
+    expect(choiceTexts(listPlayerChoices(changes, situation()), changes.hand.drawingTile?.tableTile)).toEqual(["discard 1m*"]);
   });
 
   test("リーチの後でも、山の最後の牌をツモったあとは暗槓できない", () => {
     const player = riichiPlayer("1m2m3m4m5m6m9p9p9pewewrdrd", "nw");
     player.drawTile(new DrawTile("9p"));
-    expect(listPlayerChoices(player, situation({ restTilesCount: 0 }))).toEqual([{ kind: "discard", tile: "9p" }]);
+    expect(choiceTexts(listPlayerChoices(player, situation({ restTilesCount: 0 })))).toEqual(["discard 9p"]);
   });
 
   test("リーチしている人は、ロンはできるが鳴けない", () => {
@@ -116,7 +117,7 @@ test("リーチの後にロンを見逃すと、牌を捨ててもフリテン�
   const player = riichiPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw");
   player.passRon();
   player.drawTile(new DrawTile("9s"));
-  player.discardTile("9s");
+  player.discardTile(handTile(player.hand, "9s"));
 
   expect(player.isFuriten).toBe(true);
 });
@@ -144,11 +145,11 @@ test("リーチ棒：リーチした人は1000点を出し、和了した人が�
 });
 
 test("表示：メニューの文言と、リーチの出来事の文", () => {
-  expect(playerChoiceLabel({ kind: "riichi", tile: "1s" })).toBe(`リーチ ${Tile.toEmojiMoji("1s")}`);
-  expect(formatEvent({ type: "riichi-declared", seat: 0, tile: "1s", double: false }, ["Aさん", "Bさん", "Cさん", "Dさん"])).toBe(
+  expect(playerChoiceLabel({ kind: "riichi", tile: tableTileOf("1s") })).toBe(`リーチ ${Tile.toEmojiMoji("1s")}`);
+  expect(formatEvent({ type: "riichi-declared", seat: 0, tile: tableTileOf("1s"), double: false }, ["Aさん", "Bさん", "Cさん", "Dさん"])).toBe(
     `東家 Aさんが${Tile.toEmojiMoji("1s")}でリーチしました`
   );
-  expect(formatEvent({ type: "riichi-declared", seat: 1, tile: "1s", double: true }, ["Aさん", "Bさん", "Cさん", "Dさん"])).toBe(
+  expect(formatEvent({ type: "riichi-declared", seat: 1, tile: tableTileOf("1s"), double: true }, ["Aさん", "Bさん", "Cさん", "Dさん"])).toBe(
     `南家 Bさんが${Tile.toEmojiMoji("1s")}でダブルリーチしました`
   );
 });
@@ -165,10 +166,9 @@ const riichiThenTsumogiriInput = (asked: number[]): PlayerInput => {
   return {
     choosePlayerAction: async (roundHand: GameRoundHand, player: GameRoundHandPlayer, choices: PlayerChoice[]) => {
       asked.push(player.seat);
-      return choices.find((choice) => choice.kind === "riichi" && choice.tile === "sw") ?? tsumogiri.choosePlayerAction(roundHand, player);
+      return choices.find((choice) => choice.kind === "riichi" && choice.tile.kind === "sw") ?? tsumogiri.choosePlayerAction(roundHand, player);
     },
     chooseOtherPlayerAction: () => tsumogiri.chooseOtherPlayerAction(),
-    chooseDiscardTile: () => tsumogiri.chooseDiscardTile(),
     confirmNextHand: () => tsumogiri.confirmNextHand(),
   };
 };
@@ -242,7 +242,7 @@ test("リーチの宣言牌を捨てた次の手番で暗槓し、国士無双�
   // 東家は東を捨ててリーチした（河の最後の牌が宣言牌）。南家は 1m 待ちの国士無双
   east.hand = new PlayerHand("1m1m1m2m3m4m5m6m7m8m9m1p1p");
   east.drawTile(new DrawTile("ew"));
-  east.declareRiichi("ew", false);
+  east.declareRiichi(handTile(east.hand, "ew"), false);
   south.hand = new PlayerHand("9m1p9p1s9sewswwwnwwdgdrdrd");
 
   roundHand.ronEnd(new ChankanRonCommand([south], east, "1m"));

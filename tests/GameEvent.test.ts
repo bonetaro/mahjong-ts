@@ -11,6 +11,7 @@ import { Tile } from "../src/models/Tile.js";
 import type { FourMembers } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { TsumogiriInput } from "./helpers/TsumogiriInput.js";
+import { handTile } from "./helpers/handTile.js";
 
 // モデルが流す出来事を確かめる。バスを全部購読して、流れた出来事を集める
 
@@ -73,21 +74,35 @@ test("局開始の出来事に、局の名前・本場・供託、席の順の�
   });
 });
 
+test("ツモの出来事には、手牌に入った牌（番号）を載せる", () => {
+  const { roundHand, events } = createRoundHand();
+  const [east] = roundHand.players;
+  // 1m の 0〜3番を手牌に入れて 0番を除く。書き方から作ったツモ牌（3番）は、手牌に入るときに 0番に振り直す
+  east.hand = new PlayerHand("1m1m1m1m2m3m4m5m6m7m8m9m1p");
+  east.hand.removeTiles(["1m"]);
+
+  roundHand.drawTile(east, new DrawTile("1m"));
+
+  expect(events).toEqual([{ type: "tile-drawn", seat: 0, tile: east.hand.drawingTile?.tableTile, kingsTile: false }]);
+  expect(east.hand.drawingTile?.tableTile.id).toBe(0);
+});
+
 test("牌を捨てると、誰が何を捨てたかが流れる", () => {
   const { roundHand, events } = createRoundHand();
   const [east] = roundHand.players;
-  const tile = east.hand.tiles[0];
+  const tile = east.hand.tableTiles[0];
 
   roundHand.executeCommand(new DiscardCommand(east, tile));
 
-  expect(events).toEqual([{ type: "tile-discarded", seat: 0, tile }]);
+  // 配牌の牌（ツモ牌ではない）なので手出し
+  expect(events).toEqual([{ type: "tile-discarded", seat: 0, tile, tsumogiri: false }]);
 });
 
 test("ポンすると、誰が誰から何をポンしたかが流れる", () => {
   const { roundHand, events } = createRoundHand();
   const [east, , west] = roundHand.players;
   east.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
-  east.discardTile("1m");
+  east.discardTile(handTile(east.hand, "1m"));
   west.hand = new PlayerHand("1m1m2m3m4m5m6m7m8m9m1p2p3p");
 
   // 西家から見て、東家は対面
@@ -100,7 +115,7 @@ test("大明槓すると、鳴き → 嶺上牌のツモ の順に流れ、カ�
   const { roundHand, events } = createRoundHand();
   const [east, south] = roundHand.players;
   east.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
-  east.discardTile("1m");
+  east.discardTile(handTile(east.hand, "1m"));
   south.hand = new PlayerHand("1m1m1m2p3p4p5p6p7p8p9p1s2s");
 
   roundHand.executeCommand(new DaiMinKanCommand(south, "toTheLeft", "1m"));
@@ -110,7 +125,7 @@ test("大明槓すると、鳴き → 嶺上牌のツモ の順に流れ、カ�
   expect(events[1]).toMatchObject({ type: "tile-drawn", seat: 1, kingsTile: true });
   expect(roundHand.table.kingsWall.doras).toHaveLength(1);
 
-  roundHand.executeCommand(new DiscardCommand(south, "2s"));
+  roundHand.executeCommand(new DiscardCommand(south, handTile(south.hand, "2s")));
 
   expect(events.slice(2).map((event) => event.type)).toEqual(["tile-discarded", "dora-revealed"]);
   expect(events[3]).toEqual({ type: "dora-revealed", doras: roundHand.table.kingsWall.doras });
@@ -121,7 +136,7 @@ test("大明槓のあと、打牌せずに暗槓すると、前のカンドラ�
   const { roundHand, events } = createRoundHand();
   const [east, south] = roundHand.players;
   east.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
-  east.discardTile("1m");
+  east.discardTile(handTile(east.hand, "1m"));
   south.hand = new PlayerHand("1m1m1m2p2p2p2p6p7p8p9p1s2s");
 
   roundHand.executeCommand(new DaiMinKanCommand(south, "toTheLeft", "1m"));

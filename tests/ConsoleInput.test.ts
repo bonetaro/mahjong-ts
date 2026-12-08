@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { select } from "@inquirer/prompts";
-import { ConsoleInput, otherPlayersChoiceLabel, playerChoiceLabel } from "../src/cli/ConsoleInput.js";
+import { ConsoleInput, groupPlayerChoices, otherPlayersChoiceLabel, playerChoiceLabel } from "../src/cli/ConsoleInput.js";
 import { Game } from "../src/models/Game.js";
 import { GameOption } from "../src/models/GameOption.js";
 import { Person } from "../src/models/Person.js";
 import type { OtherPlayersChoice, PlayerChoice } from "../src/models/PlayerInput.js";
+import { PlayerHand } from "../src/models/PlayerHand.js";
+import { parseTableTiles, tableTileOf } from "../src/models/TableTile.js";
 import type { FourMembers } from "../src/types/MahjongTypes.js";
 
 // 対話入力の select を差し替える。テストごとに「選ばれた値」を決めて返す
@@ -34,7 +36,15 @@ describe("選択肢の表示名", () => {
     expect(playerChoiceLabel({ kind: "nine-terminals" })).toBe("九種九牌（流局）");
     expect(playerChoiceLabel({ kind: "ankan", tile: "1m" })).toBe("暗槓 🀇 (1m)");
     expect(playerChoiceLabel({ kind: "kakan", tile: "1m" })).toBe("加槓 🀇 (1m)");
-    expect(playerChoiceLabel({ kind: "discard", tile: "1m" })).toBe("🀇 (1m)");
+    expect(playerChoiceLabel({ kind: "discard", tile: tableTileOf("1m") })).toBe("🀇 (1m)");
+  });
+
+  test("ツモ牌を捨てる選択肢には「ツモ切り」、赤い5には「赤」を付ける", () => {
+    const drawn = tableTileOf("1m");
+
+    expect(playerChoiceLabel({ kind: "discard", tile: drawn }, drawn)).toBe("ツモ切り 🀇 (1m)");
+    expect(playerChoiceLabel({ kind: "riichi", tile: drawn }, drawn)).toBe("リーチ（ツモ切り） 🀇 (1m)");
+    expect(playerChoiceLabel({ kind: "discard", tile: tableTileOf("0m") }, drawn)).toBe("🀋 (5m)赤");
   });
 
   test("他家の選択肢（1人ずつ聞くので、誰の選択かは付けない）", () => {
@@ -64,10 +74,39 @@ describe("ConsoleInput", () => {
 
   test("手番の選択も、一覧から選ばれたものを返す", async () => {
     const { input, roundHand } = createRoundHand();
-    const choices: PlayerChoice[] = [{ kind: "tsumo" }, { kind: "discard", tile: "1m" }];
+    const roundHandPlayer = roundHand.players[0];
+    roundHandPlayer.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
+    const choices: PlayerChoice[] = [{ kind: "tsumo" }, { kind: "discard", tile: roundHandPlayer.hand.tableTiles[0] }];
     mockedSelect.mockResolvedValue("0");
 
     expect(await input.choosePlayerAction(roundHand, roundHand.players[0], choices)).toBe(choices[0]);
     expect(shownNames()).toEqual(["ツモ", "🀇 (1m)"]);
+  });
+});
+
+describe("打牌のメニュー", () => {
+  test("同じ面（種類と赤）の打牌は1行にまとめ、赤い5とツモ牌は別の行にする", () => {
+    // 手牌の 5m・5m・0m と、ツモ牌の 5m
+    const [normal1, normal2, red, drawn] = parseTableTiles("5m5m0m5m");
+    const choices: PlayerChoice[] = [normal1, normal2, red, drawn].map((tile) => ({ kind: "discard", tile }));
+
+    const grouped = groupPlayerChoices(choices, drawn);
+
+    expect(grouped).toEqual([choices[0], choices[2], choices[3]]);
+    expect(grouped.map((choice) => playerChoiceLabel(choice, drawn))).toEqual(["🀋 (5m)", "🀋 (5m)赤", "ツモ切り 🀋 (5m)"]);
+  });
+
+  test("リーチと打牌は別にまとめ、ほかの選択肢はそのまま", () => {
+    const [a, b] = parseTableTiles("1m1m");
+    const choices: PlayerChoice[] = [
+      { kind: "tsumo" },
+      { kind: "ankan", tile: "9m" },
+      { kind: "riichi", tile: a },
+      { kind: "riichi", tile: b },
+      { kind: "discard", tile: a },
+      { kind: "discard", tile: b },
+    ];
+
+    expect(groupPlayerChoices(choices, null)).toEqual([choices[0], choices[1], choices[2], choices[4]]);
   });
 });

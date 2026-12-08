@@ -2,7 +2,7 @@ import type { AbortiveDrawReason, HandResult } from "./HandSettlement.js";
 import type { FuResult } from "../lib/yaku/Fu.js";
 import type { Limit, WinPoints } from "../lib/yaku/Score.js";
 import type { MeldSnapshot } from "./Mentsu.js";
-import type { PlayerIndex, 牌 } from "../types/MahjongTypes.js";
+import type { PlayerIndex, 卓牌, 牌 } from "../types/MahjongTypes.js";
 
 // ゲームの出来事。モデルがイベントバスに流し、表示・ログ・牌譜などが購読する
 //
@@ -68,11 +68,13 @@ export type GameEvent =
   | { readonly type: "turn-changed"; readonly seat: PlayerIndex }
   // 牌をツモった。kingsTile は嶺上牌か
   // todo 他家には見せない情報（ツモった牌）を含む。全員向けと本人向けに分けるのは、プレイヤーごとの見え方を作るとき
-  | { readonly type: "tile-drawn"; readonly seat: PlayerIndex; readonly tile: 牌; readonly kingsTile: boolean }
-  | { readonly type: "tile-discarded"; readonly seat: PlayerIndex; readonly tile: 牌 }
+  // 卓の牌の番号からは種類がわかる（番号 = 種類×4＋何枚目）ので、他家向けには番号ごと載せない
+  | { readonly type: "tile-drawn"; readonly seat: PlayerIndex; readonly tile: 卓牌; readonly kingsTile: boolean }
+  // 牌を捨てた。tsumogiri はツモった牌をそのまま捨てたか（手出しなら false）
+  | { readonly type: "tile-discarded"; readonly seat: PlayerIndex; readonly tile: 卓牌; readonly tsumogiri: boolean }
   // リーチを宣言した（このあと宣言牌の tile-discarded が続く）。宣言牌でロンされたら成立しない
   // double はダブルリーチ（第一巡のリーチ）か
-  | { readonly type: "riichi-declared"; readonly seat: PlayerIndex; readonly tile: 牌; readonly double: boolean }
+  | { readonly type: "riichi-declared"; readonly seat: PlayerIndex; readonly tile: 卓牌; readonly double: boolean }
   // 鳴いた（暗槓・加槓も含む）。from は牌を出した人（暗槓・加槓は null）
   | { readonly type: "melded"; readonly seat: PlayerIndex; readonly kind: MeldKind; readonly tile: 牌; readonly from: PlayerIndex | null }
   // 包が決まった。seat は鳴いた人（和了すれば yaku が確定する）、pao は確定させる牌を捨てた人

@@ -21,6 +21,7 @@ import { DrawTile } from "../src/models/TableTile.js";
 import { PlayerTurnResult } from "../src/models/TurnResult.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
+import { handTile } from "./helpers/handTile.js";
 
 // 一発・ダブルリーチ・天和・地和を、局の流れ（コマンドの実行）の中で確かめる
 
@@ -39,13 +40,13 @@ type RoundHand = ReturnType<typeof startRoundHand>;
 // 牌をツモって、その牌を捨てる
 const drawAndDiscard = (roundHand: RoundHand, player: GameRoundHandPlayer, tile: 牌) => {
   player.drawTile(new DrawTile(tile));
-  roundHand.executeCommand(new DiscardCommand(player, tile));
+  roundHand.executeCommand(new DiscardCommand(player, handTile(player.hand, tile)));
 };
 
 // 牌をツモって、その牌を捨ててリーチする
 const drawAndRiichi = (roundHand: RoundHand, player: GameRoundHandPlayer, tile: 牌) => {
   player.drawTile(new DrawTile(tile));
-  roundHand.executeCommand(new RiichiCommand(player, tile));
+  roundHand.executeCommand(new RiichiCommand(player, handTile(player.hand, tile)));
 };
 
 // 和了の出来事の役の名前

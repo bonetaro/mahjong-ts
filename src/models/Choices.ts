@@ -2,9 +2,10 @@ import { ChiCalculator, KanCalculator, PonCalculator } from "../lib/calculator/M
 import { CustomError } from "../lib/CustomError.js";
 import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
 import type { OtherPlayersChoice, PlayerChoice } from "./PlayerInput.js";
-import type { 牌 } from "../types/MahjongTypes.js";
+import type { 卓牌, 牌 } from "../types/MahjongTypes.js";
 import { KyotakuPoints } from "./HandSettlement.js";
 import type { HandSituation } from "./HandSituation.js";
+import { sortTableTiles } from "./TableTile.js";
 import { Tile } from "./Tile.js";
 
 // リーチできるのは、山が4枚以上残っているとき（自分のツモがまだ残っている）
@@ -49,7 +50,7 @@ export const listPlayerChoices = (player: GameRoundHandPlayer, situation: HandSi
     if (drawingTile === null) {
       throw new CustomError({ message: "リーチの後なのにツモ牌がない", who: player.name });
     }
-    choices.push({ kind: "discard", tile: drawingTile.tile });
+    choices.push({ kind: "discard", tile: drawingTile.tableTile });
 
     return choices;
   }
@@ -62,16 +63,22 @@ export const listPlayerChoices = (player: GameRoundHandPlayer, situation: HandSi
   }
 
   // リーチ。捨てるとテンパイになる牌ごとに、「この牌を捨ててリーチ」を並べる
+  // テンパイになるかは種類で決まるので、種類ごとに1回だけ計算する
   if (canDeclareRiichi(player, situation.restTilesCount)) {
-    const tiles = listDiscardTiles(player).filter((tile) => hand.withoutTile(tile).calculateShanten() === 0);
+    const tenpaiKinds = new Set([...new Set(hand.tiles)].filter((tile) => hand.withoutTile(tile).calculateShanten() === 0));
+    const tiles = listDiscardTiles(player).filter((tile) => tenpaiKinds.has(tile.kind));
     choices.push(...tiles.map((tile): PlayerChoice => ({ kind: "riichi", tile })));
   }
 
   // 打牌
-  choices.push(...listDiscardTiles(player).map((tile): PlayerChoice => ({ kind: "discard", tile })));
+  choices.push(...listDiscardChoices(player));
 
   return choices;
 };
+
+// 打牌の選択肢（鳴いたあとの打牌は、これだけを選ぶ）
+export const listDiscardChoices = (player: GameRoundHandPlayer): PlayerChoice[] =>
+  listDiscardTiles(player).map((tile): PlayerChoice => ({ kind: "discard", tile }));
 
 // 九種九牌で流局にできるか：第一巡（自分がまだ牌を捨てておらず、誰も鳴いていない）で、手牌（ツモ牌を含む14枚）に么九牌が9種以上
 const canDeclareNineTerminals = (player: GameRoundHandPlayer, situation: HandSituation): boolean =>
@@ -100,9 +107,16 @@ const listAnkanTilesAfterRiichi = (player: GameRoundHandPlayer): 牌[] => {
   });
 };
 
-// 捨てられる牌。手牌の並び順に、同じ牌は1つだけ（どれを捨てても同じなので）
+// 捨てられる牌。手牌の1枚ずつで、並べた順（種類 → 赤 → 番号）、ツモ牌は最後
+// 同じ種類の牌も1枚ずつ並べる（どの1枚を捨てたかは、赤・ツモ切りの区別や、GUI で1枚を動かすのに要る）。まとめて見せるかは UI が決める
 // todo 食い替えの禁止（鳴いた直後に、鳴いた牌と同じ牌などを捨てられない）は、ここで絞る
-export const listDiscardTiles = (player: GameRoundHandPlayer): 牌[] => [...new Set(player.hand.tiles)];
+export const listDiscardTiles = (player: GameRoundHandPlayer): 卓牌[] => {
+  const tiles = player.hand.tableTiles;
+  const drawn = player.hand.drawingTile?.tableTile;
+  const drawnInHand = drawn !== undefined && tiles.some((tile) => tile.id === drawn.id) ? drawn : undefined;
+  const rest = sortTableTiles(tiles.filter((tile) => tile.id !== drawnInHand?.id));
+  return drawnInHand === undefined ? rest : [...rest, drawnInHand];
+};
 
 // 他家1人分の選択肢。選べるものがある人にだけ、1人ずつ聞く（GUI・CPU・通信でも、各自が自分の分だけ答える）
 export type OtherPlayerChoices = { readonly player: GameRoundHandPlayer; readonly choices: OtherPlayersChoice[] };
@@ -184,10 +198,24 @@ const sortBySeatFrom = (from: GameRoundHandPlayer, players: GameRoundHandPlayer[
 
 // 2つの選択が同じか。オブジェクトが同じ（===）かではなく、中身で比べる
 // テストや、将来の通信（GUI からデータとして送られてくる選択）では、一覧と同じオブジェクトは返ってこないため
+// 卓の牌は番号だけで比べる（送られてきた種類・赤は見ない。実行には一覧の側の牌を使う）
 export const isSameChoice = (a: PlayerChoice | OtherPlayersChoice, b: PlayerChoice | OtherPlayersChoice): boolean => {
   if (a.kind !== b.kind) return false;
-  if ("tile" in a && "tile" in b && a.tile !== b.tile) return false;
+  if ("tile" in a && "tile" in b && tileKey(a.tile) !== tileKey(b.tile)) return false;
   if ("who" in a && "who" in b && a.who.id !== b.who.id) return false;
   if ("tatsu" in a && "tatsu" in b && (a.tatsu[0] !== b.tatsu[0] || a.tatsu[1] !== b.tatsu[1])) return false;
   return true;
+};
+
+// 選択肢の牌を比べるための値。種類（暗槓・加槓）はそのまま、卓の牌（打牌・リーチ）は番号
+const tileKey = (tile: 牌 | 卓牌): string | number => (typeof tile === "string" ? tile : tile.id);
+
+// 選ばれたものを一覧から探して、一覧の側の選択肢を返す。なければ例外
+// 返ってきた選択（通信なら外から来たデータ）ではなく、モデルが作った一覧の選択肢を使って実行する
+export const findInChoices = <T extends PlayerChoice | OtherPlayersChoice>(choices: readonly T[], choice: T): T => {
+  const found = choices.find((c) => isSameChoice(c, choice));
+  if (found === undefined) {
+    throw new CustomError({ message: "選択肢にないものが選ばれた", choice });
+  }
+  return found;
 };

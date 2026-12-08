@@ -3,7 +3,7 @@ import type { GameRoundHand } from "./GameRoundHand.js";
 import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
 import { CustomError } from "../lib/CustomError.js";
 import type { DiscardTile } from "./TableTile.js";
-import type { PlayerDirection, 塔子like, 数牌, 牌 } from "../types/MahjongTypes.js";
+import type { PlayerDirection, 塔子like, 卓牌, 数牌, 牌 } from "../types/MahjongTypes.js";
 
 // コマンドの種類は、各クラスの kind（リテラル型）で見分ける。kind はクラスごとに一意
 // メニューで選ぶ選択肢（CommandType：ポン・カン…）とは別。たとえばメニューの「カン」は、暗槓・加槓・大明槓の3種類のコマンドになる
@@ -30,16 +30,21 @@ export class DiscardCommand extends BasePlayerCommand {
 
   constructor(
     who: GameRoundHandPlayer,
-    public readonly tile: 牌
+    public readonly tableTile: 卓牌
   ) {
     super(who);
   }
 
+  // 種類（ほかの人の選択肢・ルールの判定に使う）
+  get tile(): 牌 {
+    return this.tableTile.kind;
+  }
+
   execute(roundHand: GameRoundHand): void {
-    this.who.discardTile(this.tile);
+    const discard = this.who.discardTile(this.tableTile);
     this.who.sortHandTiles();
 
-    roundHand.events.publish({ type: "tile-discarded", seat: this.who.seat, tile: this.tile });
+    roundHand.events.publish({ type: "tile-discarded", seat: this.who.seat, tile: discard.tableTile, tsumogiri: discard.tsumogiri });
     // 大明槓・加槓のカンドラは、打牌のときにめくる
     roundHand.revealPendingKanDora();
   }
@@ -51,19 +56,24 @@ export class RiichiCommand extends BasePlayerCommand {
 
   constructor(
     who: GameRoundHandPlayer,
-    public readonly tile: 牌
+    public readonly tableTile: 卓牌
   ) {
     super(who);
+  }
+
+  // 種類（ほかの人の選択肢・ルールの判定に使う）
+  get tile(): 牌 {
+    return this.tableTile.kind;
   }
 
   execute(roundHand: GameRoundHand): void {
     // 宣言牌を捨てる前に、第一巡か（ダブルリーチか）を確かめる
     const double = this.who.isFirstTurn(roundHand.situation);
-    this.who.declareRiichi(this.tile, double);
+    const discard = this.who.declareRiichi(this.tableTile, double);
     this.who.sortHandTiles();
 
-    roundHand.events.publish({ type: "riichi-declared", seat: this.who.seat, tile: this.tile, double });
-    roundHand.events.publish({ type: "tile-discarded", seat: this.who.seat, tile: this.tile });
+    roundHand.events.publish({ type: "riichi-declared", seat: this.who.seat, tile: discard.tableTile, double });
+    roundHand.events.publish({ type: "tile-discarded", seat: this.who.seat, tile: discard.tableTile, tsumogiri: discard.tsumogiri });
     roundHand.revealPendingKanDora();
   }
 }

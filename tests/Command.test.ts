@@ -9,6 +9,7 @@ import { Person } from "../src/models/Person.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import type { FourMembers } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
+import { handTile } from "./helpers/handTile.js";
 
 const createRoundHand = () => {
   const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
@@ -25,7 +26,7 @@ test("大明槓すると、嶺上牌をツモる", () => {
 
   // Aさん（Bさんの上家）が 1m を捨て、1m を3枚持つBさんが大明槓する
   playerA.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
-  playerA.discardTile("1m");
+  playerA.discardTile(handTile(playerA.hand, "1m"));
   playerB.hand = new PlayerHand("1m1m1m2p3p4p5p6p7p8p9p1s2s");
 
   const restTilesCount = roundHand.table.restTilesCount;
@@ -49,7 +50,7 @@ test("チーに使う牌が手牌になければ例外になり、手牌は変�
 
   // Aさん（Bさんの上家）が 1m を捨てる。Bさんは 2m・3m を持っていない
   playerA.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
-  playerA.discardTile("1m");
+  playerA.discardTile(handTile(playerA.hand, "1m"));
   playerB.hand = new PlayerHand("4m5m6m7m8m9m1p2p3p4p5p6p7p");
 
   expect(() => new ChiCommand(playerB, "toTheLeft", "1m", ["2m", "3m"]).execute(roundHand)).toThrow();
@@ -63,7 +64,7 @@ test("チーすると、鳴いた牌を左端にしたチー面子をさらす",
 
   // Aさん（Bさんの上家）が 1m を捨て、2m・3m を持つBさんがチーする
   playerA.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
-  playerA.discardTile("1m");
+  playerA.discardTile(handTile(playerA.hand, "1m"));
   playerB.hand = new PlayerHand("2m3m6m7m8m9m1p2p3p4p5p6p7p");
 
   const command = new ChiCommand(playerB, "toTheLeft", "1m", ["2m", "3m"]);

@@ -8,9 +8,9 @@ import { Turn } from "./Turn.js";
 import type { TurnResult } from "./TurnResult.js";
 import { CustomError } from "../lib/CustomError.js";
 import { logger } from "../lib/logging.js";
-import * as Commands from "./Command.js";
+import type * as Commands from "./Command.js";
 import type { PlayerInput } from "./PlayerInput.js";
-import { listDiscardTiles, MaxKanCount } from "./Choices.js";
+import { MaxKanCount } from "./Choices.js";
 import { EventBus } from "../lib/EventBus.js";
 import type { GameEvent, WonScore, WonYaku } from "./GameEvent.js";
 import { winPoints } from "../lib/yaku/Score.js";
@@ -141,25 +141,6 @@ export class GameRoundHand {
     });
   }
 
-  // ポン・チーを実行し、捨てる牌を選ばせる（大明槓は嶺上牌をツモるので、Turn がふつうの手番と同じように進める）
-  // 引数の型で、ポン・チー以外は渡せない（実行時に確かめなくてよい）
-  executeMeldCommand = async (command: Commands.PonCommand | Commands.ChiCommand, player: GameRoundHandPlayer): Promise<牌> => {
-    this.executeCommand(command);
-
-    // どの牌を捨てるか。捨てられる牌の一覧を渡して選ばせ、一覧にあるかを確かめる
-    const tiles = listDiscardTiles(player);
-    const tile = await this.input.chooseDiscardTile(this, player, tiles);
-    if (!tiles.includes(tile)) {
-      throw new CustomError({ message: "捨てられない牌が選ばれた", tile });
-    }
-
-    // 牌を捨てる
-    const discardCommand = new Commands.DiscardCommand(player, tile);
-    this.executeCommand(discardCommand);
-
-    return discardCommand.tile;
-  };
-
   pickWallTile(): DrawTile {
     return new DrawTile(this.table.pickTile());
   }
@@ -207,7 +188,9 @@ export class GameRoundHand {
   // プレイヤーに牌をツモらせ、出来事を流す（山からも嶺上牌も、ツモはすべてここを通す）
   drawTile(player: GameRoundHandPlayer, tile: DrawTile): void {
     player.drawTile(tile);
-    this.events.publish({ type: "tile-drawn", seat: player.seat, tile: tile.tile, kingsTile: tile.kingsTile });
+    // 手牌に入った牌を載せる（テストで書き方から作ったツモ牌は、手牌に入るときに番号を振り直すことがある）
+    const drawn = player.hand.drawingTile?.tableTile ?? tile.tableTile;
+    this.events.publish({ type: "tile-drawn", seat: player.seat, tile: drawn, kingsTile: tile.kingsTile });
   }
 
   // 局のループ

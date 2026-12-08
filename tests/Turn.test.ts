@@ -10,6 +10,8 @@ import { Turn } from "../src/models/Turn.js";
 import type { TurnResult } from "../src/models/TurnResult.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
+import { choiceTexts } from "./helpers/choiceText.js";
+import { handTile } from "./helpers/handTile.js";
 
 // 結果のコマンドがロンであることを確かめ、ロンの型に絞って返す（kind で判別できるので、型が RonCommand に絞られる）
 // 人の並びを id の並びにする（比べやすくする）
@@ -102,7 +104,8 @@ test("他家がポンを選ぶと、手番がその人に移り、鳴いたあ�
   const { input, roundHand, turn, south } = setup(ponHands);
   input.playerActions.push({ kind: "discard", tile: "5p" });
   input.otherPlayersActions.push({ kind: "pon", who: south });
-  input.discardTiles.push("9s");
+  // 鳴いたあとの打牌も、手番の答えに並べる
+  input.playerActions.push({ kind: "discard", tile: "9s" });
 
   await turn.playerTurn();
   const result = await turn.otherPlayersTurn("5p");
@@ -114,6 +117,59 @@ test("他家がポンを選ぶと、手番がその人に移り、鳴いたあ�
   expect(south.hand.openMentsuList[0]).toBeInstanceOf(MinKouMentsu);
   expect(south.discardTiles.map((t) => t.tile)).toEqual(["9s"]);
   expect(input.isFinished).toBe(true);
+});
+
+test("鳴いたあとの打牌は、打牌だけを聞く（暗槓できる牌があっても出さない）。並びは手牌の順", async () => {
+  // 南家は 1m を4枚持っている（ツモのあとなら暗槓できる）
+  const { input, turn, south } = setup({ ...ponHands, south: "5p5p1m1m1m1m3m4m5m6m7m9s9s" });
+  input.playerActions.push({ kind: "discard", tile: "5p" });
+  input.otherPlayersActions.push({ kind: "pon", who: south });
+  input.playerActions.push({ kind: "discard", tile: "9s" });
+
+  await turn.playerTurn();
+  await turn.otherPlayersTurn("5p");
+
+  expect(choiceTexts(input.askedPlayerChoices[1])).toEqual([
+    "discard 1m",
+    "discard 1m",
+    "discard 1m",
+    "discard 1m",
+    "discard 3m",
+    "discard 4m",
+    "discard 5m",
+    "discard 6m",
+    "discard 7m",
+    "discard 9s",
+    "discard 9s",
+  ]);
+});
+
+test("赤い5と普通の5は別の選択肢。選んだ1枚を捨て、ツモ切りかを河と出来事に残す", async () => {
+  // 手牌に 0m と 5m、ツモ牌も 5m
+  const hands = { ...noReactionHands, east: "0m5m1m2m3m4m6m7m8m9m1p2p3p", draw: "5m" } as const;
+
+  const red = setup(hands);
+  const redEvents: GameEvent[] = [];
+  red.roundHand.events.subscribeAll((event) => redEvents.push(event));
+  const redDrawn = red.east.hand.drawingTile?.tableTile ?? null;
+  red.input.playerActions.push({ kind: "discard", tile: "0m" });
+  await red.turn.playerTurn();
+
+  // 選択肢は1枚ずつ（赤・普通の5・ツモ牌の5）
+  const redTexts = choiceTexts(red.input.askedPlayerChoices[0], redDrawn);
+  expect(redTexts.filter((text) => text.startsWith("discard 5m") || text.startsWith("discard 0m"))).toEqual(["discard 0m", "discard 5m", "discard 5m*"]);
+  expect(red.east.discardTiles.map((t) => [t.tableTile.red, t.tsumogiri])).toEqual([[true, false]]);
+  expect(redEvents).toContainEqual(expect.objectContaining({ type: "tile-discarded", tsumogiri: false }));
+
+  const drawn = setup(hands);
+  const drawnEvents: GameEvent[] = [];
+  drawn.roundHand.events.subscribeAll((event) => drawnEvents.push(event));
+  const drawnTile = drawn.east.hand.drawingTile?.tableTile;
+  drawn.input.playerActions.push({ kind: "discard", tile: "5m" });
+  await drawn.turn.playerTurn();
+
+  expect(drawn.east.discardTiles.map((t) => [t.tableTile.id, t.tsumogiri])).toEqual([[drawnTile?.id, true]]);
+  expect(drawnEvents).toContainEqual({ type: "tile-discarded", seat: 0, tile: drawnTile, tsumogiri: true });
 });
 
 test("手牌にない牌を捨てようとすると、例外になる", async () => {
@@ -285,7 +341,7 @@ test("捨て牌フリテン：待ち牌の1つが自分の河にあると、別�
   // 南家は 1p・4p 待ち（平和）。1p を河に捨ててある。西家が 4p を捨てる（南家は西家の上家なのでチーもできない）
   const { roundHand, turn, south } = setup({ ...noReactionHands, south: "1s2s3s4s5s6s7s8s9s2p3pwwww", north: "1m2m3m4m5m6m7m8m9m1s1s9s9s" });
   south.drawTile(new DrawTile("1p"));
-  south.discardTile("1p");
+  south.discardTile(handTile(south.hand, "1p"));
   expect(south.isFuriten).toBe(true);
   roundHand.setCurrentPlayer(roundHand.players[2]);
 
@@ -312,7 +368,7 @@ test("同巡内フリテン：ロンを見逃すと、自分が次に牌を捨�
 
   // 南家が牌を捨てると、南家のフリテンは解ける（河にあるのは待ち牌ではない 1m）
   south.drawTile(new DrawTile("1m"));
-  south.discardTile("1m");
+  south.discardTile(handTile(south.hand, "1m"));
   expect(south.isFuriten).toBe(false);
   expect(west.isFuriten).toBe(true);
 });
@@ -320,7 +376,7 @@ test("同巡内フリテン：ロンを見逃すと、自分が次に牌を捨�
 test("フリテンでも、ツモ和了はできる", async () => {
   // 東家は東の単騎待ちで、東を河に捨ててある（捨て牌フリテン）
   const { input, turn, east } = setup({ ...tsumoHands, draw: "ew" });
-  east.discardTile("ew");
+  east.discardTile(handTile(east.hand, "ew"));
   expect(east.isFuriten).toBe(true);
 
   east.drawTile(new DrawTile("ew"));
@@ -479,7 +535,7 @@ test("フリテンの人は、槍槓できない（聞かずにカンする）",
   const { input, turn, east, south } = kakanSetup();
   // 南家は待ち牌の 4m を河に捨ててある
   south.drawTile(new DrawTile("4m"));
-  south.discardTile("4m");
+  south.discardTile(handTile(south.hand, "4m"));
   input.playerActions.push({ kind: "kakan", tile: "1m" }, { kind: "discard", tile: "9p" });
 
   const result = await turn.playerTurn();

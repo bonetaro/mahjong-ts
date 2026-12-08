@@ -1,7 +1,6 @@
 import type { GameRoundHand } from "../../src/models/GameRoundHand.js";
 import type { GameRoundHandPlayer } from "../../src/models/GameRoundHandPlayer.js";
 import type { OtherPlayersChoice, PlayerChoice, PlayerInput } from "../../src/models/PlayerInput.js";
-import type { 牌 } from "../../src/types/MahjongTypes.js";
 
 /**
  * テスト用の入力。ツモった牌をそのまま捨て（ツモ切り）、鳴かない
@@ -14,16 +13,11 @@ export class TsumogiriInput implements PlayerInput {
       throw new Error("ツモ牌がない");
     }
 
-    return { kind: "discard", tile: drawingTile.tile };
+    return { kind: "discard", tile: drawingTile.tableTile };
   }
 
   async chooseOtherPlayerAction(): Promise<OtherPlayersChoice> {
     return { kind: "nothing" };
-  }
-
-  // 鳴かないので、鳴いたあとの打牌は聞かれないはず
-  async chooseDiscardTile(): Promise<牌> {
-    throw new Error("鳴いていないのに、鳴いたあとの打牌を聞かれた");
   }
 
   async confirmNextHand(): Promise<void> {}

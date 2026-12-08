@@ -5,11 +5,14 @@ import type { GameRoundHandPlayer } from "../models/GameRoundHandPlayer.js";
 import type { OtherPlayersChoice, PlayerChoice, PlayerInput } from "../models/PlayerInput.js";
 import { Tile } from "../models/Tile.js";
 import { Helper } from "../lib/helper.js";
-import type { 牌 } from "../types/MahjongTypes.js";
+import { notationOf } from "../models/TableTile.js";
+import type { 卓牌, 牌 } from "../types/MahjongTypes.js";
+import { tableTileText } from "./TileText.js";
 
 // 選択肢を、メニューに出す文字にする（何が選べるかはモデルが決めている。ここでは見せ方だけを決める）
+// drawn はツモ牌（ポン・チーのあとはない）。ツモ牌を捨てる選択肢には「ツモ切り」と付ける
 
-export const playerChoiceLabel = (choice: PlayerChoice): string => {
+export const playerChoiceLabel = (choice: PlayerChoice, drawn: 卓牌 | null = null): string => {
   switch (choice.kind) {
     case "tsumo":
       return "ツモ";
@@ -20,9 +23,9 @@ export const playerChoiceLabel = (choice: PlayerChoice): string => {
     case "kakan":
       return `加槓 ${Tile.toEmojiMoji(choice.tile)}`;
     case "riichi":
-      return `リーチ ${Tile.toEmojiMoji(choice.tile)}`;
+      return `リーチ${choice.tile.id === drawn?.id ? "（ツモ切り）" : ""} ${tableTileText(choice.tile)}`;
     case "discard":
-      return Tile.toEmojiMoji(choice.tile);
+      return `${choice.tile.id === drawn?.id ? "ツモ切り " : ""}${tableTileText(choice.tile)}`;
     default:
       return Helper.assertNever(choice);
   }
@@ -45,6 +48,25 @@ export const otherPlayersChoiceLabel = (choice: OtherPlayersChoice): string => {
   }
 };
 
+// 打牌・リーチは手牌の1枚ずつが選択肢になっているので、メニューでは同じものをまとめる
+// 同じ面（種類と赤）で、ツモ牌かどうかも同じなら、どれを選んでも同じ（どれか1枚を選んだことにする）
+export const groupPlayerChoices = (choices: readonly PlayerChoice[], drawn: 卓牌 | null): PlayerChoice[] => {
+  const keyOf = (choice: PlayerChoice): string => {
+    if (choice.kind === "discard" || choice.kind === "riichi") {
+      return `${choice.kind}:${notationOf(choice.tile)}:${choice.tile.id === drawn?.id}`;
+    }
+    return "tile" in choice ? `${choice.kind}:${choice.tile}` : choice.kind;
+  };
+
+  const seen = new Set<string>();
+  return choices.filter((choice) => {
+    const key = keyOf(choice);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
 // 一覧をメニューにして、選んだ要素をそのまま返す（メニューの値には、一覧の番号を使う）
 const selectFrom = async <T>(message: string, items: T[], label: (item: T) => string): Promise<T> => {
   const index = await selectChoices(
@@ -64,7 +86,8 @@ export class ConsoleInput implements PlayerInput {
     logger.info(roundHand.progressStatus);
     logger.info(roundHand.riverStatus);
 
-    return selectFrom(player.status, choices, playerChoiceLabel);
+    const drawn = player.hand.drawingTile?.tableTile ?? null;
+    return selectFrom(player.status, groupPlayerChoices(choices, drawn), (choice) => playerChoiceLabel(choice, drawn));
   }
 
   // 1人ずつ聞くので、誰の選択か（名前と手牌）を見せる
@@ -73,10 +96,6 @@ export class ConsoleInput implements PlayerInput {
 
     // 槍槓（カンした牌）でも聞くので、「捨てられた」とは書かない
     return selectFrom(`${player.fullName} ${player.status}\n${Tile.toEmojiMoji(tile)}に対して、どうしますか`, choices, otherPlayersChoiceLabel);
-  }
-
-  async chooseDiscardTile(_roundHand: GameRoundHand, player: GameRoundHandPlayer, tiles: 牌[]): Promise<牌> {
-    return selectFrom(player.status, tiles, (tile) => Tile.toEmojiMoji(tile));
   }
 
   async confirmNextHand(): Promise<void> {

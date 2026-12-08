@@ -28,10 +28,6 @@ export class RandomInput implements PlayerInput {
     return this.pick(choices);
   }
 
-  async chooseDiscardTile(_roundHand: GameRoundHand, _player: GameRoundHandPlayer, tiles: 牌[]): Promise<牌> {
-    return this.pick(tiles);
-  }
-
   async confirmNextHand(): Promise<void> {}
 }
 

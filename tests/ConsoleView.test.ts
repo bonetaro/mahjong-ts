@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { ConsoleView, formatEvent } from "../src/cli/ConsoleView.js";
 import { EventBus } from "../src/lib/EventBus.js";
 import type { GameEvent, WonScore, WonYaku } from "../src/models/GameEvent.js";
+import { tableTileOf } from "../src/models/TableTile.js";
 import { Tile } from "../src/models/Tile.js";
 import type { PlayerIndex, 牌 } from "../src/types/MahjongTypes.js";
 
@@ -12,10 +13,12 @@ test("手番の交代は、席の名前を付けて出す", () => {
   expect(formatEvent({ type: "turn-changed", seat: 2 }, names)).toBe("西家 Cさんの手番です");
 });
 
-test("ツモ・打牌は、名前と牌を出す。嶺上牌なら「王牌から」を付ける", () => {
-  expect(formatEvent({ type: "tile-drawn", seat: 0, tile: "1m", kingsTile: false }, names)).toBe(`Aさんが${em("1m")}をツモりました`);
-  expect(formatEvent({ type: "tile-drawn", seat: 0, tile: "1m", kingsTile: true }, names)).toBe(`Aさんが王牌から${em("1m")}をツモりました`);
-  expect(formatEvent({ type: "tile-discarded", seat: 1, tile: "rd" }, names)).toBe(`Bさんが${em("rd")}を捨てました`);
+test("ツモ・打牌は、名前と牌を出す。嶺上牌なら「王牌から」、ツモ切りなら「ツモ切り」と出す", () => {
+  expect(formatEvent({ type: "tile-drawn", seat: 0, tile: tableTileOf("1m"), kingsTile: false }, names)).toBe(`Aさんが${em("1m")}をツモりました`);
+  expect(formatEvent({ type: "tile-drawn", seat: 0, tile: tableTileOf("1m"), kingsTile: true }, names)).toBe(`Aさんが王牌から${em("1m")}をツモりました`);
+  expect(formatEvent({ type: "tile-discarded", seat: 1, tile: tableTileOf("rd"), tsumogiri: false }, names)).toBe(`Bさんが${em("rd")}を捨てました`);
+  expect(formatEvent({ type: "tile-discarded", seat: 1, tile: tableTileOf("rd"), tsumogiri: true }, names)).toBe(`Bさんが${em("rd")}をツモ切りしました`);
+  expect(formatEvent({ type: "tile-discarded", seat: 1, tile: tableTileOf("0p"), tsumogiri: false }, names)).toBe(`Bさんが${em("5p")}赤を捨てました`);
 });
 
 test("鳴きは、誰から鳴いたかを出す。暗槓・加槓は出さない", () => {

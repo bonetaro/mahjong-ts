@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { AnKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { DrawTile } from "../src/models/TableTile.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
+import { handTile } from "./helpers/handTile.js";
 import { SevenPairsCalculator } from "../src/lib/calculator/SevenPairsCalculator.js";
 import { TerminalsAndHonorsCalculator } from "../src/lib/calculator/TerminalsAndHonorsCalculator.js";
 
@@ -58,7 +59,7 @@ test("手牌の文字表記で、ツモ牌は | で区切る", () => {
 test("手牌の文字表記で、ツモ牌がなければ区切らない", () => {
   const hand = new PlayerHand("4m8m5p9p9p1s4s5s6s6swwnwnw");
   hand.drawTile(new DrawTile("9m"));
-  hand.discardTile("9m");
+  hand.discardTile(handTile(hand, "9m"));
 
   expect(hand.mojiStatus).toBe("48m 599p 14566s ww nw nw");
 });

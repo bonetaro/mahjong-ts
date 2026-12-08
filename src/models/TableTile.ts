@@ -156,6 +156,8 @@ export class DrawTile {
 export class DiscardTile {
   constructor(
     public readonly tableTile: 卓牌,
+    // ツモった牌をそのまま捨てたか（ツモ切り）。手牌から捨てたら手出し
+    public readonly tsumogiri: boolean,
     public reach = false,
     public meld = false
   ) {}

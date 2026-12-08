@@ -9,6 +9,7 @@ import type { Limit, WinPoints } from "../lib/yaku/Score.js";
 import type { AbortiveDrawReason, HandResult } from "../models/HandSettlement.js";
 import { meldFromSnapshot } from "../models/Mentsu.js";
 import { Tile } from "../models/Tile.js";
+import { tableTileText } from "./TileText.js";
 
 // 出来事を、コンソールに出す文にする
 // names は席の順（東家から）の名前。出来事には席の番号しかないので、表示する側が名前を覚えておく
@@ -33,11 +34,11 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
     case "turn-changed":
       return `${fullName(event.seat)}の手番です`;
     case "tile-drawn":
-      return `${names[event.seat]}が${event.kingsTile ? "王牌から" : ""}${Tile.toEmojiMoji(event.tile)}をツモりました`;
+      return `${names[event.seat]}が${event.kingsTile ? "王牌から" : ""}${tableTileText(event.tile)}をツモりました`;
     case "tile-discarded":
-      return `${names[event.seat]}が${Tile.toEmojiMoji(event.tile)}を捨てました`;
+      return `${names[event.seat]}が${tableTileText(event.tile)}を${event.tsumogiri ? "ツモ切りしました" : "捨てました"}`;
     case "riichi-declared":
-      return `${fullName(event.seat)}が${Tile.toEmojiMoji(event.tile)}で${event.double ? "ダブルリーチ" : "リーチ"}しました`;
+      return `${fullName(event.seat)}が${tableTileText(event.tile)}で${event.double ? "ダブルリーチ" : "リーチ"}しました`;
     case "melded": {
       const from = event.from === null ? "" : `${fullName(event.from)}から`;
       return `${fullName(event.seat)}が${from}${Tile.toEmojiMoji(event.tile)}を${meldKindNames[event.kind]}しました`;

@@ -9,6 +9,7 @@ import { PlayerHand } from "../src/models/PlayerHand.js";
 import { DrawTile } from "../src/models/TableTile.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
+import { handTile } from "./helpers/handTile.js";
 
 // 流し満貫：流局のとき、河の牌がすべて么九牌で、どれも鳴かれていない人
 
@@ -33,7 +34,7 @@ const discardAll = (roundHand: RoundHand, player: GameRoundHandPlayer, tiles: �
   roundHand.setCurrentPlayer(player);
   for (const tile of tiles) {
     player.drawTile(new DrawTile(tile));
-    roundHand.executeCommand(new DiscardCommand(player, tile));
+    roundHand.executeCommand(new DiscardCommand(player, handTile(player.hand, tile)));
   }
 };
 
@@ -75,7 +76,7 @@ test("自分が鳴いていても、流し満貫になる", () => {
   discardAll(roundHand, east, ["wd"]);
   roundHand.executeCommand(new PonCommand(south, "toTheLeft", "wd"));
 
-  roundHand.executeCommand(new DiscardCommand(south, "1m"));
+  roundHand.executeCommand(new DiscardCommand(south, handTile(south.hand, "1m")));
 
   expect(south.isNagashiMangan).toBe(true);
 });

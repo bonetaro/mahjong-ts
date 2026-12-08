@@ -9,6 +9,7 @@ import { PlayerHand } from "../src/models/PlayerHand.js";
 import { AllTableTiles, DrawTile, kindsOf, notationOf, parseTableTiles, sortTableTiles, tableTileOf, tableTilesFromKinds } from "../src/models/TableTile.js";
 import type { FourMembers, 卓牌 } from "../src/types/MahjongTypes.js";
 import { RandomInput, seededRandom } from "./helpers/RandomInput.js";
+import { handTile } from "./helpers/handTile.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 
 // 卓の牌（136枚を1枚ずつ区別する）。同じ1枚かは id、同じ種類かは kind で比べる
@@ -103,25 +104,23 @@ describe("手牌", () => {
     expect(red.waitingTiles()).toEqual(normal.waitingTiles());
   });
 
-  test("捨てるとき、ツモった牌と同じ種類なら、ツモった牌を捨てる（ツモ切り）", () => {
-    const hand = new PlayerHand("1m1m2m3m4m5m6m7m8m9m1p2p3p");
-    hand.drawTile(new DrawTile("1m"));
-    const drawnId = hand.drawingTile?.tableTile.id;
+  test("捨てるときは、指定した1枚（番号）を捨てる。同じ種類の別の牌は残る", () => {
+    const hand = new PlayerHand("0m5m2m3m4m6m7m8m9m1p2p3pew");
+    const red = hand.tableTiles[0];
 
-    const discarded = hand.discardTile("1m");
+    hand.discardTile(red);
 
-    expect(discarded.id).toBe(drawnId);
-    expect(hand.tiles.filter((tile) => tile === "1m")).toHaveLength(2);
+    expect(hand.tableTiles.some((tile) => tile.id === red.id)).toBe(false);
+    expect(hand.tiles.filter((tile) => tile === "5m")).toHaveLength(1);
   });
 
-  test("ツモった牌と違う種類なら、赤でない牌を先に捨てる（赤は残す）", () => {
-    const hand = new PlayerHand("0m5m2m3m4m6m7m8m9m1p2p3pew");
-    hand.drawTile(new DrawTile("ew"));
+  test("手牌にない牌（番号）を捨てようとしたら例外で、手牌は変わらない", () => {
+    const hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3pew");
+    const before = notations(hand.tableTiles);
 
-    const discarded = hand.discardTile("5m");
-
-    expect(discarded.red).toBe(false);
-    expect(hand.tableTiles.some((tile) => tile.red)).toBe(true);
+    // 同じ種類（1m）でも、番号が違えば手牌にない
+    expect(() => hand.discardTile(tableTileOf("1m"))).toThrow("手牌にない牌");
+    expect(notations(hand.tableTiles)).toBe(before);
   });
 
   test("鳴き・カンで取り除くときも、赤でない牌を先に使う。足りなければ例外で、手牌は変わらない", () => {
@@ -145,16 +144,6 @@ describe("手牌", () => {
     expect(new Set(ids(hand.tableTiles)).size).toBe(hand.tableTiles.length);
   });
 
-  test("ツモ牌を手牌から使ったあと（暗槓など）は、同じ種類を捨ててもツモ切りにしない", () => {
-    const hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3pew");
-    hand.drawTile(new DrawTile("wd"));
-    hand.removeTile("wd");
-    const [other] = parseTableTiles("wd");
-    hand.addTiles([other]);
-
-    expect(hand.discardTile("wd")).toBe(other);
-  });
-
   test("同じ面の牌がすべて手牌にあれば、振り直さずに書き方の番号のまま（赤にはしない）", () => {
     // 普通の5m（赤でない3枚）がすべて手牌にある。赤の 0m に振り直さない
     const hand = new PlayerHand("5m5m5m1p2p3p4p6p7p8p9p1s2s");
@@ -176,7 +165,7 @@ describe("副露", () => {
     const [east, south] = roundHand.players;
     south.hand = new PlayerHand("0m5m1m2m3m4m6m7m8m9m1p2p3p");
     east.drawTile(new DrawTile("5m"));
-    roundHand.executeCommand(new DiscardCommand(east, "5m"));
+    roundHand.executeCommand(new DiscardCommand(east, handTile(east.hand, "5m")));
     const called = east.discardTiles[0].tableTile;
 
     roundHand.executeCommand(new PonCommand(south, "toTheLeft", "5m"));
@@ -195,7 +184,7 @@ describe("副露", () => {
     const [east, south] = roundHand.players;
     south.hand = new PlayerHand("1m1m2m2m3m4m6m7m8m9m1p2p3p");
     east.drawTile(new DrawTile("1m"));
-    roundHand.executeCommand(new DiscardCommand(east, "1m"));
+    roundHand.executeCommand(new DiscardCommand(east, handTile(east.hand, "1m")));
 
     expect(() => roundHand.executeCommand(new PonCommand(south, "toTheLeft", "2m"))).toThrow("鳴く牌が、捨てた人の河の最後の牌ではない");
     expect(south.hand.tiles).toHaveLength(13);

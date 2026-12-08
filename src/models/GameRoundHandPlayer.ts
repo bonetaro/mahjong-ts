@@ -218,16 +218,18 @@ export class GameRoundHandPlayer {
     };
   }
 
-  discardTile(tile: 牌): void {
-    this.discard(tile, false);
+  // 牌を捨てる。河に置いた牌（ツモ切りか、も持つ）を返す
+  discardTile(tile: 卓牌): DiscardTile {
+    return this.discard(tile, false);
   }
 
   // 牌を捨ててリーチする（宣言牌は河で [ ] で囲む）。第一巡ならダブルリーチ。一発の権利を立てる
-  declareRiichi(tile: 牌, double: boolean): void {
-    this.discard(tile, true);
+  declareRiichi(tile: 卓牌, double: boolean): DiscardTile {
+    const discard = this.discard(tile, true);
     this._riichi = true;
     this._doubleRiichi = double;
     this._ippatsu = true;
+    return discard;
   }
 
   // 宣言牌でロンされたときに、リーチを取り消す（成立しないので、リーチ棒も出さない）
@@ -276,11 +278,13 @@ export class GameRoundHandPlayer {
     return situation.noCallsYet && this._discardTiles.length === 0;
   }
 
-  private discard(tile: 牌, riichi: boolean): void {
-    // どの1枚を捨てるかは手牌が決める（ツモった牌と同じ種類ならツモった牌、そうでなければ赤でない牌）
-    const discarded = this.hand.discardTile(tile);
+  private discard(tile: 卓牌, riichi: boolean): DiscardTile {
+    // ツモった牌そのもの（番号が同じ）を捨てたらツモ切り
+    const tsumogiri = this.hand.drawingTile?.tableTile.id === tile.id;
+    this.hand.discardTile(tile);
 
-    this._discardTiles.push(new DiscardTile(discarded, riichi));
+    const discard = new DiscardTile(tile, tsumogiri, riichi);
+    this._discardTiles.push(discard);
     // リーチの後、自分が次に牌を捨てたら一発は消える（リーチの宣言牌なら、declareRiichi がこの後で立て直す）
     this._ippatsu = false;
     // 自分が牌を捨てたら、同巡内フリテンは解ける（鳴いたあとの打牌も含む）。リーチの後の見逃しは、局が終わるまで解けない
@@ -288,7 +292,8 @@ export class GameRoundHandPlayer {
       this._passedRon = false;
     }
 
-    logger.debug(`${this.name}が${Tile.toEmojiMoji(tile)}を捨てました`, { hand: this.hand.debugStatus(), discards: this.debugDiscardStatus() });
+    logger.debug(`${this.name}が${Tile.toEmojiMoji(tile.kind)}を捨てました`, { hand: this.hand.debugStatus(), discards: this.debugDiscardStatus() });
+    return discard;
   }
 
   drawTile(tile: DrawTile) {

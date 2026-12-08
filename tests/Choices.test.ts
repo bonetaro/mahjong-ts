@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  findInChoices,
   isSameChoice,
   listChankanChoices,
   listDiscardTiles,
@@ -11,9 +12,12 @@ import { GameRoundHandPlayer } from "../src/models/GameRoundHandPlayer.js";
 import { ChiMentsu, MinKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { Person } from "../src/models/Person.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
-import { DrawTile } from "../src/models/TableTile.js";
+import type { PlayerChoice } from "../src/models/PlayerInput.js";
+import { DrawTile, notationOf, parseTableTiles, tableTileOf } from "../src/models/TableTile.js";
 import { situation } from "./helpers/Situation.js";
 import type { 牌 } from "../src/types/MahjongTypes.js";
+import { handTile } from "./helpers/handTile.js";
+import { choiceTexts } from "./helpers/choiceText.js";
 
 // 席の番号（0〜3）に座るプレイヤーを作る
 const createPlayer = (index: number, tiles: string) => new GameRoundHandPlayer(new Person(`P${index}`), index, new PlayerHand(tiles));
@@ -39,7 +43,7 @@ describe("手番の選択肢", () => {
     const choices = listPlayerChoices(drawnPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "ew"), situation());
 
     expect(choices[0]).toEqual({ kind: "tsumo" });
-    expect(choices).toContainEqual({ kind: "discard", tile: "ew" });
+    expect(choiceTexts(choices)).toContain("discard ew");
   });
 
   test("七対子・国士無双の和了牌をツモっても、ツモが並ぶ", () => {
@@ -104,10 +108,18 @@ describe("手番の選択肢", () => {
     expect(kanChoices).toEqual([{ kind: "kakan", tile: "1m" }]);
   });
 
-  test("打牌は、手牌の並び順に、同じ牌を1つずつ並べる", () => {
-    const player = drawnPlayer("1m1m2m3m4m5m6m7m8m9m1p2p3p", "1m");
+  test("打牌は手牌の1枚ずつ（同じ種類も1枚ずつ）。並べた順で、ツモ牌は最後", () => {
+    const player = drawnPlayer("3p1m2m3m4m5m6m7m8m9m1p2p1m", "1m");
+    const tiles = listDiscardTiles(player);
 
-    expect(listDiscardTiles(player)).toEqual(["1m", "2m", "3m", "4m", "5m", "6m", "7m", "8m", "9m", "1p", "2p", "3p"]);
+    expect(tiles.map(notationOf)).toEqual(["1m", "1m", "2m", "3m", "4m", "5m", "6m", "7m", "8m", "9m", "1p", "2p", "3p", "1m"]);
+    expect(tiles.at(-1)?.id).toBe(player.hand.drawingTile?.tableTile.id);
+  });
+
+  test("ポン・チーのあと（ツモ牌がない）は、手牌を並べた順だけ", () => {
+    const player = createPlayer(1, "3p1m2m3m4m5m6m7m8m9m1p2p1m");
+
+    expect(listDiscardTiles(player).map(notationOf)).toEqual(["1m", "1m", "2m", "3m", "4m", "5m", "6m", "7m", "8m", "9m", "1p", "2p", "3p"]);
   });
 });
 
@@ -171,7 +183,7 @@ describe("他家の選択肢", () => {
     expect(allChoices(listOtherPlayersChoices(discarder, [south], "ew", situation()))).toContainEqual({ kind: "ron", who: south });
 
     south.drawTile(new DrawTile("ew"));
-    south.discardTile("ew");
+    south.discardTile(handTile(south.hand, "ew"));
 
     expect(listOtherPlayersChoices(discarder, [south], "ew", situation())).toEqual([]);
   });
@@ -210,7 +222,7 @@ describe("isSameChoice", () => {
   const c = createPlayer(2, plainHand);
 
   test("別のオブジェクトでも、中身が同じなら同じ選択", () => {
-    expect(isSameChoice({ kind: "discard", tile: "1m" }, { kind: "discard", tile: "1m" })).toBe(true);
+    expect(isSameChoice({ kind: "discard", tile: tableTileOf("1m") }, { kind: "discard", tile: { ...tableTileOf("1m") } })).toBe(true);
     expect(isSameChoice({ kind: "chi", who: b, tatsu: ["2m", "3m"] }, { kind: "chi", who: b, tatsu: ["2m", "3m"] })).toBe(true);
   });
 
@@ -222,9 +234,32 @@ describe("isSameChoice", () => {
 
   test("種類・牌・人・塔子のどれかが違えば、違う選択", () => {
     expect(isSameChoice({ kind: "ankan", tile: "1m" }, { kind: "kakan", tile: "1m" })).toBe(false);
-    expect(isSameChoice({ kind: "discard", tile: "1m" }, { kind: "discard", tile: "2m" })).toBe(false);
+    expect(isSameChoice({ kind: "discard", tile: tableTileOf("1m") }, { kind: "discard", tile: tableTileOf("2m") })).toBe(false);
     expect(isSameChoice({ kind: "ron", who: b }, { kind: "ron", who: c })).toBe(false);
     expect(isSameChoice({ kind: "chi", who: b, tatsu: ["2m", "3m"] }, { kind: "chi", who: b, tatsu: ["4m", "5m"] })).toBe(false);
+  });
+
+  test("卓の牌は番号で比べる。同じ種類でも番号が違えば違う選択、番号が同じなら種類・赤が違っても同じ選択", () => {
+    const [first, second] = parseTableTiles("1m1m");
+
+    expect(isSameChoice({ kind: "discard", tile: first }, { kind: "discard", tile: second })).toBe(false);
+    // 通信などで、番号と中身が食い違った答えが来ても、番号だけを見る（実行には一覧の側の牌を使う）
+    expect(isSameChoice({ kind: "discard", tile: first }, { kind: "discard", tile: { id: first.id, kind: "9s", red: false } })).toBe(true);
+  });
+});
+
+describe("findInChoices", () => {
+  test("答えと同じ選択を、一覧から探して一覧の側を返す（答えの中身は使わない）", () => {
+    const tile = tableTileOf("1m");
+    const choices: PlayerChoice[] = [{ kind: "tsumo" }, { kind: "discard", tile }];
+
+    const found = findInChoices(choices, { kind: "discard", tile: { id: tile.id, kind: "9s", red: false } });
+
+    expect(found).toBe(choices[1]);
+  });
+
+  test("一覧になければ例外", () => {
+    expect(() => findInChoices<PlayerChoice>([{ kind: "tsumo" }], { kind: "discard", tile: tableTileOf("1m") })).toThrow("選択肢にないものが選ばれた");
   });
 });
 

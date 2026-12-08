@@ -12,6 +12,7 @@ import { Tile } from "../src/models/Tile.js";
 import type { FourMembers } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { TsumogiriInput } from "./helpers/TsumogiriInput.js";
+import { handTile } from "./helpers/handTile.js";
 
 const createRoundHand = () => {
   const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
@@ -52,7 +53,7 @@ test("和了の出来事の役には、ドラも数える（副露していな�
   // 最初のツモだと天和（役満なのでドラを数えない）になるので、先に1枚捨てておく
   playerA.hand = new PlayerHand(`1m2m3m4m5m6m7m8m9m1p2p3p${dora}`);
   playerA.drawTile(new DrawTile("nw"));
-  playerA.discardTile("nw");
+  playerA.discardTile(handTile(playerA.hand, "nw"));
   playerA.drawTile(new DrawTile(dora));
   roundHand.playerWinEnd(new PlayerTurnResult(new TsumoCommand(playerA)));
 
@@ -80,7 +81,7 @@ test("和了ではない結果なら、例外が出る", () => {
   const roundHand = createRoundHand();
   const [playerA] = roundHand.players;
 
-  expect(() => roundHand.playerWinEnd(new PlayerTurnResult(new DiscardCommand(playerA, "1m")))).toThrow();
+  expect(() => roundHand.playerWinEnd(new PlayerTurnResult(new DiscardCommand(playerA, handTile(playerA.hand, "1m"))))).toThrow();
 });
 
 test("河は東家から順に4人分を並べ、手番のプレイヤーの行に > を付ける", () => {
@@ -88,7 +89,7 @@ test("河は東家から順に4人分を並べ、手番のプレイヤーの行�
   // 誰が東家になるかは対局を始めるたびに変わるので、名前は決め打ちしない
   const [east, south, west, north] = roundHand.players;
   const tile = east.hand.tiles[0];
-  east.discardTile(tile);
+  east.discardTile(handTile(east.hand, tile));
 
   const lines = roundHand.riverStatus.split("\n");
 
@@ -211,7 +212,7 @@ test("リーチした人の和了なら、和了の出来事に裏ドラが載�
   // 裏ドラの単騎待ちでリーチして、裏ドラをツモる（裏ドラは少なくとも2枚）
   playerA.hand = new PlayerHand(`1m2m3m4m5m6m7s8s9s1p2p3p${uraDora}`);
   playerA.drawTile(new DrawTile("nw"));
-  playerA.declareRiichi("nw", false);
+  playerA.declareRiichi(handTile(playerA.hand, "nw"), false);
   playerA.drawTile(new DrawTile(uraDora));
   roundHand.playerWinEnd(new PlayerTurnResult(new TsumoCommand(playerA)));
 
