@@ -1,7 +1,18 @@
 import { describe, expect, test } from "vitest";
-import { joinEmojis, tableTileText, toCalledEmoji, toEmojiMoji, toMojiArray } from "../src/cli/TileText.js";
-import { tableTileOf } from "../src/models/TableTile.js";
+import {
+  joinEmojis,
+  paddingAfter,
+  tableTileText,
+  toCalledEmoji,
+  toEmojiMoji,
+  toMojiArray,
+  toTableEmoji,
+  toTableEmojiArray,
+  toTableMojiArray,
+} from "../src/cli/TileText.js";
+import { parseTableTiles, tableTileOf } from "../src/models/TableTile.js";
 import { Tile } from "../src/models/Tile.js";
+import { forceColor, red } from "./helpers/color.js";
 
 describe("toMojiArray", () => {
   test("続いている同じ種類の数牌をまとめる", () => {
@@ -55,8 +66,32 @@ describe("joinEmojis", () => {
 });
 
 describe("tableTileText", () => {
-  test("卓の牌は種類の絵文字と文字。赤い5は「赤」を書き添える", () => {
+  test("卓の牌は種類の絵文字と文字。赤い5は、色を付けられるなら絵文字と文字の両方を赤い字にする", () => {
     expect(tableTileText(tableTileOf("5m"))).toBe("🀋 (5m)");
-    expect(tableTileText(tableTileOf("0m"))).toBe("🀋 (5m)赤");
+    // 色を付けない出力先（ファイル・パイプ）では、普通の5と同じ
+    expect(tableTileText(tableTileOf("0m"))).toBe("🀋 (5m)");
+
+    forceColor();
+    expect(tableTileText(tableTileOf("0m"))).toBe(`${red("🀋")} (${red("5m")})`);
+    expect(tableTileText(tableTileOf("5m"))).toBe("🀋 (5m)");
+  });
+});
+
+describe("赤い5の色", () => {
+  test("並びをまとめて書くときは、赤い5の数字だけを赤い字にする", () => {
+    forceColor();
+    expect(toTableMojiArray(parseTableTiles("3m4m0m6m0p"))).toBe(`34${red("5")}6m ${red("5")}p`);
+    expect(toTableEmojiArray(parseTableTiles("4m0m"))).toBe(`🀊 ${red("🀋")}`);
+  });
+
+  test("はみ出し用のスペースは、色の記号を取り除いてから決める", () => {
+    forceColor();
+    expect(paddingAfter(red("🀄"))).toBe("");
+    expect(paddingAfter(red("🀋"))).toBe(" ");
+  });
+
+  test("裏向きの牌（暗槓の両端）は、赤い5でも色を付けない", () => {
+    forceColor();
+    expect(toTableEmoji(tableTileOf("0m"), true)).toBe("🀫");
   });
 });

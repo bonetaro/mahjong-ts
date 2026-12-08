@@ -1,3 +1,4 @@
+import { stripVTControlCharacters, styleText } from "node:util";
 import type * as Constants from "../constants.js";
 import { Tile } from "../models/Tile.js";
 import type { 卓牌, 牌 } from "../types/MahjongTypes.js";
@@ -36,7 +37,8 @@ export const toEmoji = (value: 牌, hide = false): string => {
 
 // 牌の絵文字は1マス幅として扱われるのに、絵は1マスからはみ出して描かれる。そのため後ろに半角スペースを置いて、はみ出す分の場所にする
 // 🀄 だけは標準で絵文字として2マス幅で表示されるので、スペースは要らない
-export const paddingAfter = (text: string): string => (text.endsWith("🀄") ? "" : " ");
+// 色の記号（画面には出ないが、文字列の一部）は取り除いてから、末尾を見る
+export const paddingAfter = (text: string): string => (stripVTControlCharacters(text).endsWith("🀄") ? "" : " ");
 
 // 表示用の文字列を並べてつなぐ。間には、直前の文字列に応じたスペース（paddingAfter）を挟む
 export const joinEmojis = (parts: readonly string[]): string =>
@@ -57,22 +59,28 @@ export const toEmojiArray = (values: readonly 牌[]): string => joinEmojis(value
 export const toMoji = (value: 牌): string => value;
 
 // 並びを保ったまま、続いている同じ種類の数牌をまとめて書く（例: "11112233449m 24s 7p"）。字牌は1枚ずつ書く
-export const toMojiArray = (values: readonly 牌[]): string => {
+export const toMojiArray = (values: readonly 牌[]): string => mojiGroups(values.map((kind) => ({ kind, red: false })));
+
+// 卓の牌の並びを、まとめて書く。赤い5は数字（5）だけを赤い字にする（"345m" なら 5 だけが赤）
+export const toTableMojiArray = (tiles: readonly 卓牌[]): string => mojiGroups(tiles);
+
+const mojiGroups = (tiles: readonly { readonly kind: 牌; readonly red: boolean }[]): string => {
   const groups: string[] = [];
   let previous: 牌 | null = null;
 
-  for (const value of values) {
-    const continues = previous !== null && Tile.isSuits(previous) && Tile.isSuits(value) && Tile.isSameColor(previous, value);
+  for (const { kind, red } of tiles) {
+    const continues = previous !== null && Tile.isSuits(previous) && Tile.isSuits(kind) && Tile.isSameColor(previous, kind);
+    const digit = red ? redText(kind[0]) : kind[0];
     const last = groups.at(-1);
 
     if (continues && last !== undefined) {
       // 直前のまとまりの種類の文字（末尾）の前に数字を差し込む
-      groups[groups.length - 1] = `${last.slice(0, -1)}${value[0]}${value[1]}`;
+      groups[groups.length - 1] = `${last.slice(0, -1)}${digit}${kind[1]}`;
     } else {
-      groups.push(toMoji(value));
+      groups.push(Tile.isSuits(kind) ? `${digit}${kind[1]}` : toMoji(kind));
     }
 
-    previous = value;
+    previous = kind;
   }
 
   return groups.join(" ");
@@ -81,6 +89,25 @@ export const toMojiArray = (values: readonly 牌[]): string => {
 // 絵文字と文字。例: "🀇 (1m)"
 export const toEmojiMoji = (tile: 牌): string => `${toPaddedEmoji(tile)}(${toMoji(tile)})`;
 
-// 卓の牌を表示用の文字にする（絵文字と書き方）
-// 赤い5は「赤」を書き添える（todo 赤ドラ②-2b で、赤い字にする）
-export const tableTileText = (tile: 卓牌): string => `${toEmojiMoji(tile.kind)}${tile.red ? "赤" : ""}`;
+// 赤い字にする。色を付けるかは styleText が決める（出力先が端末でなければ、NO_COLOR があれば、付けない。FORCE_COLOR があれば付ける）
+export const redText = (text: string): string => styleText("red", text);
+
+// 卓の牌の絵文字。赤い5は赤い字にする。hide（裏向き）なら色を付けない
+export const toTableEmoji = (tile: 卓牌, hide = false): string => (tile.red && !hide ? redText(toEmoji(tile.kind)) : toEmoji(tile.kind, hide));
+
+// 卓の牌の絵文字に、はみ出し用のスペースを付ける
+export const toPaddedTableEmoji = (tile: 卓牌): string => {
+  const emoji = toTableEmoji(tile);
+  return `${emoji}${paddingAfter(emoji)}`;
+};
+
+// 鳴いた卓の牌（横向きの代わりに「( )」で囲む）
+export const toCalledTableEmoji = (tile: 卓牌): string => `(${toPaddedTableEmoji(tile)})`;
+
+export const toTableEmojiArray = (tiles: readonly 卓牌[]): string => joinEmojis(tiles.map((tile) => toTableEmoji(tile)));
+
+// 卓の牌の文字。赤い5は "5m" を赤い字にする
+export const toTableMoji = (tile: 卓牌): string => (tile.red ? redText(toMoji(tile.kind)) : toMoji(tile.kind));
+
+// 卓の牌を表示用の文字にする（絵文字と書き方）。例: "🀇 (1m)"。赤い5は両方を赤い字にする
+export const tableTileText = (tile: 卓牌): string => `${toPaddedTableEmoji(tile)}(${toTableMoji(tile)})`;

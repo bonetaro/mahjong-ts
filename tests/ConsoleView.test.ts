@@ -6,6 +6,7 @@ import { tableTileOf } from "../src/models/TableTile.js";
 import { Tile } from "../src/models/Tile.js";
 import type { PlayerIndex, 牌 } from "../src/types/MahjongTypes.js";
 import { toEmojiMoji } from "../src/cli/TileText.js";
+import { forceColor, red } from "./helpers/color.js";
 
 const names = ["Aさん", "Bさん", "Cさん", "Dさん"];
 const em = (tile: Parameters<typeof toEmojiMoji>[0]) => toEmojiMoji(tile);
@@ -19,7 +20,10 @@ test("ツモ・打牌は、名前と牌を出す。嶺上牌なら「王牌か�
   expect(formatEvent({ type: "tile-drawn", seat: 0, tile: tableTileOf("1m"), kingsTile: true }, names)).toBe(`Aさんが王牌から${em("1m")}をツモりました`);
   expect(formatEvent({ type: "tile-discarded", seat: 1, tile: tableTileOf("rd"), tsumogiri: false }, names)).toBe(`Bさんが${em("rd")}を捨てました`);
   expect(formatEvent({ type: "tile-discarded", seat: 1, tile: tableTileOf("rd"), tsumogiri: true }, names)).toBe(`Bさんが${em("rd")}をツモ切りしました`);
-  expect(formatEvent({ type: "tile-discarded", seat: 1, tile: tableTileOf("0p"), tsumogiri: false }, names)).toBe(`Bさんが${em("5p")}赤を捨てました`);
+  forceColor();
+  expect(formatEvent({ type: "tile-discarded", seat: 1, tile: tableTileOf("0p"), tsumogiri: false }, names)).toBe(
+    `Bさんが${red("🀝")} (${red("5p")})を捨てました`
+  );
 });
 
 test("鳴きは、誰から鳴いたかを出す。暗槓・加槓は出さない", () => {

@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { logger } from "../src/lib/logging.js";
+import { red } from "./helpers/color.js";
 
 // tests/setup.ts で設定したレベルを、テストのあとに戻す
 const originalLevel = logger.level;
@@ -41,6 +42,26 @@ test("ログの時刻は YYYY-MM-DD HH:mm:ss の書式になる（秒は小数�
 
     // 完成した1行は Symbol.for("message") に入る。型定義には文字列のキーしかないので、Reflect.get で読む
     expect(Reflect.get(info, Symbol.for("message"))).toBe("[2026-12-02 12:34:56] info: テスト");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("端末の色の記号（赤い5など）は、コンソールには残し、ファイルには書かない", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 2, 12, 34, 56, 789));
+
+  try {
+    const line = (transformed: ReturnType<typeof logger.fileLogger.format.transform>) => {
+      if (typeof transformed === "boolean") {
+        throw new Error("ログが捨てられた");
+      }
+      return Reflect.get(transformed, Symbol.for("message"));
+    };
+    const message = `Aさんが${red("5m")}を捨てました`;
+
+    expect(line(logger.consoleLogger.format.transform({ level: "info", message }))).toBe(`[2026-12-02 12:34:56] info: ${message}`);
+    expect(line(logger.fileLogger.format.transform({ level: "info", message }))).toBe("[2026-12-02 12:34:56] info: Aさんが5mを捨てました");
   } finally {
     vi.useRealTimers();
   }

@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from "node:util";
 import * as winston from "winston";
 
 // ログの時刻の書式（winston の format.timestamp が使う記号。ss は秒、SS は秒の小数部なので注意）
@@ -68,7 +69,8 @@ class Logger {
           // その他の内容（etc）があれば、JSON にして次の行から出す
           const detail = etc && Object.keys(etc).length ? `\n${JSON.stringify(etc, null, 2)}` : "";
 
-          return `[${timestamp}] ${level}: ${message}${detail}`;
+          // 端末の色の記号（赤い5など）は、ファイルには書かない
+          return stripVTControlCharacters(`[${timestamp}] ${level}: ${message}${detail}`);
         })
       ),
     });
