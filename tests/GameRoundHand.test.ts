@@ -8,11 +8,12 @@ import { Person } from "../src/models/Person.js";
 import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import { DrawTile } from "../src/models/TableTile.js";
-import { Tile } from "../src/models/Tile.js";
 import type { FourMembers } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { TsumogiriInput } from "./helpers/TsumogiriInput.js";
 import { handTile } from "./helpers/handTile.js";
+import { progressText, riversText } from "../src/cli/TableText.js";
+import { toEmoji, toEmojiMoji, toMoji } from "../src/cli/TileText.js";
 
 const createRoundHand = () => {
   const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
@@ -91,11 +92,11 @@ test("河は東家から順に4人分を並べ、手番のプレイヤーの行�
   const tile = east.hand.tiles[0];
   east.discardTile(handTile(east.hand, tile));
 
-  const lines = roundHand.riverStatus.split("\n");
+  const lines = riversText(roundHand).split("\n");
 
   expect(lines).toHaveLength(5);
   expect(lines[0]).toBe("河");
-  expect(lines[1]).toBe(`> 東家 ${east.name}: [${Tile.toEmoji(tile)} ${Tile.toMoji(tile)}]`);
+  expect(lines[1]).toBe(`> 東家 ${east.name}: [${toEmoji(tile)} ${toMoji(tile)}]`);
   expect(lines[2]).toBe(`  南家 ${south.name}: []`);
   expect(lines[3]).toBe(`  西家 ${west.name}: []`);
   expect(lines[4]).toBe(`  北家 ${north.name}: []`);
@@ -107,7 +108,7 @@ test("鳴いている人の河の下にだけ、副露の行を足す", () => {
   // 南家が、対面（北家）から 🀄 をポンし、暗槓もしている
   south.hand.openMentsuList = [new MinKouMentsu("rd", "opposite"), new AnKanMentsu("nw")];
 
-  const lines = roundHand.riverStatus.split("\n");
+  const lines = riversText(roundHand).split("\n");
 
   expect(lines).toHaveLength(6);
   expect(lines[1]).toBe(`> 東家 ${east.name}: []`);
@@ -118,9 +119,9 @@ test("鳴いている人の河の下にだけ、副露の行を足す", () => {
 
 test("局の進み具合に、残りの山の枚数とドラを出す", () => {
   const roundHand = createRoundHand();
-  const doras = roundHand.table.kingsWall.doras.map((dora) => Tile.toEmojiMoji(dora)).join(" ");
+  const doras = roundHand.table.kingsWall.doras.map((dora) => toEmojiMoji(dora)).join(" ");
 
-  expect(roundHand.progressStatus).toBe(`残り：${roundHand.table.restTilesCount}牌 ドラ: ${doras}`);
+  expect(progressText(roundHand)).toBe(`残り：${roundHand.table.restTilesCount}牌 ドラ: ${doras}`);
 });
 
 test("全員がツモ切りすると、山が尽きて流局する", async () => {

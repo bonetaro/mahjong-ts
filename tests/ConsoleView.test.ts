@@ -5,9 +5,10 @@ import type { GameEvent, WonScore, WonYaku } from "../src/models/GameEvent.js";
 import { tableTileOf } from "../src/models/TableTile.js";
 import { Tile } from "../src/models/Tile.js";
 import type { PlayerIndex, 牌 } from "../src/types/MahjongTypes.js";
+import { toEmojiMoji } from "../src/cli/TileText.js";
 
 const names = ["Aさん", "Bさん", "Cさん", "Dさん"];
-const em = (tile: Parameters<typeof Tile.toEmojiMoji>[0]) => Tile.toEmojiMoji(tile);
+const em = (tile: Parameters<typeof toEmojiMoji>[0]) => toEmojiMoji(tile);
 
 test("手番の交代は、席の名前を付けて出す", () => {
   expect(formatEvent({ type: "turn-changed", seat: 2 }, names)).toBe("西家 Cさんの手番です");

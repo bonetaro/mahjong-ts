@@ -61,16 +61,6 @@ export class GameRoundHand {
     return this.players[this._playerIndex];
   }
 
-  // 河（4人分）。東家から順に並べ、手番のプレイヤーの行に ">" を付ける
-  // 鳴いている人（暗槓を含む）は、その下に副露の行を足す。方向（上家など）は、その行の人から見たもの
-  get riverStatus(): string {
-    const lines = this.players.flatMap((player) => {
-      const river = `${player.id === this.currentPlayer.id ? ">" : " "} ${player.riverStatus}`;
-      return player.hand.openMentsuList.length > 0 ? [river, `    副露: ${player.hand.meldStatus}`] : [river];
-    });
-    return ["河", ...lines].join("\n");
-  }
-
   // 局の状況（選択肢を作るときと、和了の判定に使う）
   get situation(): HandSituation {
     return {
@@ -110,14 +100,6 @@ export class GameRoundHand {
     }
 
     return null;
-  }
-
-  // 局の進み具合。例: "残り：40牌 ドラ: 🀇 (1m)"
-  // 巡目は、ポンやチーで手番が飛ぶと意味がなくなるので出さない
-  get progressStatus(): string {
-    const doras = this.table.kingsWall.doras.map((dora) => Tile.toEmojiMoji(dora)).join(" ");
-
-    return `残り：${this.table.restTilesCount}牌 ドラ: ${doras}`;
   }
 
   dealTiles(num: number): 卓牌[] {

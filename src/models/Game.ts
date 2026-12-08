@@ -249,34 +249,6 @@ export class Game {
     return [create(0), create(1), create(2), create(3)];
   }
 
-  status(option: { round: boolean; player: boolean; dora: boolean }): string {
-    const label: string[] = [];
-
-    option ??= { round: true, player: true, dora: true };
-
-    if (option.round) {
-      label.push(this.roundHandName);
-    }
-
-    if (option.dora) {
-      const doras = this.currentRoundHand.table.kingsWall.doras;
-      label.push(`ドラ: ${doras.map((dora) => Tile.toEmojiMoji(dora)).join(" ")}`);
-    }
-
-    if (label.length > 0) {
-      label.push("|");
-    }
-
-    if (option.player) {
-      // 風と席を添字で組にする（linqts の Zip の代わり）
-      const playerLabelList = this.players.map((player, index) => `${WindNameList[index]}家: ${player.name}`);
-
-      label.push(playerLabelList.join(" "));
-    }
-
-    return label.join(" ");
-  }
-
   // 半荘開始
   init(): void {
     this.events.publish({ type: "game-started" });

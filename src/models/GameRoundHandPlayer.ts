@@ -1,5 +1,5 @@
 import { Tile } from "./Tile.js";
-import { DiscardTile, type DrawTile } from "./TableTile.js";
+import { DiscardTile, type DrawTile, notationOf } from "./TableTile.js";
 import { PlayerHand } from "./PlayerHand.js";
 import { CustomError } from "../lib/CustomError.js";
 import { logger } from "../lib/logging.js";
@@ -51,10 +51,6 @@ export class GameRoundHandPlayer {
     }
 
     throw new CustomError({ message: "席の番号が0〜3ではない", index: this.index });
-  }
-
-  get status(): string {
-    return `${this.name}の手牌 ${this.hand.status}${this.isRiichi ? " リーチ" : ""}${this.isFuriten ? " フリテン" : ""}`;
   }
 
   get isRiichi(): boolean {
@@ -120,11 +116,6 @@ export class GameRoundHandPlayer {
     logger.debug(`${this.name}はロンを見逃したので、${this.isRiichi ? "局が終わるまで" : "次に牌を捨てるまで"}フリテンです`);
   }
 
-  // 河（1人分）。例: "東家 Aさん: [🀇 🀙 1m 1p]"、リーチしていれば "東家 Aさん: [🀇 [🀙 ] 1m [1p]] リーチ"
-  get riverStatus(): string {
-    return `${this.fullName}: ${this.discardStatus}${this.isRiichi ? " リーチ" : ""}`;
-  }
-
   get discardTiles(): DiscardTile[] {
     return this._discardTiles;
   }
@@ -132,27 +123,6 @@ export class GameRoundHandPlayer {
   // 流し満貫か（流局のときに見る）：河の牌がすべて么九牌で、どれも鳴かれていない。自分が鳴いていてもよい
   get isNagashiMangan(): boolean {
     return this._discardTiles.length > 0 && this._discardTiles.every((discard) => Tile.isTerminalOrHonourTile(discard.tile) && !discard.meld);
-  }
-
-  get discardStatus(): string {
-    let status = "";
-
-    // リーチの宣言牌は [ ]、鳴かれた牌は ( ) で囲む（両方なら ([ ])）
-    const emoji = (t: DiscardTile) => {
-      const inner = t.reach ? `[${Tile.toPaddedEmoji(t.tile)}]` : t.meld ? Tile.toPaddedEmoji(t.tile) : Tile.toEmoji(t.tile);
-      return t.meld ? `(${inner})` : inner;
-    };
-    const moji = (t: DiscardTile) => {
-      const inner = t.reach ? `[${Tile.toMoji(t.tile)}]` : Tile.toMoji(t.tile);
-      return t.meld ? `(${inner})` : inner;
-    };
-
-    if (this.discardTiles.length > 0) {
-      status = Tile.joinEmojis(this.discardTiles.map(emoji));
-      status += Tile.paddingAfter(status) + this.discardTiles.map(moji).join(" ");
-    }
-
-    return `[${status}]`;
   }
 
   get windName(): string {
@@ -213,7 +183,13 @@ export class GameRoundHandPlayer {
 
   debugDiscardStatus() {
     return {
-      tiles: this.discardStatus,
+      // 河の牌の書き方。リーチの宣言牌は [ ]、鳴かれた牌は ( ) で囲む
+      tiles: this._discardTiles
+        .map((discard) => {
+          const text = discard.reach ? `[${notationOf(discard.tableTile)}]` : notationOf(discard.tableTile);
+          return discard.meld ? `(${text})` : text;
+        })
+        .join(" "),
       length: this._discardTiles.length,
     };
   }
@@ -292,14 +268,14 @@ export class GameRoundHandPlayer {
       this._passedRon = false;
     }
 
-    logger.debug(`${this.name}が${Tile.toEmojiMoji(tile.kind)}を捨てました`, { hand: this.hand.debugStatus(), discards: this.debugDiscardStatus() });
+    logger.debug(`${this.name}が${notationOf(tile)}を捨てました`, { hand: this.hand.debugStatus(), discards: this.debugDiscardStatus() });
     return discard;
   }
 
   drawTile(tile: DrawTile) {
     this.hand.drawTile(tile);
 
-    logger.debug(`${this.name}が${tile.kingsTile ? "王牌から" : ""}${Tile.toEmojiMoji(tile.tile)}をツモりました`, this.hand.debugStatus());
+    logger.debug(`${this.name}が${tile.kingsTile ? "王牌から" : ""}${notationOf(tile.tableTile)}をツモりました`, this.hand.debugStatus());
   }
 
   drawTiles(tiles: readonly 卓牌[]) {
@@ -315,10 +291,8 @@ export class GameRoundHandPlayer {
     this.hand.sortTiles();
 
     logger.debug(`${this.name}が牌を並び替えました`, {
-      tiles: this.hand.tiles.join(""),
+      tiles: this.hand.tableTiles.map(notationOf).join(""),
       length: this.hand.tiles.length,
-      emoji: Tile.toEmojiArray(this.hand.tiles),
-      moji2: Tile.toMojiArray(this.hand.tiles),
     });
   }
 }

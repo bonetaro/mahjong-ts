@@ -227,7 +227,7 @@ export class Turn {
 
     // 誰も「何もしない」しか選べないなら、聞かずに進める（河やほかのプレイヤーの表示も出さない）
     if (list.length === 0) {
-      logger.debug(`${Tile.toEmojiMoji(discardTile)}に対して、誰もアクションできないので次へ進みます`);
+      logger.debug(`${discardTile}に対して、誰もアクションできないので次へ進みます`);
       return new Commands.NothingCommand();
     }
 

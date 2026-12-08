@@ -1,5 +1,5 @@
 import { AnKanMentsu, type IMentsu } from "./Mentsu.js";
-import { Tile, TileKinds } from "./Tile.js";
+import { TileKinds } from "./Tile.js";
 import { chooseOfKind, type DrawTile, kindsOf, parseTableTiles, someTileOf, sortTableTiles } from "./TableTile.js";
 import { CustomError } from "../lib/CustomError.js";
 import { SubShantenCalculator } from "../lib/calculator/ShantenCalculator.js";
@@ -82,43 +82,6 @@ export class PlayerHand {
     this._openMentsuList = mentsuList;
   }
 
-  get status(): string {
-    const testList: string[] = [];
-    const emojis = Tile.toEmojiArray(this.tiles);
-    testList.push(`[${emojis}${Tile.paddingAfter(emojis)}(${this.mojiStatus})]`);
-
-    if (this.openMentsuList.length > 0) {
-      testList.push(`副露 [${this.meldStatus}]`);
-    }
-
-    testList.push(PlayerHand.toShantenText(this.calculateShanten()));
-
-    return testList.join(" ");
-  }
-
-  // 副露（鳴いた面子と暗槓）を並べる。手牌の表示と局の状況（河）の両方で使う
-  // 例: "ポン 🀄(🀄)🀄 rd（対面から）  暗槓 🀫🀃 🀃 🀫 nw"。面子の間は、1つの面子の中より広く空ける
-  get meldStatus(): string {
-    return this.openMentsuList.map((mentsu) => mentsu.status()).join("  ");
-  }
-
-  // シャンテン数を表示用の文字にする。計算（calculateShanten）は数のまま返し、言葉にするのは表示の側で行う
-  static toShantenText(shanten: number): string {
-    if (shanten < 0) return "和了";
-    if (shanten === 0) return "テンパイ";
-    return `${shanten}シャンテン`;
-  }
-
-  // 手牌の文字表記。ツモ牌があれば " | " で区切る（例: "48m 599p 14566s ww nw nw | 9m"）
-  // ツモ牌は手牌の最後にある。ポンのあとはツモ牌がない（drawingTile が null）ので区切らない
-  get mojiStatus(): string {
-    if (this.drawingTile === null) {
-      return Tile.toMojiArray(this.tiles);
-    }
-
-    return `${Tile.toMojiArray(this.tiles.slice(0, -1))} | ${Tile.toMoji(this.drawingTile.tile)}`;
-  }
-
   // 手牌の文字列（"1m2m0m…"。赤い5は 0）を卓の牌にする。13枚か、空でなければ例外
   static parse(tilesString: string): 卓牌[] {
     const tiles = parseTableTiles(tilesString);
@@ -184,9 +147,7 @@ export class PlayerHand {
     return {
       tiles: this.tiles.join(""),
       length: this._tiles.length,
-      emoji: Tile.toEmojiArray(this.tiles),
-      moji2: Tile.toMojiArray(this.tiles),
-      furo: this._openMentsuList.map((m) => m.status()).join("|"),
+      furo: this._openMentsuList.map((mentsu) => mentsu.tiles.join("")).join("|"),
     };
   }
 

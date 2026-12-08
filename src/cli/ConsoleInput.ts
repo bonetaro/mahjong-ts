@@ -3,11 +3,11 @@ import { logger } from "../lib/logging.js";
 import type { GameRoundHand } from "../models/GameRoundHand.js";
 import type { GameRoundHandPlayer } from "../models/GameRoundHandPlayer.js";
 import type { OtherPlayersChoice, PlayerChoice, PlayerInput } from "../models/PlayerInput.js";
-import { Tile } from "../models/Tile.js";
 import { Helper } from "../lib/helper.js";
 import { notationOf } from "../models/TableTile.js";
 import type { 卓牌, 牌 } from "../types/MahjongTypes.js";
-import { tableTileText } from "./TileText.js";
+import { playerText, progressText, riversText } from "./TableText.js";
+import { tableTileText, toEmojiArray, toEmojiMoji } from "./TileText.js";
 
 // 選択肢を、メニューに出す文字にする（何が選べるかはモデルが決めている。ここでは見せ方だけを決める）
 // drawn はツモ牌（ポン・チーのあとはない）。ツモ牌を捨てる選択肢には「ツモ切り」と付ける
@@ -19,9 +19,9 @@ export const playerChoiceLabel = (choice: PlayerChoice, drawn: 卓牌 | null = n
     case "nine-terminals":
       return "九種九牌（流局）";
     case "ankan":
-      return `暗槓 ${Tile.toEmojiMoji(choice.tile)}`;
+      return `暗槓 ${toEmojiMoji(choice.tile)}`;
     case "kakan":
-      return `加槓 ${Tile.toEmojiMoji(choice.tile)}`;
+      return `加槓 ${toEmojiMoji(choice.tile)}`;
     case "riichi":
       return `リーチ${choice.tile.id === drawn?.id ? "（ツモ切り）" : ""} ${tableTileText(choice.tile)}`;
     case "discard":
@@ -42,7 +42,7 @@ export const otherPlayersChoiceLabel = (choice: OtherPlayersChoice): string => {
     case "daiminkan":
       return "カン";
     case "chi":
-      return `チー ${Tile.toEmojiArray(choice.tatsu)}`;
+      return `チー ${toEmojiArray(choice.tatsu)}`;
     default:
       return Helper.assertNever(choice);
   }
@@ -83,19 +83,19 @@ const selectFrom = async <T>(message: string, items: T[], label: (item: T) => st
  */
 export class ConsoleInput implements PlayerInput {
   async choosePlayerAction(roundHand: GameRoundHand, player: GameRoundHandPlayer, choices: PlayerChoice[]): Promise<PlayerChoice> {
-    logger.info(roundHand.progressStatus);
-    logger.info(roundHand.riverStatus);
+    logger.info(progressText(roundHand));
+    logger.info(riversText(roundHand));
 
     const drawn = player.hand.drawingTile?.tableTile ?? null;
-    return selectFrom(player.status, groupPlayerChoices(choices, drawn), (choice) => playerChoiceLabel(choice, drawn));
+    return selectFrom(playerText(player), groupPlayerChoices(choices, drawn), (choice) => playerChoiceLabel(choice, drawn));
   }
 
   // 1人ずつ聞くので、誰の選択か（名前と手牌）を見せる
   async chooseOtherPlayerAction(roundHand: GameRoundHand, player: GameRoundHandPlayer, tile: 牌, choices: OtherPlayersChoice[]): Promise<OtherPlayersChoice> {
-    logger.info(roundHand.riverStatus);
+    logger.info(riversText(roundHand));
 
     // 槍槓（カンした牌）でも聞くので、「捨てられた」とは書かない
-    return selectFrom(`${player.fullName} ${player.status}\n${Tile.toEmojiMoji(tile)}に対して、どうしますか`, choices, otherPlayersChoiceLabel);
+    return selectFrom(`${player.fullName} ${playerText(player)}\n${toEmojiMoji(tile)}に対して、どうしますか`, choices, otherPlayersChoiceLabel);
   }
 
   async confirmNextHand(): Promise<void> {

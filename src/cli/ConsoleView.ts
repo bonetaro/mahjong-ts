@@ -2,14 +2,13 @@ import { WindNameList } from "../constants.js";
 import type { EventBus } from "../lib/EventBus.js";
 import { Helper } from "../lib/helper.js";
 import { logger } from "../lib/logging.js";
-import type { GameEvent, MeldKind, WonScore, WonYaku } from "../models/GameEvent.js";
+import type { GameEvent, WonScore, WonYaku } from "../models/GameEvent.js";
 import type { WaitShape } from "../lib/yaku/Decomposer.js";
 import type { FuItem, FuResult } from "../lib/yaku/Fu.js";
 import type { Limit, WinPoints } from "../lib/yaku/Score.js";
 import type { AbortiveDrawReason, HandResult } from "../models/HandSettlement.js";
-import { meldFromSnapshot } from "../models/Mentsu.js";
-import { Tile } from "../models/Tile.js";
-import { tableTileText } from "./TileText.js";
+import { meldKindNames, meldText } from "./TableText.js";
+import { paddingAfter, tableTileText, toEmojiArray, toEmojiMoji, toMojiArray } from "./TileText.js";
 
 // 出来事を、コンソールに出す文にする
 // names は席の順（東家から）の名前。出来事には席の番号しかないので、表示する側が名前を覚えておく
@@ -24,7 +23,7 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
     case "round-hand-started": {
       const kyotaku = event.kyotaku > 0 ? ` 供託: ${event.kyotaku}本` : "";
       const scores = event.players.map((player, seat) => `${WindNameList[seat]}家 ${player.name} ${player.score}`).join("  ");
-      return `${event.name}\nドラ: ${event.doras.map((dora) => Tile.toEmojiMoji(dora)).join(" ")}${kyotaku}\n持ち点: ${scores}`;
+      return `${event.name}\nドラ: ${event.doras.map((dora) => toEmojiMoji(dora)).join(" ")}${kyotaku}\n持ち点: ${scores}`;
     }
     case "round-hand-ended": {
       const lines = event.deltas.map((delta, seat) => `  ${fullName(seat)} ${formatDelta(delta)} → ${event.scores[seat]}`);
@@ -41,27 +40,27 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
       return `${fullName(event.seat)}が${tableTileText(event.tile)}で${event.double ? "ダブルリーチ" : "リーチ"}しました`;
     case "melded": {
       const from = event.from === null ? "" : `${fullName(event.from)}から`;
-      return `${fullName(event.seat)}が${from}${Tile.toEmojiMoji(event.tile)}を${meldKindNames[event.kind]}しました`;
+      return `${fullName(event.seat)}が${from}${toEmojiMoji(event.tile)}を${meldKindNames[event.kind]}しました`;
     }
     case "pao-established":
       return `${fullName(event.pao)}が包になりました（${fullName(event.seat)}の${event.yaku}）`;
     case "dora-revealed":
-      return `ドラが増えました ドラ: ${event.doras.map((dora) => Tile.toEmojiMoji(dora)).join(" ")}`;
+      return `ドラが増えました ドラ: ${event.doras.map((dora) => toEmojiMoji(dora)).join(" ")}`;
     case "ron-passed":
       return `${names[event.seat]}はロンを見逃したので、次に牌を捨てるまでフリテンです`;
     case "won": {
       const how =
         event.method === "tsumo"
-          ? `${Tile.toEmojiMoji(event.tile)}でツモ和了しました${event.rinshan ? "（嶺上開花）" : ""}`
-          : `${fullName(event.from)}から${Tile.toEmojiMoji(event.tile)}でロン和了しました`;
+          ? `${toEmojiMoji(event.tile)}でツモ和了しました${event.rinshan ? "（嶺上開花）" : ""}`
+          : `${fullName(event.from)}から${toEmojiMoji(event.tile)}でロン和了しました`;
 
-      const emojis = Tile.toEmojiArray([...event.hand]);
-      const melds = event.melds.length > 0 ? ` 副露 [${event.melds.map((meld) => meldFromSnapshot(meld).status()).join("  ")}]` : "";
-      const hand = `${names[event.seat]}の手牌 [${emojis}${Tile.paddingAfter(emojis)}(${Tile.toMojiArray([...event.hand])})]${melds}`;
+      const emojis = toEmojiArray([...event.hand]);
+      const melds = event.melds.length > 0 ? ` 副露 [${event.melds.map((meld) => meldText(meld)).join("  ")}]` : "";
+      const hand = `${names[event.seat]}の手牌 [${emojis}${paddingAfter(emojis)}(${toMojiArray([...event.hand])})]${melds}`;
 
       const score = formatScore(event.yaku, event.score, event.seat === 0, event.method);
       // 裏ドラは、リーチした人の和了のときだけ見せる
-      const uraDoras = event.uraDoras.length > 0 ? [`裏ドラ: ${event.uraDoras.map((dora) => Tile.toEmojiMoji(dora)).join(" ")}`] : [];
+      const uraDoras = event.uraDoras.length > 0 ? [`裏ドラ: ${event.uraDoras.map((dora) => toEmojiMoji(dora)).join(" ")}`] : [];
       const pao = event.pao === null ? [] : [`包: ${fullName(event.pao)}`];
       return [`${fullName(event.seat)}が${how}`, hand, ...uraDoras, formatYaku(event.yaku), ...score, ...pao].join("\n");
     }
@@ -69,8 +68,8 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
       return ["流局しました", ...event.nagashi.map((seat) => `${fullName(seat)}の流し満貫です`)].join("\n");
     case "abortive-draw": {
       if (event.reason === "nine-terminals") {
-        const emojis = Tile.toEmojiArray([...event.hand]);
-        const hand = `${names[event.seat]}の手牌 [${emojis}${Tile.paddingAfter(emojis)}(${Tile.toMojiArray([...event.hand])})]`;
+        const emojis = toEmojiArray([...event.hand]);
+        const hand = `${names[event.seat]}の手牌 [${emojis}${paddingAfter(emojis)}(${toMojiArray([...event.hand])})]`;
         return [`${fullName(event.seat)}が九種九牌で流局にしました`, hand].join("\n");
       }
       return `${abortiveDrawNames[event.reason]}で流局しました`;
@@ -148,9 +147,9 @@ const fuItemName = (item: FuItem): string => {
     case "wait":
       return waitNames[item.wait];
     case "pair":
-      return `雀頭 ${Tile.toEmojiMoji(item.tile)}`;
+      return `雀頭 ${toEmojiMoji(item.tile)}`;
     case "meld":
-      return `${item.concealed ? "暗" : "明"}${item.block.kind === "kantsu" ? "槓" : "刻"} ${Tile.toEmojiMoji(item.block.tile)}`;
+      return `${item.concealed ? "暗" : "明"}${item.block.kind === "kantsu" ? "槓" : "刻"} ${toEmojiMoji(item.block.tile)}`;
     case "open-pinfu":
       return "鳴いた平和形";
     case "seven-pairs":
@@ -192,8 +191,6 @@ const abortiveDrawNames = {
   "four-kans": "四開槓",
   "triple-ron": "三家和",
 } satisfies Record<AbortiveDrawReason, string>;
-
-const meldKindNames = { pon: "ポン", chi: "チー", daiminkan: "大明槓", kakan: "加槓", ankan: "暗槓" } satisfies Record<MeldKind, string>;
 
 /**
  * コンソールの表示。イベントバスを購読して、出来事を文にしてログ（コンソールとファイル）に出す

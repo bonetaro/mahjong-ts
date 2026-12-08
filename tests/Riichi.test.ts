@@ -14,13 +14,14 @@ import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import type { PlayerChoice, PlayerInput } from "../src/models/PlayerInput.js";
 import { DrawTile, tableTileOf } from "../src/models/TableTile.js";
-import { Tile } from "../src/models/Tile.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { situation } from "./helpers/Situation.js";
 import { TsumogiriInput } from "./helpers/TsumogiriInput.js";
 import { handTile } from "./helpers/handTile.js";
 import { choiceTexts } from "./helpers/choiceText.js";
+import { playerText, riverText } from "../src/cli/TableText.js";
+import { toEmojiMoji, toPaddedEmoji } from "../src/cli/TileText.js";
 
 const createPlayer = (index: number, tiles: string, startScore?: number) =>
   new GameRoundHandPlayer(new Person(`P${index}`), index, new PlayerHand(tiles), startScore);
@@ -125,8 +126,8 @@ test("リーチの後にロンを見逃すと、牌を捨ててもフリテン�
 test("河の宣言牌は [ ] で囲み、名前の後ろに「リーチ」を付ける", () => {
   const player = riichiPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "sw");
 
-  expect(player.riverStatus).toBe(`東家 P0: [[${Tile.toPaddedEmoji("sw")}] [sw]] リーチ`);
-  expect(player.status).toContain(" リーチ");
+  expect(riverText(player)).toBe(`東家 P0: [[${toPaddedEmoji("sw")}] [sw]] リーチ`);
+  expect(playerText(player)).toContain(" リーチ");
 });
 
 test("リーチ棒：リーチした人は1000点を出し、和了した人がもらう。流局なら持ち越す", () => {
@@ -145,12 +146,12 @@ test("リーチ棒：リーチした人は1000点を出し、和了した人が�
 });
 
 test("表示：メニューの文言と、リーチの出来事の文", () => {
-  expect(playerChoiceLabel({ kind: "riichi", tile: tableTileOf("1s") })).toBe(`リーチ ${Tile.toEmojiMoji("1s")}`);
+  expect(playerChoiceLabel({ kind: "riichi", tile: tableTileOf("1s") })).toBe(`リーチ ${toEmojiMoji("1s")}`);
   expect(formatEvent({ type: "riichi-declared", seat: 0, tile: tableTileOf("1s"), double: false }, ["Aさん", "Bさん", "Cさん", "Dさん"])).toBe(
-    `東家 Aさんが${Tile.toEmojiMoji("1s")}でリーチしました`
+    `東家 Aさんが${toEmojiMoji("1s")}でリーチしました`
   );
   expect(formatEvent({ type: "riichi-declared", seat: 1, tile: tableTileOf("1s"), double: true }, ["Aさん", "Bさん", "Cさん", "Dさん"])).toBe(
-    `南家 Bさんが${Tile.toEmojiMoji("1s")}でダブルリーチしました`
+    `南家 Bさんが${toEmojiMoji("1s")}でダブルリーチしました`
   );
 });
 

@@ -5,6 +5,7 @@ import { PlayerHand } from "../src/models/PlayerHand.js";
 import { handTile } from "./helpers/handTile.js";
 import { SevenPairsCalculator } from "../src/lib/calculator/SevenPairsCalculator.js";
 import { TerminalsAndHonorsCalculator } from "../src/lib/calculator/TerminalsAndHonorsCalculator.js";
+import { handMojiText, shantenText } from "../src/cli/TableText.js";
 
 test("手牌をコピーしても、ツモ牌は二重に入らない", () => {
   const hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
@@ -53,7 +54,7 @@ test("手牌の文字表記で、ツモ牌は | で区切る", () => {
   const hand = new PlayerHand("4m8m5p9p9p1s4s5s6s6swwnwnw");
   hand.drawTile(new DrawTile("9m"));
 
-  expect(hand.mojiStatus).toBe("48m 599p 14566s ww nw nw | 9m");
+  expect(handMojiText(hand)).toBe("48m 599p 14566s ww nw nw | 9m");
 });
 
 test("手牌の文字表記で、ツモ牌がなければ区切らない", () => {
@@ -61,13 +62,13 @@ test("手牌の文字表記で、ツモ牌がなければ区切らない", () =>
   hand.drawTile(new DrawTile("9m"));
   hand.discardTile(handTile(hand, "9m"));
 
-  expect(hand.mojiStatus).toBe("48m 599p 14566s ww nw nw");
+  expect(handMojiText(hand)).toBe("48m 599p 14566s ww nw nw");
 });
 
 test("シャンテン数の表示", () => {
-  expect(PlayerHand.toShantenText(-1)).toBe("和了");
-  expect(PlayerHand.toShantenText(0)).toBe("テンパイ");
-  expect(PlayerHand.toShantenText(1)).toBe("1シャンテン");
+  expect(shantenText(-1)).toBe("和了");
+  expect(shantenText(0)).toBe("テンパイ");
+  expect(shantenText(1)).toBe("1シャンテン");
 });
 
 test("待ち牌：単騎・両面", () => {

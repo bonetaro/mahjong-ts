@@ -22,7 +22,7 @@ export class KingsWall {
 
     this._wall = wall;
 
-    logger.debug(`ドラ: ${this.doras.map((x) => Tile.toEmojiMoji(x)).join(" ")}`);
+    logger.debug(`ドラ: ${this.doras.join(" ")}`);
   }
 
   // ドラ表示牌の位置は、配列で持たずに、めくった数ととった数から計算する（持つ状態を減らすと、食い違いが起きにくい）
