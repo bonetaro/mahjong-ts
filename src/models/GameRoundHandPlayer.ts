@@ -1,8 +1,9 @@
-import { DiscardTile, type DrawTile, Tile } from "./Tile.js";
+import { Tile } from "./Tile.js";
+import { DiscardTile, type DrawTile } from "./TableTile.js";
 import { PlayerHand } from "./PlayerHand.js";
 import { CustomError } from "../lib/CustomError.js";
 import { logger } from "../lib/logging.js";
-import type { PlayerDirection, PlayerIndex, 四風牌, 牌 } from "../types/MahjongTypes.js";
+import type { PlayerDirection, PlayerIndex, 卓牌, 四風牌, 牌 } from "../types/MahjongTypes.js";
 import { judgeYaku, type YakuResult } from "../lib/yaku/Yaku.js";
 import { isPlayerIndex } from "../types/MahjongTypeGuards.js";
 import { PlayerDirectionList, WindNameList } from "../constants.js";
@@ -276,9 +277,10 @@ export class GameRoundHandPlayer {
   }
 
   private discard(tile: 牌, riichi: boolean): void {
-    this.hand.discardTile(tile);
+    // どの1枚を捨てるかは手牌が決める（ツモった牌と同じ種類ならツモった牌、そうでなければ赤でない牌）
+    const discarded = this.hand.discardTile(tile);
 
-    this._discardTiles.push(new DiscardTile(tile, riichi));
+    this._discardTiles.push(new DiscardTile(discarded, riichi));
     // リーチの後、自分が次に牌を捨てたら一発は消える（リーチの宣言牌なら、declareRiichi がこの後で立て直す）
     this._ippatsu = false;
     // 自分が牌を捨てたら、同巡内フリテンは解ける（鳴いたあとの打牌も含む）。リーチの後の見逃しは、局が終わるまで解けない
@@ -295,8 +297,8 @@ export class GameRoundHandPlayer {
     logger.debug(`${this.name}が${tile.kingsTile ? "王牌から" : ""}${Tile.toEmojiMoji(tile.tile)}をツモりました`, this.hand.debugStatus());
   }
 
-  drawTiles(tiles: Array<牌>) {
-    this.hand.tiles = this.hand.tiles.concat(tiles);
+  drawTiles(tiles: readonly 卓牌[]) {
+    this.hand.addTiles(tiles);
 
     logger.debug(`${this.name}が牌を${tiles.length}枚とりました`, {
       tiles: this.hand.tiles,
@@ -305,7 +307,7 @@ export class GameRoundHandPlayer {
   }
 
   sortHandTiles(): void {
-    this.hand.tiles = this.hand.sortTiles();
+    this.hand.sortTiles();
 
     logger.debug(`${this.name}が牌を並び替えました`, {
       tiles: this.hand.tiles.join(""),

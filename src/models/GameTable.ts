@@ -1,19 +1,17 @@
 import { KingsWall } from "./KingsWall.js";
-import { Tile } from "./Tile.js";
+import { AllTableTiles, notationOf, sortTableTiles } from "./TableTile.js";
 import { Wall } from "./Wall.js";
-import { DragonChars, WindChar, ManduChar, PinduChar, DragonChar, SouduChar, WindChars } from "../constants.js";
 import { CustomError } from "../lib/CustomError.js";
-import { Helper } from "../lib/helper.js";
 import { Validator } from "../lib/Validator.js";
 import { logger } from "../lib/logging.js";
-import type { 数牌の色, 牌 } from "../types/MahjongTypes.js";
+import type { 卓牌 } from "../types/MahjongTypes.js";
 
 export class GameTable {
   private _walls: Wall[] = []; //牌の山
   private _kingsWall: KingsWall | undefined; // 王牌。山を分けるときに作るので、それまでは undefined
-  protected _washedTiles: 牌[] = [];
+  protected _washedTiles: 卓牌[] = [];
 
-  constructor(washedTiles?: 牌[]) {
+  constructor(washedTiles?: 卓牌[]) {
     if (washedTiles != null) {
       this._washedTiles = washedTiles;
     } else {
@@ -34,7 +32,7 @@ export class GameTable {
     return this._walls;
   }
 
-  get washedTiles(): Array<牌> {
+  get washedTiles(): 卓牌[] {
     return this._washedTiles;
   }
 
@@ -82,16 +80,16 @@ export class GameTable {
     );
   }
 
-  drawTiles(num: number): Array<牌> {
+  drawTiles(num: number): 卓牌[] {
     return [...Array(num)].map(() => this.pickTile());
   }
 
-  pickTile(): 牌 {
+  pickTile(): 卓牌 {
     return this.findWallWithTiles(this._walls.find((wall) => wall.tilesCount > 0)).pickTile();
   }
 
   // 山の最後の牌を取り出す。カンのときに利用する
-  popTile(): 牌 {
+  popTile(): 卓牌 {
     return this.findWallWithTiles(this._walls.findLast((wall) => wall.tilesCount > 0)).popTile();
   }
 
@@ -104,7 +102,7 @@ export class GameTable {
     return wall;
   }
 
-  washInitializeTiles(tiles: 牌[]): void {
+  washInitializeTiles(tiles: 卓牌[]): void {
     this._washedTiles = GameTable.shuffleTiles(tiles);
 
     logger.debug("洗牌");
@@ -112,7 +110,7 @@ export class GameTable {
 
   // Fisher–Yates 法で洗牌する。元の配列は書き換えず、新しい配列を返す
   // random はテストで結果を固定するために差し替えられる（0 以上 1 未満を返す関数）
-  static shuffleTiles(tiles: 牌[], random: () => number = Math.random): 牌[] {
+  static shuffleTiles<T>(tiles: readonly T[], random: () => number = Math.random): T[] {
     const shuffled = [...tiles];
 
     // 後ろから順に、まだ決まっていない範囲（0〜i）から1枚選んで、i 番目と入れ替える
@@ -124,64 +122,21 @@ export class GameTable {
     return shuffled;
   }
 
-  static initializeTiles(): Array<牌> {
-    // 34種を1枚ずつ並べる
-    const tiles = [
-      ...GameTable.initializeSuits(ManduChar),
-      ...GameTable.initializeSuits(PinduChar),
-      ...GameTable.initializeSuits(SouduChar),
-      ...GameTable.initializeHonors(),
-    ];
-
-    // 4枚ずつにする
-    return [...tiles, ...tiles, ...tiles, ...tiles];
-  }
-
-  // 数牌を初期化
-  static initializeSuits(color: 数牌の色): Array<牌> {
-    // 長さ 9 の配列を作り、添字 i（0〜8）から数（1〜9）の牌を作る
-    return Array.from({ length: 9 }, (_, i) => {
-      const n = i + 1;
-
-      switch (color) {
-        case ManduChar:
-          return Tile.toManzu(n + color);
-        case PinduChar:
-          return Tile.toPinzu(n + color);
-        case SouduChar:
-          return Tile.toSouzu(n + color);
-        default:
-          return Helper.assertNever(color);
-      }
-    });
-  }
-
-  // 字牌を初期化
-  static initializeHonors(): Array<牌> {
-    const tiles: Array<牌> = [];
-    tiles.push(...GameTable.initializeKazehai());
-    tiles.push(...GameTable.initializeSangenpai());
-
-    return tiles;
-  }
-
-  static initializeKazehai(): Array<牌> {
-    return WindChars.map((c) => Tile.toKazehai(`${c}${WindChar}`));
-  }
-
-  static initializeSangenpai(): Array<牌> {
-    return DragonChars.map((c) => Tile.toSangenpai(`${c}${DragonChar}`));
+  // 136枚（卓の牌）を並べる。洗牌する前の並び
+  static initializeTiles(): 卓牌[] {
+    return [...AllTableTiles];
   }
 }
 
+// チートモードの山。洗牌した牌から、指定した牌を抜き出して積み直すのに使う
 export class CheatTable {
-  constructor(public washedTiles: 牌[]) {}
+  constructor(public washedTiles: 卓牌[]) {}
 
-  drawTiles(num: number): Array<牌> {
+  drawTiles(num: number): 卓牌[] {
     return [...Array(num)].map(() => this.drawTile());
   }
 
-  drawTile(): 牌 {
+  drawTile(): 卓牌 {
     const tile = this.washedTiles.shift();
     if (!tile) {
       throw new CustomError({ washedTiles: this.washedTiles });
@@ -190,12 +145,15 @@ export class CheatTable {
     return tile;
   }
 
-  removeTile(tile: 牌): void {
-    const index = this.washedTiles.indexOf(tile);
-    if (index < 0) {
-      throw new CustomError({ tile, washedTiles: Tile.sortTiles(this.washedTiles) });
+  // 同じ面（種類と赤）の牌を1枚抜き出して返す。指定された牌は別の手牌から作った牌なので、番号ではなく面で探す
+  takeTile(tile: 卓牌): 卓牌 {
+    const notation = notationOf(tile);
+    const taken = this.washedTiles.find((candidate) => notationOf(candidate) === notation);
+    if (taken === undefined) {
+      throw new CustomError({ tile: notation, washedTiles: sortTableTiles(this.washedTiles).map(notationOf) });
     }
 
-    this.washedTiles.splice(index, 1);
+    this.washedTiles.splice(this.washedTiles.indexOf(taken), 1);
+    return taken;
   }
 }

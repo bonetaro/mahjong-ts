@@ -4,6 +4,7 @@ import { Game } from "../src/models/Game.js";
 import { Person } from "../src/models/Person.js";
 import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
+import { kindsOf } from "../src/models/TableTile.js";
 import { Tile } from "../src/models/Tile.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
@@ -34,7 +35,7 @@ const createCheatOption = () =>
     new PlayerDrawTiles(new PlayerHand(), []),
   ]);
 
-const sorted = (tiles: 牌[]) => Tile.sortTiles([...tiles]);
+const sorted = (tiles: readonly 牌[]) => Tile.sortTiles(tiles);
 
 test("チートの配牌になるのは最初の局だけで、2局目は通常の配牌になる", async () => {
   const cheatOption = createCheatOption();
@@ -59,8 +60,8 @@ test("チートの山を作っても、設定（PlayerDrawTiles）の中身は�
 
   const [first, second, third] = cheatOption.playerDrawTilesList;
   expect(first.hand.tiles).toHaveLength(13);
-  expect(first.drawTiles).toEqual(["2m"]);
-  expect(second.drawTiles).toEqual(["1s"]);
+  expect(kindsOf(first.drawTiles)).toEqual(["2m"]);
+  expect(kindsOf(second.drawTiles)).toEqual(["1s"]);
   expect(third.hand.tiles).toHaveLength(0);
   expect(third.drawTiles).toHaveLength(0);
 });

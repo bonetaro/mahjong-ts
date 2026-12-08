@@ -4,7 +4,8 @@ import type { IShantenCalculator } from "../src/lib/calculator/IShantenCalculato
 import { SevenPairsCalculator } from "../src/lib/calculator/SevenPairsCalculator.js";
 import { TerminalsAndHonorsCalculator } from "../src/lib/calculator/TerminalsAndHonorsCalculator.js";
 import { AnKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
-import { DrawTile, Tile } from "../src/models/Tile.js";
+import { DrawTile, kindsOf, tableTilesFromKinds } from "../src/models/TableTile.js";
+import { Tile } from "../src/models/Tile.js";
 import { GameTable } from "../src/models/GameTable.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 
@@ -172,7 +173,7 @@ test(`ランダムな1000手で、引き算方式と足し算方式が同じ値�
     const sub = new SubShantenCalculator(new PlayerHand(tiles)).calculateShanten();
     const add = new AddShantenCalculator(new PlayerHand(tiles)).calculateShanten();
 
-    expect(add, Tile.sortTiles([...tiles]).join("")).toBe(sub);
+    expect(add, Tile.sortTiles(kindsOf(tiles)).join("")).toBe(sub);
   }
 });
 
@@ -213,10 +214,10 @@ test(`ポンの直後（ツモ牌のない11枚）は、牌の並び順に左右
 
   // 以前は「末尾の1枚をツモ牌とみなして外す」ので、末尾が 3p だと 123p が崩れて 1 になっていた
   const lastIs3p = ["9s", "ew", "2m", "3m", "4m", "5m", "6m", "7m", "1p", "2p", "3p"] as const;
-  hand.tiles = [...lastIs3p];
+  hand.setTableTiles(tableTilesFromKinds(lastIs3p));
   expect(new SubShantenCalculator(hand).calculateShanten()).toBe(0);
 
-  hand.tiles = [...lastIs3p].reverse();
+  hand.setTableTiles(tableTilesFromKinds([...lastIs3p].reverse()));
   expect(new SubShantenCalculator(hand).calculateShanten()).toBe(0);
 });
 

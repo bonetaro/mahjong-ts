@@ -1,48 +1,48 @@
 import type { PlayerDrawTiles } from "../models/PlayerDrawTiles.js";
-import type { 牌 } from "../types/MahjongTypes.js";
+import type { 卓牌 } from "../types/MahjongTypes.js";
 import { logger } from "./logging.js";
 import { CustomError } from "./CustomError.js";
 
+const AllTilesCount = 136;
+
 export class Validator {
-  static isValidAllTiles(tiles: 牌[]): boolean {
-    if (tiles.length !== 136) {
+  // 山の牌として正しいか：136枚で、番号が重ならない（136枚が1枚ずつある）
+  // 番号は 0〜135 しか作れないので、136枚で重ならなければ、34種4枚ずつ・赤3枚もそろっている
+  static isValidAllTiles(tiles: readonly 卓牌[]): boolean {
+    if (tiles.length !== AllTilesCount) {
       logger.error("tiles count is NOT 136");
       return false;
     }
 
-    const group = Object.groupBy(tiles, (t) => t);
-    if (!Validator.isValidFourByTileType(group)) {
-      const wrongs = Object.entries(group)
-        .filter(([, sameTiles]) => sameTiles.length !== 4)
-        .map(([tile]) => tile);
-      logger.error("count per tile type is NOT 4", wrongs);
-      return false;
-    }
-
-    if (Object.keys(group).length !== 34) {
-      logger.error("tile type count is NOT 34", group);
+    const duplicated = Validator.duplicatedIds(tiles);
+    if (duplicated.length > 0) {
+      logger.error("same tile appears twice", duplicated);
       return false;
     }
 
     return true;
   }
 
-  static isValidFourByTileType(group: { [key: string]: 牌[] }) {
-    return Object.keys(group).every((key) => group[key].length === 4);
+  // 2回以上出てくる番号
+  static duplicatedIds(tiles: readonly 卓牌[]): number[] {
+    const seen = new Set<number>();
+    const duplicated = new Set<number>();
+    for (const tile of tiles) {
+      if (seen.has(tile.id)) {
+        duplicated.add(tile.id);
+      }
+      seen.add(tile.id);
+    }
+    return [...duplicated];
   }
 
-  static isValidPlayerDrawTilesList(playerDrawTilesList: PlayerDrawTiles[], kingsTiles: 牌[]): boolean {
-    const tiles = playerDrawTilesList.flatMap((playerDrawTiles) => playerDrawTiles.hand.tiles.concat(playerDrawTiles.drawTiles)).concat(kingsTiles);
+  // チートモードで、配牌・ツモ牌・王牌を合わせたものに、同じ牌が2回出てこないか
+  static isValidPlayerDrawTilesList(playerDrawTilesList: PlayerDrawTiles[], kingsTiles: readonly 卓牌[]): boolean {
+    const tiles = playerDrawTilesList.flatMap((playerDrawTiles) => playerDrawTiles.toTiles()).concat(kingsTiles);
 
-    const group = Object.groupBy(tiles, (t) => t);
-    const wrong = Object.entries(group)
-      .filter(([, sameTiles]) => sameTiles.length !== 4)
-      .map(([tile]) => tile);
-    if (wrong.length > 0) {
-      throw new CustomError({
-        wrong: wrong.sort(),
-        group: group,
-      });
+    const duplicated = Validator.duplicatedIds(tiles);
+    if (duplicated.length > 0) {
+      throw new CustomError({ message: "同じ牌が2回出てくる", duplicated });
     }
 
     return true;

@@ -1,6 +1,7 @@
-import type { 牌, 面子like, 槓子like, 刻子like, 順子like, PlayerDirection, 数牌, 塔子like } from "../types/MahjongTypes.js";
+import type { 卓牌, 牌, 面子like, 槓子like, 刻子like, 順子like, PlayerDirection, 数牌, 塔子like } from "../types/MahjongTypes.js";
 import { CustomError } from "../lib/CustomError.js";
 import { Tile } from "./Tile.js";
+import { kindsOf, tableTilesFromKinds } from "./TableTile.js";
 import { PlayerDirectionNames } from "../constants.js";
 
 // 副露（鳴いた面子と暗槓）を、変わらないデータに写したもの。出来事（GameEvent）に載せたり、保存したりするのに使う
@@ -11,7 +12,11 @@ export type MeldSnapshot =
   | { readonly kind: "chi"; readonly tile: 数牌; readonly tatsu: 塔子like };
 
 export interface IMentsu {
+  // 種類の並び（ルールの判定に使う）
   get tiles(): 牌[];
+
+  // 面子をつくる卓の牌（実物の1枚ずつ）
+  get tableTiles(): readonly 卓牌[];
 
   status(): string;
 
@@ -24,13 +29,28 @@ export interface IMentsu {
 
 export abstract class Mentsu<T extends 面子like> implements IMentsu {
   protected _tiles: 牌[];
+  private readonly _tableTiles: readonly 卓牌[];
 
-  constructor(public mentsu: T) {
+  // tableTiles は、面子をつくる卓の牌。省略したら種類から仮の牌を作る（テストや、出来事から面子を作り直して表示するとき）
+  // 渡されたら、種類が面子と同じかを確かめる
+  constructor(
+    public mentsu: T,
+    tableTiles?: readonly 卓牌[]
+  ) {
     this._tiles = mentsu;
+    this._tableTiles = tableTiles ?? tableTilesFromKinds(mentsu);
+
+    if (Tile.sortTiles(kindsOf(this._tableTiles)).join() !== Tile.sortTiles(mentsu).join()) {
+      throw new CustomError({ message: "面子と卓の牌の種類が合わない", mentsu, tableTiles: this._tableTiles });
+    }
   }
 
   get tiles(): 牌[] {
     return this._tiles;
+  }
+
+  get tableTiles(): readonly 卓牌[] {
+    return this._tableTiles;
   }
 
   // 面子の表示。例: "ポン 🀄(🀄) 🀄 rd（対面から）"、"暗槓 🀫 🀃 🀃 🀫 nw"
@@ -104,11 +124,11 @@ const fromDirectionText = (direction: PlayerDirection): string => `（${PlayerDi
 export type MinKanKind = "daiminkan" | "kakan";
 
 abstract class KanMentsu extends Mentsu<槓子like> {
-  constructor(tile: 牌) {
+  constructor(tile: 牌, tableTiles?: readonly 卓牌[]) {
     const tiles = [tile, tile, tile, tile];
 
     if (Mentsu.isKanMentsu(tiles)) {
-      super(tiles);
+      super(tiles, tableTiles);
     } else {
       throw new CustomError(tiles);
     }
@@ -116,11 +136,11 @@ abstract class KanMentsu extends Mentsu<槓子like> {
 }
 
 abstract class KoutsuMentsu extends Mentsu<刻子like> {
-  constructor(tile: 牌) {
+  constructor(tile: 牌, tableTiles?: readonly 卓牌[]) {
     const tiles = [tile, tile, tile];
 
     if (Mentsu.isKoutsuMentsu(tiles)) {
-      super(tiles);
+      super(tiles, tableTiles);
     } else {
       throw new CustomError(tiles);
     }
@@ -129,8 +149,8 @@ abstract class KoutsuMentsu extends Mentsu<刻子like> {
 
 // 暗槓
 export class AnKanMentsu extends KanMentsu {
-  constructor(tile: 牌) {
-    super(tile);
+  constructor(tile: 牌, tableTiles?: readonly 卓牌[]) {
+    super(tile, tableTiles);
   }
 
   get kindName(): string {
@@ -178,10 +198,11 @@ export class AnKouMentsu extends KoutsuMentsu {
 export class ChiMentsu extends Mentsu<順子like> implements OpenMentsu {
   constructor(
     public readonly calledTile: 数牌,
-    public readonly tatsu: 塔子like
+    public readonly tatsu: 塔子like,
+    tableTiles?: readonly 卓牌[]
   ) {
     // タプルを展開して配列リテラルを作ると、[数牌, 数牌, 数牌] のタプル型になる
-    super([calledTile, ...tatsu]);
+    super([calledTile, ...tatsu], tableTiles);
   }
 
   toSnapshot(): MeldSnapshot {
@@ -213,9 +234,10 @@ export class ChiMentsu extends Mentsu<順子like> implements OpenMentsu {
 export class MinKouMentsu extends KoutsuMentsu implements OpenMentsu {
   constructor(
     public readonly calledTile: 牌,
-    public readonly fromPlayerDirection: PlayerDirection
+    public readonly fromPlayerDirection: PlayerDirection,
+    tableTiles?: readonly 卓牌[]
   ) {
-    super(calledTile);
+    super(calledTile, tableTiles);
   }
 
   get kindName(): string {
@@ -251,9 +273,10 @@ export class MinKanMentsu extends KanMentsu implements OpenMentsu {
   constructor(
     calledTile: 牌,
     fromPlayerDirection: PlayerDirection,
-    public readonly kind: MinKanKind = "daiminkan"
+    public readonly kind: MinKanKind = "daiminkan",
+    tableTiles?: readonly 卓牌[]
   ) {
-    super(calledTile);
+    super(calledTile, tableTiles);
 
     this._calledTile = calledTile;
     this._fromPlayerDirection = fromPlayerDirection;

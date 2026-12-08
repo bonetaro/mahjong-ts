@@ -1,44 +1,52 @@
 import { AnKanMentsu, type IMentsu } from "./Mentsu.js";
-import { type DrawTile, Tile, TileKinds } from "./Tile.js";
+import { Tile, TileKinds } from "./Tile.js";
+import { chooseOfKind, type DrawTile, kindsOf, parseTableTiles, someTileOf, sortTableTiles } from "./TableTile.js";
 import { CustomError } from "../lib/CustomError.js";
 import { SubShantenCalculator } from "../lib/calculator/ShantenCalculator.js";
-import type { 牌 } from "../types/MahjongTypes.js";
+import type { 卓牌, 牌 } from "../types/MahjongTypes.js";
 
+// 手牌。中身は卓の牌（1枚ずつ区別する）で持ち、ルールの判定には種類の並び（tiles）を渡す
 export class PlayerHand {
-  private _tiles: 牌[];
+  private _tiles: 卓牌[];
   private _openMentsuList: IMentsu[] = [];
   private _drawingTile: DrawTile | null = null;
 
   constructor(hand: PlayerHand);
   constructor(tile?: string);
-  constructor(tiles?: 牌[]);
-  constructor(something?: string | 牌[] | PlayerHand) {
+  constructor(tiles?: readonly 卓牌[]);
+  constructor(something?: string | readonly 卓牌[] | PlayerHand) {
     this._tiles = [];
 
-    if (Array.isArray(something)) {
-      const tiles: 牌[] = something;
-
-      if (tiles.length > 0 && tiles.length !== 13) {
-        throw new CustomError("hand tiles count must be 13", tiles);
-      }
-
-      this._tiles = tiles;
-    } else if (typeof something === "string") {
+    if (typeof something === "string") {
       this._tiles = PlayerHand.parse(something);
     } else if (something instanceof PlayerHand) {
-      this._tiles = [...something.tiles];
+      this._tiles = [...something.tableTiles];
       this.openMentsuList = [...something.openMentsuList];
       // drawTile は手牌に牌を足すので使わない。ツモ牌は上で写した手牌にすでに入っている
       this._drawingTile = something.drawingTile;
+    } else if (something !== undefined) {
+      if (something.length > 0 && something.length !== 13) {
+        throw new CustomError("hand tiles count must be 13", something);
+      }
+
+      this._tiles = [...something];
     }
   }
 
-  get tiles(): Array<牌> {
+  // 種類の並び（ルールの判定に使う）。呼ぶたびに作る写しなので、書き換えても手牌は変わらない
+  // 書き換えようとしたら型の誤りになるように、readonly にする。手牌を変えるのは、このクラスのメソッドだけ
+  get tiles(): readonly 牌[] {
+    return kindsOf(this._tiles);
+  }
+
+  // 卓の牌の並び（実物の1枚ずつ）
+  get tableTiles(): readonly 卓牌[] {
     return this._tiles;
   }
 
-  set tiles(tiles: Array<牌>) {
-    this._tiles = tiles;
+  // 卓の牌を入れ替える（判定のための手牌を作るときなど。枚数は確かめない）
+  setTableTiles(tiles: readonly 卓牌[]): void {
+    this._tiles = [...tiles];
   }
 
   get drawingTile(): DrawTile | null {
@@ -47,9 +55,17 @@ export class PlayerHand {
 
   // 牌をツモる。手牌に足し、ツモ牌として覚える
   // 代入（setter）の形だと、手牌が増えることが読み取れないので、何をするかわかる名前のメソッドにする
+  // 書き方（"1m"）から作ったツモ牌（テスト用）は、手牌と重ならない番号に振り直す
+  // 山から配る通常の流れでは番号は重ならない。テストで手牌を文字列から作ると、山の牌と番号が重なることがある（それは許す）
   drawTile(tile: DrawTile): void {
-    this._drawingTile = tile;
-    this.tiles.push(tile.tile);
+    const drawn = tile.withNumberAvoiding(this._tiles);
+    this._drawingTile = drawn;
+    this._tiles.push(drawn.tableTile);
+  }
+
+  // 牌を手牌に足す（配牌のとき）
+  addTiles(tiles: readonly 卓牌[]): void {
+    this._tiles.push(...tiles);
   }
 
   // 門前（鳴いていない）か。暗槓は鳴きではないので、暗槓だけなら門前のまま
@@ -103,63 +119,86 @@ export class PlayerHand {
     return `${Tile.toMojiArray(this.tiles.slice(0, -1))} | ${Tile.toMoji(this.drawingTile.tile)}`;
   }
 
-  static parse(tilesString: string): 牌[] {
-    // match は一致しないと（空文字など）null を返すので、空の配列にする
-    const strArray = tilesString.match(/.{2}/g) ?? [];
+  // 手牌の文字列（"1m2m0m…"。赤い5は 0）を卓の牌にする。13枚か、空でなければ例外
+  static parse(tilesString: string): 卓牌[] {
+    const tiles = parseTableTiles(tilesString);
 
-    if (!strArray.every((x) => Tile.isTile(x))) {
-      throw new CustomError({ tilesString, strArray });
+    if (tiles.length > 0 && tiles.length !== 13) {
+      throw new CustomError("hand tiles count must be 13", tilesString);
     }
 
-    if (strArray.length > 0 && strArray.length !== 13) {
-      throw new CustomError("hand tiles count must be 13", strArray);
-    }
-
-    return strArray.map((x) => Tile.toTile(x));
+    return tiles;
   }
 
-  discardTile(tile: 牌): void {
-    this.removeTile(tile);
+  // 牌を捨てる（どの1枚かは、まだ種類で選ぶ）。捨てた卓の牌を返す
+  // ツモった牌と同じ種類ならツモった牌を（ツモ切り）、そうでなければ赤でない牌を先に捨てる
+  discardTile(tile: 牌): 卓牌 {
+    const drawn = this._drawingTile?.tableTile;
+    const isDrawnInHand = drawn !== undefined && this._tiles.some((inHand) => inHand.id === drawn.id);
+    const discarded = drawn !== undefined && isDrawnInHand && drawn.kind === tile ? drawn : this.chooseTile(tile);
+
+    this.removeTableTile(discarded);
     this._drawingTile = null;
+    return discarded;
   }
 
+  // 種類ごとに1枚ずつ選んで取り除き、取り除いた卓の牌を返す（鳴き・カンのとき）。赤でない牌を先に使う
   // 先に全部あるか確かめてから取り除く。1枚でも足りなければ例外にし、手牌は変えない
-  removeTiles(tiles: 牌[]): void {
-    const restTiles = [...this.tiles];
+  removeTiles(tiles: readonly 牌[]): 卓牌[] {
+    const restTiles = [...this._tiles];
 
-    tiles.forEach((tile) => {
-      const index = restTiles.indexOf(tile);
-      if (index < 0) {
+    const removed = tiles.map((tile) => {
+      const chosen = chooseOfKind(restTiles, tile);
+      if (chosen === undefined) {
         throw new CustomError({ tile, removeTiles: tiles, handTiles: this.tiles });
       }
 
-      restTiles.splice(index, 1);
+      restTiles.splice(restTiles.indexOf(chosen), 1);
+      return chosen;
     });
 
-    this.tiles = restTiles;
+    this._tiles = restTiles;
+    return removed;
   }
 
-  removeTile(tile: 牌): void {
-    const index = this.tiles.indexOf(tile);
-    if (index < 0) {
+  removeTile(tile: 牌): 卓牌 {
+    const chosen = this.chooseTile(tile);
+    this.removeTableTile(chosen);
+    return chosen;
+  }
+
+  // この種類の牌を1枚選ぶ。なければ例外
+  private chooseTile(tile: 牌): 卓牌 {
+    const chosen = chooseOfKind(this._tiles, tile);
+    if (chosen === undefined) {
       throw new CustomError(tile);
     }
+    return chosen;
+  }
 
-    this.tiles.splice(index, 1);
+  // この1枚（番号で探す）を取り除く
+  private removeTableTile(tile: 卓牌): void {
+    const index = this._tiles.findIndex((inHand) => inHand.id === tile.id);
+    if (index < 0) {
+      throw new CustomError({ message: "手牌にない牌", tile });
+    }
+
+    this._tiles.splice(index, 1);
   }
 
   debugStatus() {
     return {
       tiles: this.tiles.join(""),
-      length: this.tiles.length,
+      length: this._tiles.length,
       emoji: Tile.toEmojiArray(this.tiles),
       moji2: Tile.toMojiArray(this.tiles),
       furo: this._openMentsuList.map((m) => m.status()).join("|"),
     };
   }
 
-  sortTiles(): Array<牌> {
-    return Tile.sortTiles(this.tiles);
+  // 手牌を並べる（種類の順、同じ種類なら赤を先）
+  sortTiles(): void {
+    this._tiles = sortTableTiles(this._tiles);
   }
 
   //シャンテン数（向聴数）を計算する
@@ -168,10 +207,11 @@ export class PlayerHand {
     return shanten;
   }
 
-  // この牌を足した手牌を、新しく作って返す（この手牌は変わらない）。ロンの判定と、ロンしたときの表示に使う
+  // この牌を足した手牌を、新しく作って返す（この手牌は変わらない）。ロンの判定に使う
+  // 判定のための手牌なので、足すのは仮の1枚（someTileOf）でよい
   withTile(tile: 牌): PlayerHand {
     const copy = new PlayerHand(this);
-    copy.tiles = [...copy.tiles, tile];
+    copy.setTableTiles([...copy.tableTiles, someTileOf(tile)]);
     return copy;
   }
 
@@ -193,7 +233,7 @@ export class PlayerHand {
   // この牌を足すと和了形になるか
   // 牌を足して和了を考えるのは、牌を捨てたあと（3n+1枚）の手だけ。打牌前（3n+2枚）の手に足すと、余分な1枚があっても和了形に見えてしまう
   canWinWith(tile: 牌): boolean {
-    if (this.tiles.length % 3 !== 1) {
+    if (this._tiles.length % 3 !== 1) {
       return false;
     }
 
@@ -204,7 +244,7 @@ export class PlayerHand {
   // 待ち牌を考えるのは、牌を捨てたあと（3n+1枚）の手だけ。打牌前（3n+2枚）は空を返す（canWinWith と同じ）
   // テンパイでなければ待ち牌はないので、34回の計算をせずに空を返す（他家が牌を捨てるたびに3人分を調べるため）
   waitingTiles(): 牌[] {
-    if (this.tiles.length % 3 !== 1 || this.calculateShanten() !== 0) {
+    if (this._tiles.length % 3 !== 1 || this.calculateShanten() !== 0) {
       return [];
     }
 

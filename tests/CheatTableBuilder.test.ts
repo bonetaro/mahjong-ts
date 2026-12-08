@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
 import { CheatTableBuilder } from "../src/lib/CheatTableBuilder.js";
+import { CheatTable } from "../src/models/GameTable.js";
 import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
-import { Tile } from "../src/models/Tile.js";
+import { AllTableTiles, tableTileOf } from "../src/models/TableTile.js";
 import type { FourMembers } from "../src/types/MahjongTypes.js";
 
 const playerDrawTilesList: FourMembers<PlayerDrawTiles> = [
@@ -22,7 +23,7 @@ test("CheatTableBuilder fillPlayerDrawTilesHand", () => {
   const builder = new CheatTableBuilder();
   expect(builder._baseCheatTable.washedTiles.length).toBe(136);
 
-  const originalTiles = Tile.sortTiles([...builder._baseCheatTable.washedTiles]);
+  const originalIds = builder._baseCheatTable.washedTiles.map((tile) => tile.id).toSorted((a, b) => a - b);
 
   playerDrawTilesList.forEach((playerDealedTiles, index) => {
     builder.setPlayerDrawTiles(playerDealedTiles, index);
@@ -40,9 +41,21 @@ test("CheatTableBuilder fillPlayerDrawTilesHand", () => {
   const restTiles = [...builder._baseCheatTable.washedTiles];
 
   // map は値を返すためのもの。牌を集めるだけなら flatMap で1つの配列にする
-  const dealtTiles = builder._playerDrawTilesList.flatMap((playerDrawTiles) => [...playerDrawTiles.hand.tiles, ...playerDrawTiles.drawTiles]);
+  const dealtTiles = builder._playerDrawTilesList.flatMap((playerDrawTiles) => playerDrawTiles.toTiles());
 
-  const tiles = Tile.sortTiles(dealtTiles.concat(restTiles));
+  // 配った牌と残りの牌を合わせると、もとの136枚がちょうど1枚ずつある
+  const ids = dealtTiles
+    .concat(restTiles)
+    .map((tile) => tile.id)
+    .toSorted((a, b) => a - b);
 
-  expect(tiles).toEqual(expect.arrayContaining(originalTiles));
+  expect(ids).toEqual(originalIds);
+});
+
+test("チートの山からは、同じ面（種類と赤）の牌をとる", () => {
+  // 並べ替えていない山では、5m の中で赤（16番）が先にある
+  const table = new CheatTable([...AllTableTiles]);
+
+  expect(table.takeTile(tableTileOf("5m")).red).toBe(false);
+  expect(table.takeTile(tableTileOf("0m")).red).toBe(true);
 });

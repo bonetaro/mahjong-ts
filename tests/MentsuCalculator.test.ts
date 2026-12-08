@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { KanCalculator } from "../src/lib/calculator/MentsuCalculator.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
+import { tableTilesFromKinds } from "../src/models/TableTile.js";
 import { Tile } from "../src/models/Tile.js";
 
 test("canAnkan is 1", () => {
@@ -19,7 +20,7 @@ test("canAnkan is 1", () => {
   tiles.push("1s"); // 12
   tiles.push("2s"); // 13
 
-  const hand = new PlayerHand(tiles.map((t) => Tile.toTile(t)));
+  const hand = new PlayerHand(tableTilesFromKinds(tiles.map((t) => Tile.toTile(t))));
   const calc = new KanCalculator(hand);
   const candidateTiles = calc.getAnkanCandidateTiles();
 
@@ -42,7 +43,7 @@ test("canAnkan is 2", () => {
   tiles.push("4m"); // 12
   tiles.push("2s"); // 13
 
-  const hand = new PlayerHand(tiles.map((t) => Tile.toTile(t)));
+  const hand = new PlayerHand(tableTilesFromKinds(tiles.map((t) => Tile.toTile(t))));
   const calc = new KanCalculator(hand);
   const result = calc.getAnkanCandidateTiles();
 
@@ -65,7 +66,7 @@ test("canAnkan is 3", () => {
   tiles.push("4m"); // 12
   tiles.push("rd"); // 13
 
-  const hand = new PlayerHand(tiles.map((t) => Tile.toTile(t)));
+  const hand = new PlayerHand(tableTilesFromKinds(tiles.map((t) => Tile.toTile(t))));
   const calc = new KanCalculator(hand);
   const candidateTiles = calc.getAnkanCandidateTiles();
 

@@ -211,7 +211,7 @@ export class Tile {
   }
 
   // 並べ替えた新しい配列を返す。toSorted は元の配列を書き換えない（sort は書き換える）
-  static sortTiles = (tiles: 牌[]): 牌[] => {
+  static sortTiles = (tiles: readonly 牌[]): 牌[] => {
     // 1つ目のキー：牌種（2文字目）の順
     const typeOrder = (x: 牌): number => Constants.TileTypeSort.indexOf(new Tile(x).type);
 
@@ -251,7 +251,7 @@ export class Tile {
     return `(${Tile.toPaddedEmoji(tile)})`;
   }
 
-  static toEmojiArray(values: Array<牌>): string {
+  static toEmojiArray(values: readonly 牌[]): string {
     return Tile.joinEmojis(values.map((v) => Tile.toEmoji(v)));
   }
 
@@ -284,7 +284,7 @@ export class Tile {
   }
 
   // 並びを保ったまま、続いている同じ種類の数牌をまとめて書く（例: "11112233449m 24s 7p"）。字牌は1枚ずつ書く
-  static toMojiArray(values: Array<牌>): string {
+  static toMojiArray(values: readonly 牌[]): string {
     const groups: string[] = [];
     let previous: 牌 | null = null;
 
@@ -357,24 +357,5 @@ export class DragonTile extends Tile {
     public readonly value: (typeof Constants.DragonChars)[number]
   ) {
     super(tile.tile);
-  }
-}
-
-export class DrawTile extends Tile {
-  constructor(
-    tile: 牌,
-    public readonly kingsTile = false
-  ) {
-    super(tile);
-  }
-}
-
-export class DiscardTile extends Tile {
-  constructor(
-    tile: 牌,
-    public reach = false,
-    public meld = false
-  ) {
-    super(tile);
   }
 }

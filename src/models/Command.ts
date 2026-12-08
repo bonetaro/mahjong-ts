@@ -2,6 +2,7 @@ import { AnKanMentsu, ChiMentsu, type IMentsu, MinKanMentsu, MinKouMentsu } from
 import type { GameRoundHand } from "./GameRoundHand.js";
 import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
 import { CustomError } from "../lib/CustomError.js";
+import type { DiscardTile } from "./TableTile.js";
 import type { PlayerDirection, 塔子like, 数牌, 牌 } from "../types/MahjongTypes.js";
 
 // コマンドの種類は、各クラスの kind（リテラル型）で見分ける。kind はクラスごとに一意
@@ -103,8 +104,8 @@ export class AnKanCommand extends BasePlayerCommand {
   }
 
   furo(): void {
-    this.who.hand.removeTiles([this.tile, this.tile, this.tile, this.tile]);
-    this.who.hand.openMentsuList.push(new AnKanMentsu(this.tile));
+    const tiles = this.who.hand.removeTiles([this.tile, this.tile, this.tile, this.tile]);
+    this.who.hand.openMentsuList.push(new AnKanMentsu(this.tile, tiles));
   }
 
   execute(roundHand: GameRoundHand): void {
@@ -142,9 +143,10 @@ export class KaKanCommand extends BasePlayerCommand {
     }
 
     // 加槓する牌を手牌から除く
-    this.who.hand.removeTile(this.tile);
+    const added = this.who.hand.removeTile(this.tile);
     // 加槓される明刻から鳴いた相手を取り出し、明槓子を作る（加槓でできたことを持たせる。槓子になったあとでは大明槓と見分けられない）
-    const minkanMentsu = new MinKanMentsu(this.tile, minkouMentsuList[0].fromPlayerDirection, "kakan");
+    const [minkou] = minkouMentsuList;
+    const minkanMentsu = new MinKanMentsu(this.tile, minkou.fromPlayerDirection, "kakan", [...minkou.tableTiles, added]);
     // ベースとなった明刻を除き、作成した明槓子をさらす
     this.who.hand.openMentsuList = [...openMentsuList.filter((mentsu) => !isBaseMinkou(mentsu)), minkanMentsu];
   }
@@ -176,6 +178,15 @@ export abstract class BaseOtherPlayersCommand extends BaseCommand {
 
   whomPlayer(roundHand: GameRoundHand): GameRoundHandPlayer {
     return roundHand.getPlayerByDirection(this.who, this.direction);
+  }
+
+  // 鳴かれる牌（牌を捨てた人の河の最後の牌）。この牌でなければ例外（手牌や河を変える前に確かめる）
+  protected calledDiscard(roundHand: GameRoundHand): DiscardTile {
+    const discard = this.whomPlayer(roundHand).discardTiles.at(-1);
+    if (discard === undefined || discard.tile !== this.tile) {
+      throw new CustomError({ message: "鳴く牌が、捨てた人の河の最後の牌ではない", tile: this.tile, discard });
+    }
+    return discard;
   }
 }
 
@@ -221,12 +232,13 @@ export class PonCommand extends BaseOtherPlayersCommand {
   }
 
   execute(roundHand: GameRoundHand): void {
-    this.who.hand.removeTiles([this.tile, this.tile]);
-    const minkouMentsu = new MinKouMentsu(this.tile, this.direction);
+    const called = this.calledDiscard(roundHand);
+    const own = this.who.hand.removeTiles([this.tile, this.tile]);
+    const minkouMentsu = new MinKouMentsu(this.tile, this.direction, [called.tableTile, ...own]);
     this.who.hand.openMentsuList.push(minkouMentsu);
 
     // 牌を捨てた人の捨て牌から取り除く（実際はflagをたてるだけ）
-    this.whomPlayer(roundHand).discardTiles.slice(-1)[0].meld = true;
+    called.meld = true;
 
     roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "pon", tile: this.tile, from: this.whomPlayer(roundHand).seat });
     roundHand.recordCall();
@@ -252,12 +264,13 @@ export class DaiMinKanCommand extends BaseOtherPlayersCommand {
   }
 
   execute(roundHand: GameRoundHand): void {
-    this.who.hand.removeTiles([this.tile, this.tile, this.tile]);
-    const minkanMentsu = new MinKanMentsu(this.tile, this.direction);
+    const called = this.calledDiscard(roundHand);
+    const own = this.who.hand.removeTiles([this.tile, this.tile, this.tile]);
+    const minkanMentsu = new MinKanMentsu(this.tile, this.direction, "daiminkan", [called.tableTile, ...own]);
     this.who.hand.openMentsuList.push(minkanMentsu);
 
     // 牌を捨てた人の捨て牌から取り除く（実際はflagをたてるだけ）
-    this.whomPlayer(roundHand).discardTiles.slice(-1)[0].meld = true;
+    called.meld = true;
 
     roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "daiminkan", tile: this.tile, from: this.whomPlayer(roundHand).seat });
     roundHand.recordCall();
@@ -287,13 +300,14 @@ export class ChiCommand extends BaseOtherPlayersCommand {
 
   execute(roundHand: GameRoundHand): void {
     // ポン・大明槓と同じく removeTiles を使う（手牌にない牌なら例外になり、手牌は変わらない）
-    this.who.hand.removeTiles(this._tiles);
+    const called = this.calledDiscard(roundHand);
+    const own = this.who.hand.removeTiles(this._tiles);
 
-    const chiMentsu = new ChiMentsu(this.tile, this._tiles);
+    const chiMentsu = new ChiMentsu(this.tile, this._tiles, [called.tableTile, ...own]);
     this.who.hand.openMentsuList.push(chiMentsu);
 
     // 牌を捨てた人の捨て牌から取り除く（実際はflagをたてるだけ）
-    this.whomPlayer(roundHand).discardTiles.slice(-1)[0].meld = true;
+    called.meld = true;
 
     roundHand.events.publish({ type: "melded", seat: this.who.seat, kind: "chi", tile: this.tile, from: this.whomPlayer(roundHand).seat });
     roundHand.recordCall();

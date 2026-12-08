@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { AnKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
-import { DrawTile } from "../src/models/Tile.js";
+import { DrawTile } from "../src/models/TableTile.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import { SevenPairsCalculator } from "../src/lib/calculator/SevenPairsCalculator.js";
 import { TerminalsAndHonorsCalculator } from "../src/lib/calculator/TerminalsAndHonorsCalculator.js";

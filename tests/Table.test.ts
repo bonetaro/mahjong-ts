@@ -8,16 +8,16 @@ test("table initialize tiles is 136", () => {
 
 test("table initialize tiles is 34 types ", () => {
   const tiles = GameTable.initializeTiles();
-  const group = Object.groupBy(tiles, (t) => t);
+  const group = Object.groupBy(tiles, (t) => t.kind);
 
   expect(Object.keys(group).length).toBe(34);
 });
 
 test("table initialize tiles is 4 tiles each type ", () => {
   const tiles = GameTable.initializeTiles();
-  const group = Object.groupBy(tiles, (t) => t);
+  const group = Object.groupBy(tiles, (t) => t.kind);
 
-  expect(Object.values(group).every((sameTiles) => sameTiles.length === 4)).toBe(true);
+  expect(Object.values(group).every((sameTiles) => sameTiles?.length === 4)).toBe(true);
 });
 
 // 洗牌（GameTable.shuffleTiles）
@@ -37,7 +37,8 @@ test("洗牌しても、牌の種類と枚数は変わらず、元の配列も�
 
   const shuffled = GameTable.shuffleTiles(tiles);
 
-  expect([...shuffled].sort()).toEqual([...original].sort());
+  const byId = (tiles: readonly { id: number }[]) => tiles.toSorted((a, b) => a.id - b.id);
+  expect(byId(shuffled)).toEqual(byId(original));
   expect(tiles).toEqual(original);
 });
 

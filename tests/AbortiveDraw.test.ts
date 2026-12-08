@@ -8,7 +8,7 @@ import { GameRoundHandPlayer } from "../src/models/GameRoundHandPlayer.js";
 import { AnKanMentsu, ChiMentsu, MinKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { Person } from "../src/models/Person.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
-import { DrawTile } from "../src/models/Tile.js";
+import { DrawTile } from "../src/models/TableTile.js";
 import { Turn } from "../src/models/Turn.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";

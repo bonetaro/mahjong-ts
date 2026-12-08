@@ -6,7 +6,7 @@ import { GameOption } from "../src/models/GameOption.js";
 import type { GameRoundHandPlayer } from "../src/models/GameRoundHandPlayer.js";
 import { Person } from "../src/models/Person.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
-import { DrawTile } from "../src/models/Tile.js";
+import { DrawTile } from "../src/models/TableTile.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 

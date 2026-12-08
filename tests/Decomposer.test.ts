@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { type Block, type Decomposition, decompose } from "../src/lib/yaku/Decomposer.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
+import { tableTilesFromKinds } from "../src/models/TableTile.js";
 import { Tile, TileKinds } from "../src/models/Tile.js";
 import type { 牌 } from "../src/types/MahjongTypes.js";
 
@@ -177,7 +178,7 @@ describe("面子分解の性質", () => {
     fc.assert(
       fc.property(hand14Arb, (tiles) => {
         const hand = new PlayerHand();
-        hand.tiles = [...tiles];
+        hand.setTableTiles(tableTilesFromKinds(tiles));
 
         expect(decompose(tiles, [], tiles[0]).length > 0).toBe(hand.calculateShanten() === -1);
       })

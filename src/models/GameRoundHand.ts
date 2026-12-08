@@ -1,6 +1,7 @@
-import type { FourMembers, PlayerDirection, PlayerIndex, 四風牌, 牌 } from "../types/MahjongTypes.js";
+import type { FourMembers, PlayerDirection, PlayerIndex, 卓牌, 四風牌, 牌 } from "../types/MahjongTypes.js";
 import { isPlayerIndex } from "../types/MahjongTypeGuards.js";
-import { DrawTile, Tile } from "./Tile.js";
+import { Tile } from "./Tile.js";
+import { DrawTile } from "./TableTile.js";
 import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
 import { GameTable } from "./GameTable.js";
 import { Turn } from "./Turn.js";
@@ -119,7 +120,7 @@ export class GameRoundHand {
     return `残り：${this.table.restTilesCount}牌 ドラ: ${doras}`;
   }
 
-  dealTiles(num: number): Array<牌> {
+  dealTiles(num: number): 卓牌[] {
     const tiles = [...Array(num)].map(() => this.table.pickTile());
     return tiles;
   }

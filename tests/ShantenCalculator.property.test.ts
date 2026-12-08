@@ -4,6 +4,7 @@ import { AddShantenCalculator, SubShantenCalculator } from "../src/lib/calculato
 import { SevenPairsCalculator } from "../src/lib/calculator/SevenPairsCalculator.js";
 import { TerminalsAndHonorsCalculator } from "../src/lib/calculator/TerminalsAndHonorsCalculator.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
+import { tableTilesFromKinds } from "../src/models/TableTile.js";
 import { Tile } from "../src/models/Tile.js";
 import type { 牌 } from "../src/types/MahjongTypes.js";
 
@@ -33,7 +34,7 @@ const isValidTiles = (tiles: 牌[]): boolean => {
 // 手牌の枚数は13枚とは限らない（打牌前の14枚も数える）。コンストラクタは13枚しか受け取らないので、tiles に入れる
 const shanten = (tiles: 牌[]): number => {
   const hand = new PlayerHand();
-  hand.tiles = [...tiles];
+  hand.setTableTiles(tableTilesFromKinds(tiles));
   return new SubShantenCalculator(hand).calculateShanten();
 };
 
@@ -149,11 +150,11 @@ describe("シャンテン数の性質", () => {
         expect(result).toBeGreaterThanOrEqual(0);
         expect(result).toBeLessThanOrEqual(6);
 
-        const sevenPairs = new SevenPairsCalculator(new PlayerHand([...hand])).calculateShanten();
+        const sevenPairs = new SevenPairsCalculator(new PlayerHand(tableTilesFromKinds(hand))).calculateShanten();
         expect(sevenPairs).toBeGreaterThanOrEqual(0);
         expect(sevenPairs).toBeLessThanOrEqual(6);
 
-        const kokushi = new TerminalsAndHonorsCalculator(new PlayerHand([...hand])).calculateShanten();
+        const kokushi = new TerminalsAndHonorsCalculator(new PlayerHand(tableTilesFromKinds(hand))).calculateShanten();
         expect(kokushi).toBeGreaterThanOrEqual(0);
         expect(kokushi).toBeLessThanOrEqual(13);
       })
@@ -165,8 +166,8 @@ describe("シャンテン数の性質", () => {
   test("引き算方式と足し算方式は、同じ値になる", () => {
     fc.assert(
       fc.property(handArb, (hand) => {
-        const sub = new SubShantenCalculator(new PlayerHand([...hand])).calculateShanten();
-        const add = new AddShantenCalculator(new PlayerHand([...hand])).calculateShanten();
+        const sub = new SubShantenCalculator(new PlayerHand(tableTilesFromKinds(hand))).calculateShanten();
+        const add = new AddShantenCalculator(new PlayerHand(tableTilesFromKinds(hand))).calculateShanten();
         expect(add).toBe(sub);
       })
     );

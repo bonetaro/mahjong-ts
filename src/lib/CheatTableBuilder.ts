@@ -1,8 +1,8 @@
 import { CheatTable, GameTable } from "../models/GameTable.js";
 import { PlayerHand } from "../models/PlayerHand.js";
 import { PlayerDrawTiles } from "../models/PlayerDrawTiles.js";
-import { Tile } from "../models/Tile.js";
-import type { FourMembers, 牌 } from "../types/MahjongTypes.js";
+import { notationOf, sortTableTiles } from "../models/TableTile.js";
+import type { FourMembers, 卓牌 } from "../types/MahjongTypes.js";
 import { CustomError } from "./CustomError.js";
 import { Validator } from "./Validator.js";
 
@@ -37,7 +37,7 @@ export class CheatTableBuilder {
     const allTiles = kingsTiles.concat(allPlayerDrawTiles);
 
     if (!Validator.isValidAllTiles(allTiles)) {
-      throw new CustomError({ length: allTiles.length.toString(), sortTiles: Tile.sortTiles(allTiles) });
+      throw new CustomError({ length: allTiles.length.toString(), sortTiles: sortTableTiles(allTiles).map(notationOf) });
     }
 
     const table = new CheatTable(allTiles);
@@ -45,21 +45,21 @@ export class CheatTableBuilder {
   }
 
   private aggretateAllPlayerDrawTiles(playerDrawTilesList: PlayerDrawTiles[]) {
-    const tiles: 牌[] = [];
+    const tiles: 卓牌[] = [];
 
     // 配牌時の4つずつ取ってくるツモ
     [...Array(3).keys()].forEach((count: number) => {
       playerDrawTilesList.forEach((playerDrawTiles) => {
         // 4枚とる処理
         [...Array(4).keys()].forEach((i: number) => {
-          tiles.push(playerDrawTiles.hand.tiles[i + count * 4]);
+          tiles.push(playerDrawTiles.hand.tableTiles[i + count * 4]);
         });
       });
     });
 
     // 配牌時の最後のツモ
     playerDrawTilesList.forEach((playerDrawTiles) => {
-      tiles.push(playerDrawTiles.hand.tiles[12]);
+      tiles.push(playerDrawTiles.hand.tableTiles[12]);
     });
 
     // 配牌が終わった後の順番にツモってくる牌
@@ -78,17 +78,12 @@ export class CheatTableBuilder {
   }
 
   setPlayerDrawTiles(playerDrawTiles: PlayerDrawTiles, index: number) {
-    // build() で足りない牌を埋めるときに中身を書き換えるので、呼び出し側（設定）のオブジェクトを書き換えないようにコピーして持つ
-    // PlayerHand を丸ごとコピーするコンストラクタはツモ牌が二重に入る不具合があるので、牌の配列から作り直す
-    this._playerDrawTilesList[index] = new PlayerDrawTiles(new PlayerHand([...playerDrawTiles.hand.tiles]), [...playerDrawTiles.drawTiles]);
-
-    // イカサマ配牌とツモ牌をテーブルの山から除く
-    playerDrawTiles.hand.tiles.forEach((tile) => {
-      this._baseCheatTable.removeTile(tile);
-    });
-    playerDrawTiles.drawTiles.forEach((tile) => {
-      this._baseCheatTable.removeTile(tile);
-    });
+    // イカサマ配牌とツモ牌を、テーブルの山から同じ面（種類と赤）の牌を抜き出して作り直す
+    // 指定された牌は、設定の文字列から作った牌で、番号は山とは関係ない。山の牌を使えば、番号が重ならない
+    // build() で足りない牌を埋めるときに中身を書き換えるので、呼び出し側（設定）のオブジェクトは書き換えない
+    const hand = playerDrawTiles.hand.tableTiles.map((tile) => this._baseCheatTable.takeTile(tile));
+    const drawTiles = playerDrawTiles.drawTiles.map((tile) => this._baseCheatTable.takeTile(tile));
+    this._playerDrawTilesList[index] = new PlayerDrawTiles(new PlayerHand(hand), drawTiles);
   }
 
   // PlayerDealedTilesの不十分な牌を補う

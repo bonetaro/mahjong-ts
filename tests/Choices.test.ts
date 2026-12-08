@@ -11,7 +11,7 @@ import { GameRoundHandPlayer } from "../src/models/GameRoundHandPlayer.js";
 import { ChiMentsu, MinKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { Person } from "../src/models/Person.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
-import { DrawTile } from "../src/models/Tile.js";
+import { DrawTile } from "../src/models/TableTile.js";
 import { situation } from "./helpers/Situation.js";
 import type { 牌 } from "../src/types/MahjongTypes.js";
 

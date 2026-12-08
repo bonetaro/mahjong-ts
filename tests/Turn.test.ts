@@ -5,7 +5,7 @@ import { Person } from "../src/models/Person.js";
 import { AnKanMentsu, MinKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import type { GameEvent } from "../src/models/GameEvent.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
-import { DrawTile } from "../src/models/Tile.js";
+import { DrawTile } from "../src/models/TableTile.js";
 import { Turn } from "../src/models/Turn.js";
 import type { TurnResult } from "../src/models/TurnResult.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";

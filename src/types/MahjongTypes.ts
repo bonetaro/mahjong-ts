@@ -91,3 +91,18 @@ export type FourMembers<T> = FixedLengthArray<T, 4>;
 export type PlayerIndex = (typeof Constants.PlayerIndexList)[number];
 
 export type PlayerDirection = (typeof Constants.PlayerDirectionList)[number];
+
+// ---- 卓の牌（136枚を1枚ずつ区別する） ----
+// ルールの判定（役・シャンテン数・待ちなど）は、上の 牌（34種）で行う。卓の牌は、山・手牌・河・副露の中で動く実物の1枚
+
+// 136枚の番号（0〜135）。種類の番号×4 + 何枚目か（天鳳の番号の振り方と同じ）
+// ただの number にすると、点数や枚数などほかの数と取り違えても型が通るので、専用の型（ブランド型）にする
+// 番号を作れるのは、136枚を作る所（TableTile.ts）だけにする
+export type 牌番号 = number & { readonly __brand: "牌番号" };
+
+// 赤ドラになりうる牌（各色の5）
+export type 五牌 = `5${数牌の色}`;
+
+// 卓の上の1枚。id で見分け、ルールの判定には kind（種類）を使う
+// 赤は5にしかないので、red が true なら kind は5、と型に書く（判別可能なユニオン）
+export type 卓牌 = { readonly id: 牌番号; readonly kind: 牌; readonly red: false } | { readonly id: 牌番号; readonly kind: 五牌; readonly red: true };

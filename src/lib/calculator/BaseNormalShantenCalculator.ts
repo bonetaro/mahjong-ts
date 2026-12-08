@@ -13,7 +13,7 @@ const SuitKindsCount = 27;
 type Blocks = { shuntsu: number; koutsu: number; pair: number; tatsu: number };
 
 // 手牌を「34種それぞれ何枚あるか」の配列にする
-const toCounts = (tiles: 牌[]): number[] => {
+const toCounts = (tiles: readonly 牌[]): number[] => {
   const counts = new Array<number>(TileKinds.length).fill(0);
   tiles.forEach((tile) => {
     counts[TileKinds.indexOf(tile)]++;

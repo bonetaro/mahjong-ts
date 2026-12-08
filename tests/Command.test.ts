@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
 import { AnKanCommand, ChiCommand, DaiMinKanCommand, KaKanCommand } from "../src/models/Command.js";
 import { ChiMentsu, MinKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
-import { DrawTile, Tile } from "../src/models/Tile.js";
+import { DrawTile, parseTableTiles } from "../src/models/TableTile.js";
+import { Tile } from "../src/models/Tile.js";
 import { Game } from "../src/models/Game.js";
 import { GameOption } from "../src/models/GameOption.js";
 import { Person } from "../src/models/Person.js";
@@ -107,7 +108,7 @@ test("加槓すると、もとのツモ牌を手牌に並べてから嶺上牌�
 
   // 5p をポン済みで、手牌に残っていた 5p を加槓する。ツモ牌の 1m は末尾にある
   playerA.hand = new PlayerHand();
-  playerA.hand.tiles = Tile.parse("2m3m4m6m7m8m5p9p9p1s");
+  playerA.hand.setTableTiles(parseTableTiles("2m3m4m6m7m8m5p9p9p1s"));
   playerA.hand.openMentsuList = [new MinKouMentsu("5p", "toTheLeft")];
   playerA.drawTile(new DrawTile("1m"));
 
