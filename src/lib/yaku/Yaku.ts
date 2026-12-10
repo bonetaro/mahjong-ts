@@ -28,6 +28,9 @@ export type WinInput = {
   readonly doras: readonly 牌[];
   // 裏ドラ（表示牌ではなく、ドラになる牌）。リーチしていなければ数えない
   readonly uraDoras: readonly 牌[];
+  // 赤ドラ（赤い5）の枚数。手牌・和了牌・副露のすべてで数える
+  // 赤かどうかは牌の1枚ごとの性質で、面子の分け方には関係しないので、牌の種類ではなく枚数で受け取る（数えるのは呼ぶ側）
+  readonly akaDora: number;
   // 山が残っていないときの和了か（最後の牌のツモ＝海底摸月、最後の捨て牌のロン＝河底撈魚）
   readonly lastTile: boolean;
   // 嶺上牌（カンのあとに王牌からツモる牌）でのツモ和了か
@@ -256,7 +259,9 @@ export type YakuResult = {
   readonly dora: number;
   // 裏ドラの数（リーチしていなければ0）
   readonly uraDora: number;
-  // 役の翻とドラ・裏ドラの合計（役満なら役の翻だけ）
+  // 赤ドラの数
+  readonly akaDora: number;
+  // 役の翻とドラ・裏ドラ・赤ドラの合計（役満なら役の翻だけ）
   readonly han: number;
   readonly fu: FuResult;
   readonly basicPoints: BasicPoints;
@@ -302,7 +307,7 @@ const judgeDecomposition = (context: YakuContext, dora: number, uraDora: number)
     return null;
   }
 
-  // 役満があれば、役満だけを数える（ふつうの役とドラは数えない）。違う役満が複数あれば複合する
+  // 役満があれば、役満だけを数える（ふつうの役とドラ・赤ドラは数えない）。違う役満が複数あれば複合する
   const yakuman = matched.filter((yaku) => yaku.yakuman);
   if (yakuman.length > 0) {
     const yaku = yakuman.map(({ name, han }) => ({ name, han }));
@@ -313,6 +318,7 @@ const judgeDecomposition = (context: YakuContext, dora: number, uraDora: number)
       yakuman: yakuman.length,
       dora: 0,
       uraDora: 0,
+      akaDora: 0,
       han,
       fu: calculateFu(context, false),
       basicPoints: basicPoints(han, 0, yakuman.length),
@@ -320,13 +326,23 @@ const judgeDecomposition = (context: YakuContext, dora: number, uraDora: number)
   }
 
   const yaku = matched.map(({ name, han, openHan }) => ({ name, han: context.menzen ? han : (openHan ?? han) }));
-  const han = sumHan(yaku) + dora + uraDora;
+  const han = sumHan(yaku) + dora + uraDora + context.akaDora;
   const fu = calculateFu(
     context,
     // 平和のツモは、ツモの2符を付けない
     matched.some((yaku) => yaku.name === PinfuName)
   );
-  return { decomposition: context.decomposition, yaku, yakuman: 0, dora, uraDora, han, fu, basicPoints: basicPoints(han, fu.total, 0) };
+  return {
+    decomposition: context.decomposition,
+    yaku,
+    yakuman: 0,
+    dora,
+    uraDora,
+    akaDora: context.akaDora,
+    han,
+    fu,
+    basicPoints: basicPoints(han, fu.total, 0),
+  };
 };
 
 const sumHan = (yaku: readonly { han: number }[]): number => yaku.reduce((sum, { han }) => sum + han, 0);

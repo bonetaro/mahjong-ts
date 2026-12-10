@@ -1,7 +1,7 @@
 import type { AbortiveDrawReason, HandResult } from "./HandSettlement.js";
 import type { FuResult } from "../lib/yaku/Fu.js";
 import type { Limit, WinPoints } from "../lib/yaku/Score.js";
-import type { MeldSnapshot } from "./Mentsu.js";
+import type { MeldSnapshot, TableMeld } from "./Mentsu.js";
 import type { PlayerIndex, 卓牌, 牌 } from "../types/MahjongTypes.js";
 
 // ゲームの出来事。モデルがイベントバスに流し、表示・ログ・牌譜などが購読する
@@ -32,6 +32,7 @@ export type WonYaku = {
   readonly yakuman: number;
   readonly dora: number;
   readonly uraDora: number;
+  readonly akaDora: number;
   readonly han: number;
 };
 
@@ -87,9 +88,10 @@ export type GameEvent =
   | ({
       readonly type: "won";
       readonly seat: PlayerIndex;
-      readonly tile: 牌;
-      readonly hand: readonly 牌[];
-      readonly melds: readonly MeldSnapshot[];
+      // 和了牌・手牌（和了牌を除く）・副露は卓の牌（赤い5を表示できるように）
+      readonly tile: 卓牌;
+      readonly hand: readonly 卓牌[];
+      readonly melds: readonly TableMeld[];
       readonly yaku: WonYaku;
       readonly score: WonScore;
       // 裏ドラ（ドラになる牌）。リーチした人の和了のときだけ見せる（リーチでなければ空）

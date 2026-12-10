@@ -8,7 +8,8 @@ import { arbitrate, type MeldChoice } from "./Arbiter.js";
 import type { OtherPlayersChoice, PlayerInput } from "./PlayerInput.js";
 import { Tile } from "./Tile.js";
 import { OtherPlayersTurnResult, PlayerTurnResult, type TurnResult } from "./TurnResult.js";
-import type { 牌 } from "../types/MahjongTypes.js";
+import { notationOf } from "./TableTile.js";
+import type { 卓牌, 牌 } from "../types/MahjongTypes.js";
 
 /**
  * プレイヤーが牌を積もって、捨てる => ほかのプレイヤーがアクションするまでの一連の流れ
@@ -75,7 +76,7 @@ export class Turn {
 
   // 牌を捨てたプレイヤーに対するアクション（その牌を鳴いて捨てた牌をさらに鳴くアクションも含まれる）
   // 大明槓のあとの嶺上開花（ツモ和了）や槍槓で終わることもあるので、結果は手番のプレイヤーの結果のこともある
-  otherPlayersTurn = async (playerDiscardTile: 牌): Promise<TurnResult> => {
+  otherPlayersTurn = async (playerDiscardTile: 卓牌): Promise<TurnResult> => {
     let discardTile = playerDiscardTile;
 
     while (true) {
@@ -124,7 +125,7 @@ export class Turn {
           this.roundHand.executeCommand(otherPlayerCommand);
           const discardCommand = await this.decideDiscardAfterCall();
           this.roundHand.executeCommand(discardCommand);
-          discardTile = discardCommand.tile;
+          discardTile = discardCommand.tableTile;
 
           // 捨てた牌に対し、ほかのプレイヤーにアクションをさせるために、whileループを繰り返す
           continue;
@@ -168,16 +169,18 @@ export class Turn {
   private async decideChankanCommand(command: Commands.AnKanCommand | Commands.KaKanCommand): Promise<Commands.ChankanRonCommand | null> {
     const kanPlayer = command.who;
     const otherPlayers = this.roundHand.players.filter((player) => player.id !== kanPlayer.id);
-    const list = listChankanChoices(kanPlayer, otherPlayers, command.tile, command.kind, this.roundHand.situation);
+    // 奪われる牌は、カンに使う手牌の1枚（カンと同じ選び方。赤でない牌が先）
+    const robbedTile = kanPlayer.hand.chooseTile(command.tile);
+    const list = listChankanChoices(kanPlayer, otherPlayers, robbedTile, command.kind, this.roundHand.situation);
 
-    const answers = await this.askOtherPlayers(command.tile, list);
+    const answers = await this.askOtherPlayers(robbedTile, list);
     this.recordPassedRons(list, answers);
 
     // 槍槓の選択肢はロンと何もしないだけなので、鳴きにはならない
     const arbitration = arbitrate(answers);
     switch (arbitration.kind) {
       case "ron":
-        return new Commands.ChankanRonCommand(arbitration.winners, kanPlayer, command.tile);
+        return new Commands.ChankanRonCommand(arbitration.winners, kanPlayer, robbedTile);
       case "triple-ron":
         this.roundHand.abortiveDrawEnd("triple-ron");
         return null;
@@ -198,7 +201,7 @@ export class Turn {
   }
 
   // 選べるものがある人に、1人ずつ聞く（打牌者に近い人から）。選んだものが、その人の一覧にあるかを確かめる
-  private async askOtherPlayers(tile: 牌, list: OtherPlayerChoices[]): Promise<OtherPlayersChoice[]> {
+  private async askOtherPlayers(tile: 卓牌, list: OtherPlayerChoices[]): Promise<OtherPlayersChoice[]> {
     const answers: OtherPlayersChoice[] = [];
     for (const { player, choices } of list) {
       const answer = await this.input.chooseOtherPlayerAction(this.roundHand, player, tile, choices);
@@ -220,14 +223,14 @@ export class Turn {
 
   // 他家に1人ずつ聞き、調停役が決めたものをコマンドにする
   // ronOnly は、ロンされなければ途中流局になる打牌か（鳴きは選択肢に出ない）
-  private async decideOtherPlayersCommand(discardTile: 牌, ronOnly: boolean): Promise<Commands.OtherPlayersCommand> {
+  private async decideOtherPlayersCommand(discardTile: 卓牌, ronOnly: boolean): Promise<Commands.OtherPlayersCommand> {
     const currentPlayer = this.roundHand.currentPlayer;
     const otherPlayers = this.roundHand.players.filter((player) => player.id !== currentPlayer.id);
     const list = listOtherPlayersChoices(currentPlayer, otherPlayers, discardTile, this.roundHand.situation, ronOnly);
 
     // 誰も「何もしない」しか選べないなら、聞かずに進める（河やほかのプレイヤーの表示も出さない）
     if (list.length === 0) {
-      logger.debug(`${discardTile}に対して、誰もアクションできないので次へ進みます`);
+      logger.debug(`${notationOf(discardTile)}に対して、誰もアクションできないので次へ進みます`);
       return new Commands.NothingCommand();
     }
 
@@ -245,7 +248,8 @@ export class Turn {
         this.roundHand.abortiveDrawEnd("triple-ron");
         return new Commands.NothingCommand();
       case "meld":
-        return this.meldCommand(arbitration.choice, discardTile);
+        // 鳴きのコマンドは、まだ種類で牌を選ぶ（赤ドラ④で卓の牌にする）
+        return this.meldCommand(arbitration.choice, discardTile.kind);
       default:
         return Helper.assertNever(arbitration);
     }
@@ -269,10 +273,10 @@ export class Turn {
 }
 
 // 手番のプレイヤーが捨てた牌（打牌かリーチの宣言牌）。和了でない手番の結果は、どちらかのはず
-const discardedTileOf = (result: TurnResult): 牌 => {
+const discardedTileOf = (result: TurnResult): 卓牌 => {
   const command = result.command;
   if (command.kind === "discard" || command.kind === "riichi") {
-    return command.tile;
+    return command.tableTile;
   }
   throw new CustomError(result);
 };

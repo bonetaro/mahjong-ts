@@ -78,8 +78,9 @@ export class GameRoundHandPlayer {
    * ツモなら和了牌は手牌に入っている（ツモ牌）。ロンなら手牌に足して考える
    * ドラは役の有無に関係しないので、和了できるかを確かめるだけなら省略してよい
    */
-  judgeWin(winningTile: 牌, method: "tsumo" | "ron", situation: HandSituation): YakuResult | null {
-    const tiles = method === "tsumo" ? this.hand.tiles : [...this.hand.tiles, winningTile];
+  // winningTile は和了牌（卓の牌）。ツモなら手牌に入っているツモ牌、ロンなら捨てられた牌（槍槓ならカンする牌）
+  judgeWin(winningTile: 卓牌, method: "tsumo" | "ron", situation: HandSituation): YakuResult | null {
+    const tiles = method === "tsumo" ? this.hand.tiles : [...this.hand.tiles, winningTile.kind];
 
     // 和了の枚数（3n+2枚）でなければ和了形ではない（打牌前の手に、捨て牌を足して考えたときなど）
     if (tiles.length % 3 !== 2) {
@@ -89,7 +90,7 @@ export class GameRoundHandPlayer {
     return judgeYaku({
       tiles,
       melds: this.hand.openMentsuList.map((mentsu) => mentsu.toSnapshot()),
-      winningTile,
+      winningTile: winningTile.kind,
       method,
       seatWind: this.seatWind,
       roundWind: situation.roundWind,
@@ -99,10 +100,17 @@ export class GameRoundHandPlayer {
       firstTurn: this.isFirstTurn(situation),
       doras: situation.doras,
       uraDoras: situation.uraDoras,
+      akaDora: this.countAkaDora(winningTile, method),
       lastTile: situation.restTilesCount === 0,
       rinshan: method === "tsumo" && this.hand.drawingTile?.kingsTile === true,
       chankan: method === "ron" && situation.chankan,
     });
+  }
+
+  // 赤ドラ（赤い5）の枚数。手牌（ツモなら和了牌も入っている）・副露・ロンの和了牌の卓の牌で数える
+  private countAkaDora(winningTile: 卓牌, method: "tsumo" | "ron"): number {
+    const tiles = [...this.hand.tableTiles, ...this.hand.openMentsuList.flatMap((mentsu) => mentsu.tableTiles), ...(method === "ron" ? [winningTile] : [])];
+    return tiles.filter((tile) => tile.red).length;
   }
 
   // フリテンならロンできない（ツモ和了はできる）

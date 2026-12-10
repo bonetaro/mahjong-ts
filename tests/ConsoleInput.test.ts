@@ -68,10 +68,21 @@ describe("ConsoleInput", () => {
     const choices: OtherPlayersChoice[] = [{ kind: "nothing" }, { kind: "ron", who: south }, { kind: "pon", who: south }];
     mockedSelect.mockResolvedValue("1");
 
-    const choice = await input.chooseOtherPlayerAction(roundHand, south, "ew", choices);
+    const choice = await input.chooseOtherPlayerAction(roundHand, south, tableTileOf("ew"), choices);
 
     expect(choice).toBe(choices[1]);
     expect(shownNames()).toEqual(["何もしない", "ロン", "ポン"]);
+  });
+
+  test("他家に聞くときは、捨てられた牌（赤い5なら赤い字）を見せる", async () => {
+    forceColor();
+    const { input, roundHand } = createRoundHand();
+    const south = roundHand.players[1];
+    mockedSelect.mockResolvedValue("0");
+
+    await input.chooseOtherPlayerAction(roundHand, south, tableTileOf("0m"), [{ kind: "nothing" }, { kind: "ron", who: south }]);
+
+    expect(mockedSelect.mock.calls[0][0].message.endsWith(`${red("🀋")} (${red("5m")})に対して、どうしますか`)).toBe(true);
   });
 
   test("手番の選択も、一覧から選ばれたものを返す", async () => {

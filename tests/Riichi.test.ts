@@ -100,7 +100,7 @@ describe("リーチの選択肢", () => {
     const south = riichiPlayer("1m2m3m4m5m6m9p9p9pewewrdrd", "nw", 1);
     const others = [south, createPlayer(2, "1m4m7m2p5p8p3s6s9sewswwwnw"), createPlayer(3, "1m4m7m2p5p8p3s6s9sewswwwnw")];
 
-    const list = listOtherPlayersChoices(discarder, others, "rd", situation());
+    const list = listOtherPlayersChoices(discarder, others, tableTileOf("rd"), situation());
 
     expect(list.map(({ player, choices }) => [player.seat, choices.map((choice) => choice.kind)])).toEqual([[1, ["nothing", "ron"]]]);
   });
@@ -110,7 +110,7 @@ describe("リーチの選択肢", () => {
     // 南家は東の単騎待ち。南家・東場なので、東の対子は役にならない
     const south = riichiPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "nw", 1);
 
-    expect(listOtherPlayersChoices(discarder, [south], "ew", situation())[0].choices).toContainEqual({ kind: "ron", who: south });
+    expect(listOtherPlayersChoices(discarder, [south], tableTileOf("ew"), situation())[0].choices).toContainEqual({ kind: "ron", who: south });
   });
 });
 
@@ -246,7 +246,7 @@ test("リーチの宣言牌を捨てた次の手番で暗槓し、国士無双�
   east.declareRiichi(handTile(east.hand, "ew"), false);
   south.hand = new PlayerHand("9m1p9p1s9sewswwwnwwdgdrdrd");
 
-  roundHand.ronEnd(new ChankanRonCommand([south], east, "1m"));
+  roundHand.ronEnd(new ChankanRonCommand([south], east, tableTileOf("1m")));
 
   expect(east.isRiichi).toBe(true);
 });

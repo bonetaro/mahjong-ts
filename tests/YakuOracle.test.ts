@@ -263,6 +263,9 @@ const compareWithLibrary = ({ tiles, melds, situation }: { tiles: 牌[]; melds: 
     firstTurn,
     doras: doraIndicators.map((tile) => Tile.nextTile(tile)),
     uraDoras: uraIndicators.map((tile) => Tile.nextTile(tile)),
+    // 赤ドラは比べない。ライブラリ（riichi-score 3.0.0）は赤い5（"0m"）を5と同じ牌として扱わないところがあり
+    // （ドラに数えない、副露の赤い5で三色同順を見落とす、など）、天鳳と結果が違う。赤ドラは tests/AkaDora.test.ts で確かめる
+    akaDora: 0,
     lastTile,
     rinshan,
     chankan,

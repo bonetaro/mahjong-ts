@@ -17,7 +17,7 @@ import type { GameRoundHandPlayer } from "../src/models/GameRoundHandPlayer.js";
 import { MinKouMentsu } from "../src/models/Mentsu.js";
 import { Person } from "../src/models/Person.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
-import { DrawTile } from "../src/models/TableTile.js";
+import { DrawTile, tableTileOf } from "../src/models/TableTile.js";
 import { PlayerTurnResult } from "../src/models/TurnResult.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
@@ -204,7 +204,7 @@ describe("一発", () => {
     drawAndDiscard(roundHand, east, "nw");
     drawAndRiichi(roundHand, south, "nw");
 
-    roundHand.ronEnd(new ChankanRonCommand([south], east, "1m"));
+    roundHand.ronEnd(new ChankanRonCommand([south], east, tableTileOf("1m")));
 
     expect(wonYaku()).toEqual(["ダブル立直", "一発", "槍槓"]);
   });

@@ -7,7 +7,7 @@ import type { GameRoundHandPlayer } from "../src/models/GameRoundHandPlayer.js";
 import { AnKanMentsu, type IMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { Person } from "../src/models/Person.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
-import { DrawTile } from "../src/models/TableTile.js";
+import { DrawTile, tableTileOf } from "../src/models/TableTile.js";
 import { OtherPlayersTurnResult, PlayerTurnResult } from "../src/models/TurnResult.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
@@ -201,7 +201,7 @@ describe("和了の結果と出来事", () => {
     west.drawTile(new DrawTile("1m"));
     roundHand.executeCommand(new DiscardCommand(west, handTile(west.hand, "1m")));
 
-    roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand([south], west, "1m")));
+    roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand([south], west, tableTileOf("1m"))));
 
     expect(roundHand.result).toMatchObject({ kind: "ron", from: west.seat, wins: [{ winner: south.seat, pao: east.seat }] });
   });

@@ -7,7 +7,7 @@ import { AnKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { Person } from "../src/models/Person.js";
 import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
-import { DrawTile } from "../src/models/TableTile.js";
+import { DrawTile, tableTileOf } from "../src/models/TableTile.js";
 import type { FourMembers } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { TsumogiriInput } from "./helpers/TsumogiriInput.js";
@@ -40,7 +40,7 @@ test("役がないのに和了の結果なら、例外が出る（和了の選�
   // 東の単騎待ち。南家なので、東の対子は役にならない
   playerB.hand = new PlayerHand("1m2m3m4m5m6m1p2p3p7s8s9sew");
 
-  expect(() => roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand([playerB], playerA, "ew")))).toThrow("役がないのに和了した");
+  expect(() => roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand([playerB], playerA, tableTileOf("ew"))))).toThrow("役がないのに和了した");
 });
 
 test("和了の出来事の役には、ドラも数える（副露していなければ手牌の中のドラ）", () => {
@@ -75,7 +75,7 @@ test("ロン和了の結果なら、局を終えられる（例外が出ない�
 
   // Bさんが、上家のAさんが捨てた東でロンする（白の刻子があるので役牌）
   playerB.hand = new PlayerHand("1s2s3s4s5s6s7s8s9swdwdwdew");
-  expect(() => roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand([playerB], playerA, "ew")))).not.toThrow();
+  expect(() => roundHand.playerWinEnd(new OtherPlayersTurnResult(new RonCommand([playerB], playerA, tableTileOf("ew"))))).not.toThrow();
 });
 
 test("和了ではない結果なら、例外が出る", () => {

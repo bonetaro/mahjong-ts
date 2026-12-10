@@ -10,6 +10,10 @@ export type MeldSnapshot =
   | { readonly kind: "pon" | "daiminkan" | "kakan"; readonly tile: 牌; readonly from: PlayerDirection }
   | { readonly kind: "chi"; readonly tile: 数牌; readonly tatsu: 塔子like };
 
+// 副露のデータに、面子をつくる卓の牌（鳴いた牌が先）を足したもの。出来事（和了）に載せ、赤い5を表示できるようにする
+// 交差型なので、そのまま MeldSnapshot としても使える（役の判定などは種類だけを見る）
+export type TableMeld = MeldSnapshot & { readonly tableTiles: readonly 卓牌[] };
+
 export interface IMentsu {
   // 種類の並び（ルールの判定に使う）
   get tiles(): 牌[];
@@ -18,6 +22,7 @@ export interface IMentsu {
   get tableTiles(): readonly 卓牌[];
 
   toSnapshot(): MeldSnapshot;
+  toTableMeld(): TableMeld;
 }
 
 export abstract class Mentsu<T extends 面子like> implements IMentsu {
@@ -47,6 +52,11 @@ export abstract class Mentsu<T extends 面子like> implements IMentsu {
   }
 
   abstract toSnapshot(): MeldSnapshot;
+
+  // データに、卓の牌を足したもの
+  toTableMeld(): TableMeld {
+    return { ...this.toSnapshot(), tableTiles: this.tableTiles };
+  }
 
   static isKanMentsu(values: unknown[]): values is 槓子like {
     return values.length === 4 && values.every((v) => Tile.isTile(v)) && values.every((v) => v === values[0]);

@@ -8,7 +8,7 @@ import { GameRoundHandPlayer } from "../src/models/GameRoundHandPlayer.js";
 import { AnKanMentsu, ChiMentsu, MinKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { Person } from "../src/models/Person.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
-import { DrawTile } from "../src/models/TableTile.js";
+import { DrawTile, tableTileOf } from "../src/models/TableTile.js";
 import { Turn } from "../src/models/Turn.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
@@ -116,7 +116,7 @@ describe("四風連打", () => {
       discardBy(roundHand, player, "ew");
     }
 
-    const result = await turn.otherPlayersTurn("ew");
+    const result = await turn.otherPlayersTurn(tableTileOf("ew"));
 
     expect(result.command.kind).toBe("nothing");
     expect(roundHand.result).toEqual({ kind: "abortive-draw", reason: "four-winds" });
@@ -132,7 +132,7 @@ describe("四風連打", () => {
       discardBy(roundHand, player, tiles[index]);
     });
 
-    await turn.otherPlayersTurn(tiles[3]);
+    await turn.otherPlayersTurn(tableTileOf(tiles[3]));
 
     expect(roundHand.isEnded).toBe(false);
   });
@@ -144,7 +144,7 @@ describe("四風連打", () => {
       discardBy(roundHand, player, "ew");
     }
 
-    await turn.otherPlayersTurn("ew");
+    await turn.otherPlayersTurn(tableTileOf("ew"));
 
     expect(roundHand.isEnded).toBe(false);
   });
@@ -156,7 +156,7 @@ describe("四風連打", () => {
       discardBy(roundHand, player, "ew");
     }
 
-    await turn.otherPlayersTurn("ew");
+    await turn.otherPlayersTurn(tableTileOf("ew"));
 
     expect(roundHand.isEnded).toBe(false);
   });
@@ -180,7 +180,7 @@ describe("四家立直", () => {
   test("4人目のリーチの宣言牌が通ったら、流局", async () => {
     const { roundHand, turn, abortiveDraws } = fourRiichi("wd");
 
-    await turn.otherPlayersTurn("wd");
+    await turn.otherPlayersTurn(tableTileOf("wd"));
 
     expect(roundHand.result).toEqual({ kind: "abortive-draw", reason: "four-riichi" });
     expect(abortiveDraws()).toEqual([{ type: "abortive-draw", reason: "four-riichi" }]);
@@ -194,7 +194,7 @@ describe("四家立直", () => {
     }
     discardBy(roundHand, players[3], "wd");
 
-    await turn.otherPlayersTurn("wd");
+    await turn.otherPlayersTurn(tableTileOf("wd"));
 
     expect(roundHand.isEnded).toBe(false);
   });
@@ -205,7 +205,7 @@ describe("四家立直", () => {
     // 東・南・西の3人ともロンできる（聞く順は 東 → 南 → 西）
     input.otherPlayersActions.push({ kind: "ron", who: east }, { kind: "nothing" }, { kind: "nothing" });
 
-    roundHand.playerWinEnd(await turn.otherPlayersTurn("sw"));
+    roundHand.playerWinEnd(await turn.otherPlayersTurn(tableTileOf("sw")));
 
     expect(roundHand.result).toMatchObject({ kind: "ron", from: north.seat, wins: [{ winner: east.seat }] });
     expect(abortiveDraws()).toEqual([]);
@@ -217,7 +217,7 @@ describe("四家立直", () => {
     const [east, south, west, north] = players;
     input.otherPlayersActions.push({ kind: "ron", who: east }, { kind: "ron", who: south }, { kind: "ron", who: west });
 
-    await turn.otherPlayersTurn("sw");
+    await turn.otherPlayersTurn(tableTileOf("sw"));
 
     expect(roundHand.result).toEqual({ kind: "abortive-draw", reason: "triple-ron" });
     expect(abortiveDraws()).toEqual([{ type: "abortive-draw", reason: "triple-ron" }]);
@@ -228,7 +228,7 @@ describe("四家立直", () => {
     const { input, roundHand, turn } = fourRiichi("sw");
     input.otherPlayersActions.push({ kind: "nothing" }, { kind: "nothing" }, { kind: "nothing" });
 
-    await turn.otherPlayersTurn("sw");
+    await turn.otherPlayersTurn(tableTileOf("sw"));
 
     expect(roundHand.result).toEqual({ kind: "abortive-draw", reason: "four-riichi" });
     expect(input.isFinished).toBe(true);
@@ -256,7 +256,7 @@ describe("四開槓", () => {
     // 他家の答えを用意していないので、ポンが選択肢に出れば聞かれて例外になる
     const { roundHand, turn, abortiveDraws } = afterKans({ east: 3, south: 1 });
 
-    await turn.otherPlayersTurn("9p");
+    await turn.otherPlayersTurn(tableTileOf("9p"));
 
     expect(roundHand.result).toEqual({ kind: "abortive-draw", reason: "four-kans" });
     expect(abortiveDraws()).toEqual([{ type: "abortive-draw", reason: "four-kans" }]);
@@ -266,7 +266,7 @@ describe("四開槓", () => {
     const { input, roundHand, turn } = afterKans({ east: 4, south: 0 });
     input.otherPlayersActions.push({ kind: "nothing" });
 
-    await turn.otherPlayersTurn("9p");
+    await turn.otherPlayersTurn(tableTileOf("9p"));
 
     expect(roundHand.isEnded).toBe(false);
     expect(input.isFinished).toBe(true);
@@ -276,7 +276,7 @@ describe("四開槓", () => {
     const { input, roundHand, turn } = afterKans({ east: 2, south: 1 });
     input.otherPlayersActions.push({ kind: "nothing" });
 
-    await turn.otherPlayersTurn("9p");
+    await turn.otherPlayersTurn(tableTileOf("9p"));
 
     expect(roundHand.isEnded).toBe(false);
   });
@@ -289,7 +289,7 @@ describe("四開槓", () => {
     discardBy(roundHand, players[0], "8p");
     input.otherPlayersActions.push({ kind: "ron", who: west });
 
-    roundHand.playerWinEnd(await turn.otherPlayersTurn("8p"));
+    roundHand.playerWinEnd(await turn.otherPlayersTurn(tableTileOf("8p")));
 
     expect(roundHand.result).toMatchObject({ kind: "ron", wins: [{ winner: west.seat }] });
     expect(abortiveDraws()).toEqual([]);
@@ -335,7 +335,8 @@ describe("カンは4回まで", () => {
   test("4回カンした後は、大明槓が選択肢に出ない（ポンは出る）", () => {
     const discarder = createPlayer(0, plainHand);
     const other = createPlayer(1, "9p9p9p1m2m3m4m5m6m7m8m9m1s");
-    const kinds = (kanCount: number) => listOtherPlayersChoices(discarder, [other], "9p", situation({ kanCount }))[0].choices.map((choice) => choice.kind);
+    const kinds = (kanCount: number) =>
+      listOtherPlayersChoices(discarder, [other], tableTileOf("9p"), situation({ kanCount }))[0].choices.map((choice) => choice.kind);
 
     expect(kinds(3)).toEqual(["nothing", "pon", "daiminkan"]);
     expect(kinds(4)).toEqual(["nothing", "pon"]);
@@ -347,7 +348,7 @@ describe("カンは4回まで", () => {
     const south = createPlayer(1, "7s7s1m2m3m4m5m6m7m8m9m1s2s");
     const west = createPlayer(2, "1p2p3p4p5p6p7p8p9p1s1s5s6s");
     const kinds = (ronOnly: boolean) =>
-      listOtherPlayersChoices(discarder, [south, west], "7s", situation(), ronOnly).map(({ player, choices }) => [
+      listOtherPlayersChoices(discarder, [south, west], tableTileOf("7s"), situation(), ronOnly).map(({ player, choices }) => [
         player.seat,
         choices.map((choice) => choice.kind),
       ]);

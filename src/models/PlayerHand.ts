@@ -124,8 +124,8 @@ export class PlayerHand {
     return chosen;
   }
 
-  // この種類の牌を1枚選ぶ。なければ例外
-  private chooseTile(tile: 牌): 卓牌 {
+  // この種類の牌を1枚選ぶ（赤でない牌が先）。なければ例外。カンで使う牌と、槍槓で奪われる牌を同じ選び方にする
+  chooseTile(tile: 牌): 卓牌 {
     const chosen = chooseOfKind(this._tiles, tile);
     if (chosen === undefined) {
       throw new CustomError(tile);

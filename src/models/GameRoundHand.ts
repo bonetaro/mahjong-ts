@@ -1,7 +1,7 @@
 import type { FourMembers, PlayerDirection, PlayerIndex, 卓牌, 四風牌, 牌 } from "../types/MahjongTypes.js";
 import { isPlayerIndex } from "../types/MahjongTypeGuards.js";
 import { Tile } from "./Tile.js";
-import { DrawTile } from "./TableTile.js";
+import { DrawTile, notationOf } from "./TableTile.js";
 import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
 import { GameTable } from "./GameTable.js";
 import { Turn } from "./Turn.js";
@@ -258,19 +258,18 @@ export class GameRoundHand {
     }
 
     // 和了牌（ツモ牌）は手牌に入っているので、除いた手牌を載せる
-    const hand = [...winner.hand.tiles];
-    hand.splice(hand.lastIndexOf(drawingTile.tile), 1);
+    const hand = winner.hand.tableTiles.filter((tile) => tile.id !== drawingTile.tableTile.id);
 
-    const { yaku, score } = this.judgeWinningScore(winner, drawingTile.tile, "tsumo");
+    const { yaku, score } = this.judgeWinningScore(winner, drawingTile.tableTile, "tsumo");
     this._result = { kind: "tsumo", winner: winner.seat, points: score.points, pao: winner.paoSeat };
     this.events.publish({
       type: "won",
       method: "tsumo",
       seat: winner.seat,
-      tile: drawingTile.tile,
+      tile: drawingTile.tableTile,
       rinshan: drawingTile.kingsTile,
       hand,
-      melds: winner.hand.openMentsuList.map((mentsu) => mentsu.toSnapshot()),
+      melds: winner.hand.openMentsuList.map((mentsu) => mentsu.toTableMeld()),
       yaku,
       score,
       uraDoras: this.uraDorasOf(winner),
@@ -304,8 +303,8 @@ export class GameRoundHand {
         seat: winner.seat,
         from,
         tile: command.tile,
-        hand: [...winner.hand.tiles],
-        melds: winner.hand.openMentsuList.map((mentsu) => mentsu.toSnapshot()),
+        hand: [...winner.hand.tableTiles],
+        melds: winner.hand.openMentsuList.map((mentsu) => mentsu.toTableMeld()),
         yaku,
         score,
         uraDoras: this.uraDorasOf(winner),
@@ -318,18 +317,18 @@ export class GameRoundHand {
   // 親は、局の中ではいつも席 0（東家）
   private judgeWinningScore(
     winner: GameRoundHandPlayer,
-    tile: 牌,
+    tile: 卓牌,
     method: "tsumo" | "ron",
     situation: HandSituation = this.situation
   ): { yaku: WonYaku; score: WonScore } {
     const result = winner.judgeWin(tile, method, situation);
     if (result === null) {
-      throw new CustomError({ message: "役がないのに和了した", who: winner.name, tile, method });
+      throw new CustomError({ message: "役がないのに和了した", who: winner.name, tile: notationOf(tile), method });
     }
 
-    const { yaku, yakuman, dora, uraDora, han, fu, basicPoints } = result;
+    const { yaku, yakuman, dora, uraDora, akaDora, han, fu, basicPoints } = result;
     const points = winPoints(basicPoints.points, winner.seat === 0, method);
-    return { yaku: { yaku, yakuman, dora, uraDora, han }, score: { fu, limit: basicPoints.limit, points } };
+    return { yaku: { yaku, yakuman, dora, uraDora, akaDora, han }, score: { fu, limit: basicPoints.limit, points } };
   }
 
   // 和了の出来事に載せる裏ドラ。リーチした人の和了のときだけ見せる

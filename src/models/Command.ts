@@ -215,7 +215,8 @@ export abstract class BaseRonCommand extends BaseCommand {
   constructor(
     public readonly winners: readonly GameRoundHandPlayer[],
     public readonly from: GameRoundHandPlayer,
-    public readonly tile: 牌
+    // 和了牌（捨てられた牌。槍槓ならカンする牌）。赤ドラを数えるので、卓の牌
+    public readonly tile: 卓牌
   ) {
     super();
   }

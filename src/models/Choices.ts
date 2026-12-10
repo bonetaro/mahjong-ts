@@ -32,7 +32,7 @@ export const listPlayerChoices = (player: GameRoundHandPlayer, situation: HandSi
   // ツモ和了。ツモ牌で和了形になり、役があれば和了できる（役がなければ和了できない）。打牌の選択肢も残すので、見逃すこともできる
   // ポン・チーの直後はツモ牌がないので、和了できない
   const drawingTile = hand.drawingTile;
-  if (drawingTile !== null && player.judgeWin(drawingTile.tile, "tsumo", situation) !== null) {
+  if (drawingTile !== null && player.judgeWin(drawingTile.tableTile, "tsumo", situation) !== null) {
     choices.push({ kind: "tsumo" });
   }
 
@@ -127,10 +127,12 @@ export type OtherPlayerChoices = { readonly player: GameRoundHandPlayer; readonl
 export const listOtherPlayersChoices = (
   discarder: GameRoundHandPlayer,
   otherPlayers: GameRoundHandPlayer[],
-  tile: 牌,
+  tableTile: 卓牌,
   situation: HandSituation,
   ronOnly = false
 ): OtherPlayerChoices[] => {
+  // 鳴けるかは種類で決まる。ロン（和了の判定）には、赤ドラを数えるために卓の牌を渡す
+  const tile = tableTile.kind;
   // 最後の捨て牌（山が残っていない）と、途中流局になる打牌は誰も鳴けない
   const canMeldTile = situation.restTilesCount > 0 && !ronOnly;
 
@@ -140,7 +142,7 @@ export const listOtherPlayersChoices = (
     // ロン。捨て牌を足して和了形になり、役があるなら（見逃すこともできる）。フリテンならできない
     // フリテンの確かめ（待ち牌を34種調べる）は重いので、軽い役の判定を先にする
     // todo 役がなくてロンできない待ち牌を見逃したときのフリテン（今はロンの選択肢が出ないので、見逃しにならない）
-    if (who.judgeWin(tile, "ron", situation) !== null && !who.isFuriten) {
+    if (who.judgeWin(tableTile, "ron", situation) !== null && !who.isFuriten) {
       choices.push({ kind: "ron", who });
     }
 
@@ -176,7 +178,7 @@ export const listOtherPlayersChoices = (
 export const listChankanChoices = (
   kanPlayer: GameRoundHandPlayer,
   otherPlayers: GameRoundHandPlayer[],
-  tile: 牌,
+  tile: 卓牌,
   kan: "ankan" | "kakan",
   situation: HandSituation
 ): OtherPlayerChoices[] => {

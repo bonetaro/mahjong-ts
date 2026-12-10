@@ -6,7 +6,7 @@ import { CheatOption, GameOption } from "../src/models/GameOption.js";
 import { Person } from "../src/models/Person.js";
 import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
-import { DrawTile } from "../src/models/TableTile.js";
+import { DrawTile, kindsOf } from "../src/models/TableTile.js";
 import { Tile } from "../src/models/Tile.js";
 import type { FourMembers } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
@@ -187,13 +187,14 @@ test("ツモ和了すると、和了牌と、和了牌を除いた手牌が流�
   await game.roundHandLoop();
 
   // 和了のあとに、精算（round-hand-ended）が流れる
-  expect(events.find((event) => event.type === "won")).toEqual({
+  const won = events.find((event) => event.type === "won");
+  expect(won).toEqual({
     type: "won",
     method: "tsumo",
     seat: 0,
-    tile: "ew",
+    tile: expect.objectContaining({ kind: "ew" }),
     rinshan: false,
-    hand: Tile.parse("1m2m3m4m5m6m1p2p3p7s8s9sew"),
+    hand: expect.any(Array),
     melds: [],
     // 親の最初のツモでの和了なので天和（役満なので、ほかの役とドラは数えない）
     yaku: expect.objectContaining({ yaku: [{ name: "天和", han: 13 }], yakuman: 1 }),
@@ -203,6 +204,10 @@ test("ツモ和了すると、和了牌と、和了牌を除いた手牌が流�
     uraDoras: [],
     pao: null,
   });
+  // 手牌は卓の牌で、和了牌（ツモ牌。手牌に入っている）を除いたもの
+  if (won?.type !== "won") throw new Error("和了の出来事がない");
+  expect(kindsOf(won.hand)).toEqual(Tile.parse("1m2m3m4m5m6m1p2p3p7s8s9sew"));
+  expect(won.hand.map((tile) => tile.id)).not.toContain(won.tile.id);
 });
 
 test("ロン和了すると、振り込んだ人が流れる", async () => {
@@ -226,18 +231,24 @@ test("ロン和了すると、振り込んだ人が流れる", async () => {
   await game.roundHandLoop();
 
   // 和了のあとに、精算（round-hand-ended）が流れる
-  expect(events.find((event) => event.type === "won")).toEqual({
+  const won = events.find((event) => event.type === "won");
+  expect(won).toEqual({
     type: "won",
     method: "ron",
     seat: 1,
     from: 0,
-    tile: "ew",
-    // 配牌は並べ替えてある（萬子・筒子・索子・字牌の順）
-    hand: Tile.sortTiles(Tile.parse("1s2s3s4s5s6s7p8p9pwdwdwdew")),
+    tile: expect.objectContaining({ kind: "ew" }),
+    hand: expect.any(Array),
     melds: [],
     yaku: expect.objectContaining({ yaku: [{ name: "役牌 白", han: 1 }], yakuman: 0 }),
     score: expect.objectContaining({ points: expect.objectContaining({ kind: "ron" }) }),
     uraDoras: [],
     pao: null,
   });
+  if (won?.type !== "won") throw new Error("和了の出来事がない");
+  // 配牌は並べ替えてある（萬子・筒子・索子・字牌の順）
+  expect(kindsOf(won.hand)).toEqual(Tile.sortTiles(Tile.parse("1s2s3s4s5s6s7p8p9pwdwdwdew")));
+  // 和了牌は、東家が捨てた牌（同じ1枚）
+  const [east] = game.currentRoundHand.players;
+  expect(won.tile).toEqual(east.discardTiles.at(-1)?.tableTile);
 });

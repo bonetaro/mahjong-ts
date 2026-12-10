@@ -8,7 +8,7 @@ import type { FuItem, FuResult } from "../lib/yaku/Fu.js";
 import type { Limit, WinPoints } from "../lib/yaku/Score.js";
 import type { AbortiveDrawReason, HandResult } from "../models/HandSettlement.js";
 import { meldKindNames, meldText } from "./TableText.js";
-import { paddingAfter, tableTileText, toEmojiArray, toEmojiMoji, toMojiArray } from "./TileText.js";
+import { paddingAfter, tableTileText, toEmojiArray, toEmojiMoji, toMojiArray, toTableEmojiArray, toTableMojiArray } from "./TileText.js";
 
 // 出来事を、コンソールに出す文にする
 // names は席の順（東家から）の名前。出来事には席の番号しかないので、表示する側が名前を覚えておく
@@ -51,12 +51,12 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
     case "won": {
       const how =
         event.method === "tsumo"
-          ? `${toEmojiMoji(event.tile)}でツモ和了しました${event.rinshan ? "（嶺上開花）" : ""}`
-          : `${fullName(event.from)}から${toEmojiMoji(event.tile)}でロン和了しました`;
+          ? `${tableTileText(event.tile)}でツモ和了しました${event.rinshan ? "（嶺上開花）" : ""}`
+          : `${fullName(event.from)}から${tableTileText(event.tile)}でロン和了しました`;
 
-      const emojis = toEmojiArray([...event.hand]);
-      const melds = event.melds.length > 0 ? ` 副露 [${event.melds.map((meld) => meldText(meld)).join("  ")}]` : "";
-      const hand = `${names[event.seat]}の手牌 [${emojis}${paddingAfter(emojis)}(${toMojiArray([...event.hand])})]${melds}`;
+      const emojis = toTableEmojiArray(event.hand);
+      const melds = event.melds.length > 0 ? ` 副露 [${event.melds.map((meld) => meldText(meld, meld.tableTiles)).join("  ")}]` : "";
+      const hand = `${names[event.seat]}の手牌 [${emojis}${paddingAfter(emojis)}(${toTableMojiArray(event.hand)})]${melds}`;
 
       const score = formatScore(event.yaku, event.score, event.seat === 0, event.method);
       // 裏ドラは、リーチした人の和了のときだけ見せる
@@ -112,6 +112,7 @@ const formatYaku = (yaku: WonYaku): string => {
     ...yaku.yaku.map(({ name, han }) => `${name} ${han}翻`),
     ...(yaku.dora > 0 ? [`ドラ ${yaku.dora}`] : []),
     ...(yaku.uraDora > 0 ? [`裏ドラ ${yaku.uraDora}`] : []),
+    ...(yaku.akaDora > 0 ? [`赤ドラ ${yaku.akaDora}`] : []),
   ];
   return `役: ${items.join("、")}  計${yaku.han}翻`;
 };

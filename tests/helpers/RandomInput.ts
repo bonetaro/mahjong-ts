@@ -1,7 +1,7 @@
 import type { GameRoundHand } from "../../src/models/GameRoundHand.js";
 import type { GameRoundHandPlayer } from "../../src/models/GameRoundHandPlayer.js";
 import type { OtherPlayersChoice, PlayerChoice, PlayerInput } from "../../src/models/PlayerInput.js";
-import type { 牌 } from "../../src/types/MahjongTypes.js";
+import type { 卓牌 } from "../../src/types/MahjongTypes.js";
 
 /**
  * テスト用の入力。渡された選択肢の中から、乱数で1つ選ぶ（ツモ・ロン・鳴き・カン・リーチも選ぶ）
@@ -22,7 +22,7 @@ export class RandomInput implements PlayerInput {
   async chooseOtherPlayerAction(
     _roundHand: GameRoundHand,
     _player: GameRoundHandPlayer,
-    _tile: 牌,
+    _tile: 卓牌,
     choices: OtherPlayersChoice[]
   ): Promise<OtherPlayersChoice> {
     return this.pick(choices);

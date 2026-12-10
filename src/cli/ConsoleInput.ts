@@ -5,7 +5,7 @@ import type { GameRoundHandPlayer } from "../models/GameRoundHandPlayer.js";
 import type { OtherPlayersChoice, PlayerChoice, PlayerInput } from "../models/PlayerInput.js";
 import { Helper } from "../lib/helper.js";
 import { notationOf } from "../models/TableTile.js";
-import type { 卓牌, 牌 } from "../types/MahjongTypes.js";
+import type { 卓牌 } from "../types/MahjongTypes.js";
 import { playerText, progressText, riversText } from "./TableText.js";
 import { tableTileText, toEmojiArray, toEmojiMoji } from "./TileText.js";
 
@@ -91,11 +91,11 @@ export class ConsoleInput implements PlayerInput {
   }
 
   // 1人ずつ聞くので、誰の選択か（名前と手牌）を見せる
-  async chooseOtherPlayerAction(roundHand: GameRoundHand, player: GameRoundHandPlayer, tile: 牌, choices: OtherPlayersChoice[]): Promise<OtherPlayersChoice> {
+  async chooseOtherPlayerAction(roundHand: GameRoundHand, player: GameRoundHandPlayer, tile: 卓牌, choices: OtherPlayersChoice[]): Promise<OtherPlayersChoice> {
     logger.info(riversText(roundHand));
 
     // 槍槓（カンした牌）でも聞くので、「捨てられた」とは書かない
-    return selectFrom(`${player.fullName} ${playerText(player)}\n${toEmojiMoji(tile)}に対して、どうしますか`, choices, otherPlayersChoiceLabel);
+    return selectFrom(`${player.fullName} ${playerText(player)}\n${tableTileText(tile)}に対して、どうしますか`, choices, otherPlayersChoiceLabel);
   }
 
   async confirmNextHand(): Promise<void> {

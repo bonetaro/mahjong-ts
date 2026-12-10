@@ -35,7 +35,7 @@ export interface PlayerInput {
 
   // 捨てられた牌に対する、他家1人の行動（何もしない・ロン・ポン・チー・大明槓）。槍槓（加槓・暗槓した牌へのロン）もこれで聞く
   // 選べるものがある人に、打牌者に近い人から1人ずつ聞く
-  chooseOtherPlayerAction(roundHand: GameRoundHand, player: GameRoundHandPlayer, tile: 牌, choices: OtherPlayersChoice[]): Promise<OtherPlayersChoice>;
+  chooseOtherPlayerAction(roundHand: GameRoundHand, player: GameRoundHandPlayer, tile: 卓牌, choices: OtherPlayersChoice[]): Promise<OtherPlayersChoice>;
 
   // 局が終わり、次の局に進む前の確認
   confirmNextHand(): Promise<void>;
