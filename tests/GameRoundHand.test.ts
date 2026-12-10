@@ -13,7 +13,7 @@ import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { TsumogiriInput } from "./helpers/TsumogiriInput.js";
 import { handTile } from "./helpers/handTile.js";
 import { progressText, riversText } from "../src/cli/TableText.js";
-import { toEmoji, toEmojiMoji, toMoji } from "../src/cli/TileText.js";
+import { toEmojiMoji, toTableEmoji, toTableMoji } from "../src/cli/TileText.js";
 
 const createRoundHand = () => {
   const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
@@ -89,14 +89,15 @@ test("河は東家から順に4人分を並べ、手番のプレイヤーの行�
   const roundHand = createRoundHand();
   // 誰が東家になるかは対局を始めるたびに変わるので、名前は決め打ちしない
   const [east, south, west, north] = roundHand.players;
-  const tile = east.hand.tiles[0];
-  east.discardTile(handTile(east.hand, tile));
+  // 種類ではなく卓の牌のまま捨てる（先頭が赤い5でも、書き方を経由せずに済む）
+  const tile = east.hand.tableTiles[0];
+  east.discardTile(tile);
 
   const lines = riversText(roundHand).split("\n");
 
   expect(lines).toHaveLength(5);
   expect(lines[0]).toBe("河");
-  expect(lines[1]).toBe(`> 東家 ${east.name}: [${toEmoji(tile)} ${toMoji(tile)}]`);
+  expect(lines[1]).toBe(`> 東家 ${east.name}: [${toTableEmoji(tile)} ${toTableMoji(tile)}]`);
   expect(lines[2]).toBe(`  南家 ${south.name}: []`);
   expect(lines[3]).toBe(`  西家 ${west.name}: []`);
   expect(lines[4]).toBe(`  北家 ${north.name}: []`);
