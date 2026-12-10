@@ -1,17 +1,18 @@
 import { expect, test } from "vitest";
-import { AnKanCommand, DaiMinKanCommand, DiscardCommand, PonCommand } from "../src/models/Command.js";
+import { AnKanCommand, DiscardCommand } from "../src/models/Command.js";
 import { Game } from "../src/models/Game.js";
 import type { GameEvent } from "../src/models/GameEvent.js";
 import { CheatOption, GameOption } from "../src/models/GameOption.js";
 import { Person } from "../src/models/Person.js";
 import { PlayerDrawTiles } from "../src/models/PlayerDrawTiles.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
-import { DrawTile, kindsOf } from "../src/models/TableTile.js";
+import { DrawTile, kindsOf, notationOf } from "../src/models/TableTile.js";
 import { Tile } from "../src/models/Tile.js";
 import type { FourMembers } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { TsumogiriInput } from "./helpers/TsumogiriInput.js";
 import { handTile } from "./helpers/handTile.js";
+import { daiminkanCommand, ponCommand } from "./helpers/meldCommand.js";
 
 // モデルが流す出来事を確かめる。バスを全部購読して、流れた出来事を集める
 
@@ -106,9 +107,26 @@ test("ポンすると、誰が誰から何をポンしたかが流れる", () =>
   west.hand = new PlayerHand("1m1m2m3m4m5m6m7m8m9m1p2p3p");
 
   // 西家から見て、東家は対面
-  roundHand.executeCommand(new PonCommand(west, "opposite", "1m"));
+  roundHand.executeCommand(ponCommand(roundHand, west, "opposite", "1m"));
 
-  expect(events).toEqual([{ type: "melded", seat: 2, kind: "pon", tile: "1m", from: 0 }]);
+  expect(events).toEqual([{ type: "melded", seat: 2, meld: west.hand.openMentsuList[0].toTableMeld(), from: 0 }]);
+  expect(events[0]).toMatchObject({ meld: { kind: "pon", tile: "1m", from: "opposite" } });
+});
+
+test("鳴きの出来事には、面子の卓の牌が載る（鳴いた牌が先。赤い5も区別できる）", () => {
+  const { roundHand, events } = createRoundHand();
+  const [east, south] = roundHand.players;
+  east.hand = new PlayerHand("1m2m3m4m6m7m8m9m1p2p3p4p5p");
+  east.drawTile(new DrawTile("5m"));
+  east.discardTile(handTile(east.hand, "5m"));
+  south.hand = new PlayerHand("0m5m5m1p2p3p4p6p7p8p9s9s9s");
+
+  roundHand.executeCommand(ponCommand(roundHand, south, "toTheLeft", "5m", ["0m", "5m"]));
+
+  const [event] = events;
+  if (event.type !== "melded") throw new Error("鳴きの出来事ではない");
+  expect(event.meld.tableTiles[0]).toEqual(east.discardTiles[0].tableTile);
+  expect(event.meld.tableTiles.map(notationOf)).toEqual(["5m", "0m", "5m"]);
 });
 
 test("大明槓すると、鳴き → 嶺上牌のツモ の順に流れ、カンドラは打牌のときにめくる", () => {
@@ -118,10 +136,11 @@ test("大明槓すると、鳴き → 嶺上牌のツモ の順に流れ、カ�
   east.discardTile(handTile(east.hand, "1m"));
   south.hand = new PlayerHand("1m1m1m2p3p4p5p6p7p8p9p1s2s");
 
-  roundHand.executeCommand(new DaiMinKanCommand(south, "toTheLeft", "1m"));
+  roundHand.executeCommand(daiminkanCommand(roundHand, south, "toTheLeft", "1m"));
 
   expect(events.map((event) => event.type)).toEqual(["melded", "tile-drawn"]);
-  expect(events[0]).toEqual({ type: "melded", seat: 1, kind: "daiminkan", tile: "1m", from: 0 });
+  expect(events[0]).toEqual({ type: "melded", seat: 1, meld: south.hand.openMentsuList[0].toTableMeld(), from: 0 });
+  expect(events[0]).toMatchObject({ meld: { kind: "daiminkan", tile: "1m" } });
   expect(events[1]).toMatchObject({ type: "tile-drawn", seat: 1, kingsTile: true });
   expect(roundHand.table.kingsWall.doras).toHaveLength(1);
 
@@ -139,7 +158,7 @@ test("大明槓のあと、打牌せずに暗槓すると、前のカンドラ�
   east.discardTile(handTile(east.hand, "1m"));
   south.hand = new PlayerHand("1m1m1m2p2p2p2p6p7p8p9p1s2s");
 
-  roundHand.executeCommand(new DaiMinKanCommand(south, "toTheLeft", "1m"));
+  roundHand.executeCommand(daiminkanCommand(roundHand, south, "toTheLeft", "1m"));
   roundHand.executeCommand(new AnKanCommand(south, "2p"));
 
   expect(events.map((event) => event.type)).toEqual(["melded", "tile-drawn", "melded", "dora-revealed", "dora-revealed", "tile-drawn"]);
@@ -154,7 +173,8 @@ test("暗槓は、牌を出した人がいない（from が null）", () => {
 
   roundHand.executeCommand(new AnKanCommand(east, "1m"));
 
-  expect(events[0]).toEqual({ type: "melded", seat: 0, kind: "ankan", tile: "1m", from: null });
+  expect(events[0]).toEqual({ type: "melded", seat: 0, meld: east.hand.openMentsuList[0].toTableMeld(), from: null });
+  expect(events[0]).toMatchObject({ meld: { kind: "ankan", tile: "1m" } });
 });
 
 test("暗槓すると、鳴き → カンドラをすぐにめくる → 嶺上牌のツモ の順に流れる", () => {

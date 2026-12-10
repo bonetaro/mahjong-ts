@@ -5,7 +5,7 @@ import type { OtherPlayersChoice, PlayerChoice } from "./PlayerInput.js";
 import type { 卓牌, 牌 } from "../types/MahjongTypes.js";
 import { KyotakuPoints } from "./HandSettlement.js";
 import type { HandSituation } from "./HandSituation.js";
-import { sortTableTiles } from "./TableTile.js";
+import { notationOf, sortTableTiles } from "./TableTile.js";
 import { Tile } from "./Tile.js";
 
 // リーチできるのは、山が4枚以上残っているとき（自分のツモがまだ残っている）
@@ -151,18 +151,23 @@ export const listOtherPlayersChoices = (
       return choices;
     }
 
+    // ポン。手牌から出す2枚に赤い5を使うかどうかで、選択肢を分ける
     if (new PonCalculator(who.hand).canPon(tile)) {
-      choices.push({ kind: "pon", who });
+      choices.push(...listHandTileSets(who, [tile, tile]).map((tiles): OtherPlayersChoice => ({ kind: "pon", who, tiles })));
     }
 
-    // 大明槓（4回カンした後はできない）
+    // 大明槓（4回カンした後はできない）。手牌の3枚をすべて使うので、選択肢は1つ
     if (canKan(situation) && new KanCalculator(who.hand).canDaiminkan(tile)) {
-      choices.push({ kind: "daiminkan", who });
+      choices.push(...listHandTileSets(who, [tile, tile, tile]).map((tiles): OtherPlayersChoice => ({ kind: "daiminkan", who, tiles })));
     }
 
-    // チー。打牌者の下家（打牌者が上家にあたる人）だけができる。塔子ごとに選択肢にする
+    // チー。打牌者の下家（打牌者が上家にあたる人）だけができる。塔子ごとに、赤い5を使うかどうかで選択肢にする
     if (discarder.isLeftPlayerOf(who)) {
-      choices.push(...new ChiCalculator(who.hand).chiCandidates(tile).map((tatsu): OtherPlayersChoice => ({ kind: "chi", who, tatsu })));
+      choices.push(
+        ...new ChiCalculator(who.hand)
+          .chiCandidates(tile)
+          .flatMap((tatsu) => listHandTileSets(who, tatsu).map((tiles): OtherPlayersChoice => ({ kind: "chi", who, tiles })))
+      );
     }
 
     return choices;
@@ -171,6 +176,30 @@ export const listOtherPlayersChoices = (
   return sortBySeatFrom(discarder, otherPlayers)
     .map((player) => ({ player, choices: choicesOf(player) }))
     .filter(({ choices }) => choices.length > 1);
+};
+
+// 鳴きで手牌から出す牌の組み合わせ。kinds（種類の並び）の牌を手牌から1枚ずつ選ぶ
+// 同じ書き方（種類と赤）の牌はどれを使っても同じなので、1つにまとめる。違いが出るのは赤い5を使うかどうかだけ
+// 並びは赤を使わないものが先。1つの組み合わせの中は、手牌と同じ並べ方（種類の順、同じ種類なら赤が先）
+const listHandTileSets = (who: GameRoundHandPlayer, kinds: readonly 牌[]): 卓牌[][] => {
+  const pick = (rest: readonly 卓牌[], index: number): 卓牌[][] => {
+    if (index === kinds.length) {
+      return [[]];
+    }
+    // この種類の牌を1枚選び、残りから次の種類を選ぶ（同じ書き方の組み合わせは、あとでまとめる）
+    return sortTableTiles(rest.filter((tile) => tile.kind === kinds[index])).flatMap((tile) =>
+      pick(
+        rest.filter((other) => other.id !== tile.id),
+        index + 1
+      ).map((tail) => [tile, ...tail])
+    );
+  };
+
+  const keyOf = (tiles: readonly 卓牌[]): string => tiles.map(notationOf).join();
+  const sets = pick(who.hand.tableTiles, 0).map(sortTableTiles);
+  const distinct = sets.filter((tiles, i) => sets.findIndex((other) => keyOf(other) === keyOf(tiles)) === i);
+  const redCount = (tiles: readonly 卓牌[]): number => tiles.filter((tile) => tile.red).length;
+  return distinct.toSorted((a, b) => redCount(a) - redCount(b));
 };
 
 // 加槓・暗槓した牌に対する、他家の選択肢（槍槓）。ロンできる人だけを、カンした人に近い人から並べる（1人分は 何もしない → ロン）
@@ -205,9 +234,16 @@ export const isSameChoice = (a: PlayerChoice | OtherPlayersChoice, b: PlayerChoi
   if (a.kind !== b.kind) return false;
   if ("tile" in a && "tile" in b && tileKey(a.tile) !== tileKey(b.tile)) return false;
   if ("who" in a && "who" in b && a.who.id !== b.who.id) return false;
-  if ("tatsu" in a && "tatsu" in b && (a.tatsu[0] !== b.tatsu[0] || a.tatsu[1] !== b.tatsu[1])) return false;
+  if ("tiles" in a && "tiles" in b && tileIdsKey(a.tiles) !== tileIdsKey(b.tiles)) return false;
   return true;
 };
+
+// 鳴きで手牌から出す牌を比べるための値。番号の集まり（並びは問わない）
+const tileIdsKey = (tiles: readonly 卓牌[]): string =>
+  tiles
+    .map((tile) => tile.id)
+    .toSorted((a, b) => a - b)
+    .join();
 
 // 選択肢の牌を比べるための値。種類（暗槓・加槓）はそのまま、卓の牌（打牌・リーチ）は番号
 const tileKey = (tile: 牌 | 卓牌): string | number => (typeof tile === "string" ? tile : tile.id);

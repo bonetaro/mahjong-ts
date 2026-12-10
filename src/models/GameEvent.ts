@@ -1,7 +1,7 @@
 import type { AbortiveDrawReason, HandResult } from "./HandSettlement.js";
 import type { FuResult } from "../lib/yaku/Fu.js";
 import type { Limit, WinPoints } from "../lib/yaku/Score.js";
-import type { MeldSnapshot, TableMeld } from "./Mentsu.js";
+import type { TableMeld } from "./Mentsu.js";
 import type { PlayerIndex, 卓牌, 牌 } from "../types/MahjongTypes.js";
 
 // ゲームの出来事。モデルがイベントバスに流し、表示・ログ・牌譜などが購読する
@@ -11,9 +11,6 @@ import type { PlayerIndex, 卓牌, 牌 } from "../types/MahjongTypes.js";
 //   → そのまま JSON にでき、牌譜・通信・AI に渡すのにも使える
 // - 人は、局の中の席の番号（seat。0 が東家）で表す。名前などは round-hand-started で一度だけ渡す
 // - type は「何が起きたか」を過去形で書く（tile-discarded など）。命令（〜せよ）ではなく、起きた事実
-
-// 鳴きの種類（暗槓・加槓も含む）
-export type MeldKind = MeldSnapshot["kind"];
 
 // 包（責任払い）のある役満
 export type PaoYaku = "大三元" | "大四喜";
@@ -77,7 +74,7 @@ export type GameEvent =
   // double はダブルリーチ（第一巡のリーチ）か
   | { readonly type: "riichi-declared"; readonly seat: PlayerIndex; readonly tile: 卓牌; readonly double: boolean }
   // 鳴いた（暗槓・加槓も含む）。from は牌を出した人（暗槓・加槓は null）
-  | { readonly type: "melded"; readonly seat: PlayerIndex; readonly kind: MeldKind; readonly tile: 牌; readonly from: PlayerIndex | null }
+  | { readonly type: "melded"; readonly seat: PlayerIndex; readonly meld: TableMeld; readonly from: PlayerIndex | null }
   // 包が決まった。seat は鳴いた人（和了すれば yaku が確定する）、pao は確定させる牌を捨てた人
   | { readonly type: "pao-established"; readonly seat: PlayerIndex; readonly pao: PlayerIndex; readonly yaku: PaoYaku }
   // ドラが増えた（カンのとき）。doras は増えたあとのドラ全部

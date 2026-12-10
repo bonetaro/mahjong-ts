@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { DiscardCommand, PonCommand } from "../src/models/Command.js";
+import { DiscardCommand } from "../src/models/Command.js";
 import { Game } from "../src/models/Game.js";
 import type { GameEvent } from "../src/models/GameEvent.js";
 import { GameOption } from "../src/models/GameOption.js";
@@ -10,6 +10,7 @@ import { DrawTile } from "../src/models/TableTile.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { handTile } from "./helpers/handTile.js";
+import { ponCommand } from "./helpers/meldCommand.js";
 
 // 流し満貫：流局のとき、河の牌がすべて么九牌で、どれも鳴かれていない人
 
@@ -64,7 +65,7 @@ test("捨てた么九牌が鳴かれたら、流し満貫にならない", () =>
   south.hand = new PlayerHand("wdwd1m2m3m4m5m6m7m8m9m1p2p");
   discardAll(roundHand, east, ["1m", "wd"]);
 
-  roundHand.executeCommand(new PonCommand(south, "toTheLeft", "wd"));
+  roundHand.executeCommand(ponCommand(roundHand, south, "toTheLeft", "wd"));
 
   expect(east.isNagashiMangan).toBe(false);
 });
@@ -74,7 +75,7 @@ test("自分が鳴いていても、流し満貫になる", () => {
   const [east, south] = players;
   south.hand = new PlayerHand("wdwd1m9m1p9p1s9sewswwwnwrd");
   discardAll(roundHand, east, ["wd"]);
-  roundHand.executeCommand(new PonCommand(south, "toTheLeft", "wd"));
+  roundHand.executeCommand(ponCommand(roundHand, south, "toTheLeft", "wd"));
 
   roundHand.executeCommand(new DiscardCommand(south, handTile(south.hand, "1m")));
 

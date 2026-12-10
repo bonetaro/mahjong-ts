@@ -9,7 +9,8 @@ import { PlayerHand } from "../src/models/PlayerHand.js";
 import { AllTableTiles, DrawTile, kindsOf, notationOf, parseTableTiles, sortTableTiles, tableTileOf, tableTilesFromKinds } from "../src/models/TableTile.js";
 import type { FourMembers, 卓牌 } from "../src/types/MahjongTypes.js";
 import { RandomInput, seededRandom } from "./helpers/RandomInput.js";
-import { handTile } from "./helpers/handTile.js";
+import { handTile, handTiles } from "./helpers/handTile.js";
+import { ponCommand } from "./helpers/meldCommand.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 
 // 卓の牌（136枚を1枚ずつ区別する）。同じ1枚かは id、同じ種類かは kind で比べる
@@ -157,7 +158,7 @@ describe("手牌", () => {
 describe("副露", () => {
   const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
 
-  test("ポンの面子は、河の牌（鳴かれた1枚）と手牌の2枚でできる。赤しか残っていなければ赤を使う", () => {
+  test("ポンの面子は、河の牌（鳴かれた1枚）と、手牌から出した2枚（赤い5を含めて、選んだ牌そのもの）でできる", () => {
     const game = new Game(new GameOption(players), new ScriptedInput());
     game.init();
     game.startRoundHand();
@@ -168,12 +169,61 @@ describe("副露", () => {
     roundHand.executeCommand(new DiscardCommand(east, handTile(east.hand, "5m")));
     const called = east.discardTiles[0].tableTile;
 
-    roundHand.executeCommand(new PonCommand(south, "toTheLeft", "5m"));
+    const own = handTiles(south.hand, ["0m", "5m"]);
+
+    roundHand.executeCommand(new PonCommand(south, "toTheLeft", called, own));
 
     const [meld] = south.hand.openMentsuList;
-    expect(meld.tableTiles[0]).toEqual(called);
-    expect(meld.tableTiles.map((tile) => tile.red)).toEqual([false, false, true]);
+    expect(meld.tableTiles).toEqual([called, ...own]);
+    expect(meld.tableTiles.map((tile) => tile.red)).toEqual([false, true, false]);
+    expect(south.hand.tableTiles.some((tile) => tile.kind === "5m")).toBe(false);
     expect(east.discardTiles[0].meld).toBe(true);
+  });
+
+  // 東家が 1m を捨て、南家（1m1m を持つ）が鳴ける局
+  const discardOneMan = () => {
+    const game = new Game(new GameOption(players), new ScriptedInput());
+    game.init();
+    game.startRoundHand();
+    const roundHand = game.currentRoundHand;
+    const [east, south] = roundHand.players;
+    south.hand = new PlayerHand("1m1m2m2m3m4m6m7m8m9m1p2p3p");
+    east.drawTile(new DrawTile("1m"));
+    roundHand.executeCommand(new DiscardCommand(east, handTile(east.hand, "1m")));
+    return { roundHand, east, south };
+  };
+
+  test("鳴く牌は番号で河の牌と照らし合わせる。同じ種類でも別の1枚なら例外", () => {
+    const { roundHand, east, south } = discardOneMan();
+    const anotherOneMan = AllTableTiles.find((tile) => tile.kind === "1m" && tile.id !== east.discardTiles[0].tableTile.id);
+    if (anotherOneMan === undefined) throw new Error("1m がない");
+
+    expect(() => roundHand.executeCommand(new PonCommand(south, "toTheLeft", anotherOneMan, handTiles(south.hand, ["1m", "1m"])))).toThrow(
+      "鳴く牌が、捨てた人の河の最後の牌ではない"
+    );
+    expect(south.hand.tiles).toHaveLength(13);
+  });
+
+  test("手牌から出す牌の種類が面子に合わなければ例外（手牌も河も変わらない）", () => {
+    const { roundHand, east, south } = discardOneMan();
+
+    expect(() => roundHand.executeCommand(ponCommand(roundHand, south, "toTheLeft", "1m", ["2m", "2m"]))).toThrow("面子と卓の牌の種類が合わない");
+    expect(south.hand.tiles).toHaveLength(13);
+    expect(south.hand.openMentsuList).toHaveLength(0);
+    expect(east.discardTiles[0].meld).toBe(false);
+  });
+
+  test("手牌から番号でまとめて取り除く。同じ牌を2度渡したり、手牌にない牌を渡したりしたら例外で、手牌は変わらない", () => {
+    const hand = new PlayerHand("1m1m2m2m3m4m6m7m8m9m1p2p3p");
+    const [first, second] = hand.tableTiles;
+
+    expect(() => hand.removeTableTiles([first, first])).toThrow("手牌にない牌");
+    expect(() => hand.removeTableTiles([first, tableTileOf("9s")])).toThrow("手牌にない牌");
+    expect(hand.tiles).toHaveLength(13);
+
+    hand.removeTableTiles([first, second]);
+    expect(hand.tableTiles.map((tile) => tile.id)).not.toContain(first.id);
+    expect(hand.tiles).toHaveLength(11);
   });
 
   test("鳴く牌が、捨てた人の河の最後の牌でなければ例外（手牌も河も変わらない）", () => {
@@ -186,7 +236,7 @@ describe("副露", () => {
     east.drawTile(new DrawTile("1m"));
     roundHand.executeCommand(new DiscardCommand(east, handTile(east.hand, "1m")));
 
-    expect(() => roundHand.executeCommand(new PonCommand(south, "toTheLeft", "2m"))).toThrow("鳴く牌が、捨てた人の河の最後の牌ではない");
+    expect(() => roundHand.executeCommand(ponCommand(roundHand, south, "toTheLeft", "2m"))).toThrow("鳴く牌が、捨てた人の河の最後の牌ではない");
     expect(south.hand.tiles).toHaveLength(13);
     expect(east.discardTiles[0].meld).toBe(false);
   });

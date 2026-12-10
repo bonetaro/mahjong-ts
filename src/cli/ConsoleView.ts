@@ -7,7 +7,7 @@ import type { WaitShape } from "../lib/yaku/Decomposer.js";
 import type { FuItem, FuResult } from "../lib/yaku/Fu.js";
 import type { Limit, WinPoints } from "../lib/yaku/Score.js";
 import type { AbortiveDrawReason, HandResult } from "../models/HandSettlement.js";
-import { meldKindNames, meldText } from "./TableText.js";
+import { meldEmojiText, meldKindNames, meldMojiText, meldText } from "./TableText.js";
 import { paddingAfter, tableTileText, toEmojiArray, toEmojiMoji, toMojiArray, toTableEmojiArray, toTableMojiArray } from "./TileText.js";
 
 // 出来事を、コンソールに出す文にする
@@ -40,7 +40,9 @@ export const formatEvent = (event: GameEvent, names: readonly string[]): string 
       return `${fullName(event.seat)}が${tableTileText(event.tile)}で${event.double ? "ダブルリーチ" : "リーチ"}しました`;
     case "melded": {
       const from = event.from === null ? "" : `${fullName(event.from)}から`;
-      return `${fullName(event.seat)}が${from}${toEmojiMoji(event.tile)}を${meldKindNames[event.kind]}しました`;
+      // 面子を、手牌の副露と同じ形で添える（赤い5は赤い字になる）
+      const meld = event.meld;
+      return `${fullName(event.seat)}が${from}${meldKindNames[meld.kind]}しました ${meldEmojiText(meld, meld.tableTiles)} ${meldMojiText(meld, meld.tableTiles)}`;
     }
     case "pao-established":
       return `${fullName(event.pao)}が包になりました（${fullName(event.seat)}の${event.yaku}）`;

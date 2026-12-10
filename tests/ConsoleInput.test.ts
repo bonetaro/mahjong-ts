@@ -55,9 +55,18 @@ describe("選択肢の表示名", () => {
 
     expect(otherPlayersChoiceLabel({ kind: "nothing" })).toBe("何もしない");
     expect(otherPlayersChoiceLabel({ kind: "ron", who: south })).toBe("ロン");
-    expect(otherPlayersChoiceLabel({ kind: "pon", who: south })).toBe("ポン");
-    expect(otherPlayersChoiceLabel({ kind: "daiminkan", who: south })).toBe("カン");
-    expect(otherPlayersChoiceLabel({ kind: "chi", who: south, tatsu: ["2m", "3m"] })).toBe("チー 🀈 🀉");
+    expect(otherPlayersChoiceLabel({ kind: "pon", who: south, tiles: parseTableTiles("1m1m") })).toBe("ポン 🀇 🀇");
+    expect(otherPlayersChoiceLabel({ kind: "daiminkan", who: south, tiles: parseTableTiles("1m1m1m") })).toBe("カン");
+    expect(otherPlayersChoiceLabel({ kind: "chi", who: south, tiles: parseTableTiles("2m3m") })).toBe("チー 🀈 🀉");
+  });
+
+  test("ポン・チーは手牌から出す牌を見せ、赤い5は赤い字にする（赤を使うかで選択肢が分かれる）", () => {
+    const { roundHand } = createRoundHand();
+    const south = roundHand.players[1];
+    forceColor();
+
+    expect(otherPlayersChoiceLabel({ kind: "pon", who: south, tiles: parseTableTiles("0m5m") })).toBe(`ポン ${red("🀋")} 🀋`);
+    expect(otherPlayersChoiceLabel({ kind: "chi", who: south, tiles: parseTableTiles("4m0m") })).toBe(`チー 🀊 ${red("🀋")}`);
   });
 });
 
@@ -65,13 +74,13 @@ describe("ConsoleInput", () => {
   test("他家1人分の一覧をそのままの順でメニューにし、選ばれたものを返す", async () => {
     const { input, roundHand } = createRoundHand();
     const south = roundHand.players[1];
-    const choices: OtherPlayersChoice[] = [{ kind: "nothing" }, { kind: "ron", who: south }, { kind: "pon", who: south }];
+    const choices: OtherPlayersChoice[] = [{ kind: "nothing" }, { kind: "ron", who: south }, { kind: "pon", who: south, tiles: parseTableTiles("ewew") }];
     mockedSelect.mockResolvedValue("1");
 
     const choice = await input.chooseOtherPlayerAction(roundHand, south, tableTileOf("ew"), choices);
 
     expect(choice).toBe(choices[1]);
-    expect(shownNames()).toEqual(["何もしない", "ロン", "ポン"]);
+    expect(shownNames()).toEqual(["何もしない", "ロン", "ポン 🀀 🀀"]);
   });
 
   test("他家に聞くときは、捨てられた牌（赤い5なら赤い字）を見せる", async () => {

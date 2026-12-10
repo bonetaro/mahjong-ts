@@ -27,9 +27,19 @@ test("ツモ・打牌は、名前と牌を出す。嶺上牌なら「王牌か�
   );
 });
 
-test("鳴きは、誰から鳴いたかを出す。暗槓・加槓は出さない", () => {
-  expect(formatEvent({ type: "melded", seat: 2, kind: "pon", tile: "rd", from: 0 }, names)).toBe(`西家 Cさんが東家 Aさんから${em("rd")}をポンしました`);
-  expect(formatEvent({ type: "melded", seat: 0, kind: "ankan", tile: "nw", from: null }, names)).toBe(`東家 Aさんが${em("nw")}を暗槓しました`);
+test("鳴きは、誰から鳴いたかと面子を出す。暗槓・加槓は誰からかを出さない", () => {
+  // 西家が、対面の東家からポンした
+  const pon = new MinKouMentsu("rd", "opposite").toTableMeld();
+  expect(formatEvent({ type: "melded", seat: 2, meld: pon, from: 0 }, names)).toBe("西家 Cさんが東家 Aさんからポンしました 🀄(🀄) 🀄 rd");
+  const ankan = new AnKanMentsu("nw").toTableMeld();
+  expect(formatEvent({ type: "melded", seat: 0, meld: ankan, from: null }, names)).toBe("東家 Aさんが暗槓しました 🀫 🀃 🀃 🀫 nw");
+});
+
+test("鳴いた面子の赤い5は、赤い字で出す", () => {
+  forceColor();
+  // 南家が、上家の東家から 5m をポンした（手牌から赤い5と普通の5を出した）
+  const pon = new MinKouMentsu("5m", "toTheLeft", parseTableTiles("5m0m5m")).toTableMeld();
+  expect(formatEvent({ type: "melded", seat: 1, meld: pon, from: 0 }, names)).toBe(`南家 Bさんが東家 Aさんからポンしました (🀋 ) ${red("🀋")} 🀋 ${red("5m")}`);
 });
 
 test("ツモ和了は、嶺上開花かどうかと、手牌・副露・役・符・点数を出す", () => {

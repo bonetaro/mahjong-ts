@@ -5,7 +5,7 @@ import { Person } from "../src/models/Person.js";
 import { AnKanMentsu, MinKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import type { GameEvent } from "../src/models/GameEvent.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
-import { DrawTile, tableTileOf } from "../src/models/TableTile.js";
+import { DrawTile, notationOf, tableTileOf } from "../src/models/TableTile.js";
 import { Turn } from "../src/models/Turn.js";
 import type { TurnResult } from "../src/models/TurnResult.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
@@ -101,14 +101,15 @@ test("暗槓を選ぶと面子をさらし、嶺上牌をツモってから、�
 });
 
 test("他家がポンを選ぶと、手番がその人に移り、鳴いたあとの打牌を聞く", async () => {
-  const { input, roundHand, turn, south } = setup(ponHands);
+  const { input, roundHand, turn, east, south } = setup(ponHands);
   input.playerActions.push({ kind: "discard", tile: "5p" });
   input.otherPlayersActions.push({ kind: "pon", who: south });
   // 鳴いたあとの打牌も、手番の答えに並べる
   input.playerActions.push({ kind: "discard", tile: "9s" });
 
   await turn.playerTurn();
-  const result = await turn.otherPlayersTurn(tableTileOf("5p"));
+  // 鳴く牌は番号で河の牌と照らし合わせるので、東家が実際に捨てた牌を渡す
+  const result = await turn.otherPlayersTurn(east.discardTiles[0].tableTile);
 
   // 南家の 9s には誰も反応できないので、聞かずに終わる
   expect(result.command.kind).toBe("nothing");
@@ -121,13 +122,13 @@ test("他家がポンを選ぶと、手番がその人に移り、鳴いたあ�
 
 test("鳴いたあとの打牌は、打牌だけを聞く（暗槓できる牌があっても出さない）。並びは手牌の順", async () => {
   // 南家は 1m を4枚持っている（ツモのあとなら暗槓できる）
-  const { input, turn, south } = setup({ ...ponHands, south: "5p5p1m1m1m1m3m4m5m6m7m9s9s" });
+  const { input, turn, east, south } = setup({ ...ponHands, south: "5p5p1m1m1m1m3m4m5m6m7m9s9s" });
   input.playerActions.push({ kind: "discard", tile: "5p" });
   input.otherPlayersActions.push({ kind: "pon", who: south });
   input.playerActions.push({ kind: "discard", tile: "9s" });
 
   await turn.playerTurn();
-  await turn.otherPlayersTurn(tableTileOf("5p"));
+  await turn.otherPlayersTurn(east.discardTiles[0].tableTile);
 
   expect(choiceTexts(input.askedPlayerChoices[1])).toEqual([
     "discard 1m",
@@ -180,13 +181,45 @@ test("手牌にない牌を捨てようとすると、例外になる", async ()
 });
 
 test("ポンできない人をポンの主体にすると、例外になる", async () => {
-  const { input, turn, west } = setup(ponHands);
+  const { input, turn, east, west } = setup(ponHands);
   input.playerActions.push({ kind: "discard", tile: "5p" });
   input.otherPlayersActions.push({ kind: "pon", who: west });
 
   await turn.playerTurn();
 
-  await expect(turn.otherPlayersTurn(tableTileOf("5p"))).rejects.toThrow("選択肢にないものが選ばれた");
+  await expect(turn.otherPlayersTurn(east.discardTiles[0].tableTile)).rejects.toThrow("選択肢にないものが選ばれた");
+});
+
+test("赤い5を使うポンを選ぶと、赤い5が副露に入り、普通の5が手牌に残る", async () => {
+  // 南家は 0m5m5m を持ち、東家がツモ切りした 5m をポンする
+  const { input, turn, east, south } = setup({ ...ponHands, east: "1m2m3m4m6m7m8m9m1s2s3s5p9p", draw: "5m", south: "0m5m5m1p2p3p4p6p7p8p9s9s9s" });
+  input.playerActions.push({ kind: "discard", tile: "5m" });
+  input.otherPlayersActions.push({ kind: "pon", who: south, tiles: ["0m", "5m"] });
+  input.playerActions.push({ kind: "discard", tile: "4p" });
+
+  await turn.playerTurn();
+  await turn.otherPlayersTurn(east.discardTiles[0].tableTile);
+
+  const [meld] = south.hand.openMentsuList;
+  // 鳴いた牌が先、そのあと手牌から出した2枚（赤が先）
+  expect(meld.tableTiles.map(notationOf)).toEqual(["5m", "0m", "5m"]);
+  expect(meld.tableTiles[0]).toEqual(east.discardTiles[0].tableTile);
+  expect(south.hand.tableTiles.map(notationOf)).toContain("5m");
+  expect(south.hand.tableTiles.map(notationOf)).not.toContain("0m");
+  expect(input.isFinished).toBe(true);
+});
+
+test("ポンで手牌から出す牌を言わなければ、赤い5を使わない（一覧の先頭）", async () => {
+  const { input, turn, east, south } = setup({ ...ponHands, east: "1m2m3m4m6m7m8m9m1s2s3s5p9p", draw: "5m", south: "0m5m5m1p2p3p4p6p7p8p9s9s9s" });
+  input.playerActions.push({ kind: "discard", tile: "5m" });
+  input.otherPlayersActions.push({ kind: "pon", who: south });
+  input.playerActions.push({ kind: "discard", tile: "4p" });
+
+  await turn.playerTurn();
+  await turn.otherPlayersTurn(east.discardTiles[0].tableTile);
+
+  expect(south.hand.openMentsuList[0].tableTiles.map(notationOf)).toEqual(["5m", "5m", "5m"]);
+  expect(south.hand.tableTiles.map(notationOf)).toContain("0m");
 });
 
 // 東家は東の単騎待ちのテンパイ

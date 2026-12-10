@@ -99,7 +99,7 @@ export class PlayerHand {
     this._drawingTile = null;
   }
 
-  // 種類ごとに1枚ずつ選んで取り除き、取り除いた卓の牌を返す（鳴き・カンのとき）。赤でない牌を先に使う
+  // 種類ごとに1枚ずつ選んで取り除き、取り除いた卓の牌を返す（暗槓のとき）。赤でない牌を先に使う
   // 先に全部あるか確かめてから取り除く。1枚でも足りなければ例外にし、手牌は変えない
   removeTiles(tiles: readonly 牌[]): 卓牌[] {
     const restTiles = [...this._tiles];
@@ -116,6 +116,17 @@ export class PlayerHand {
 
     this._tiles = restTiles;
     return removed;
+  }
+
+  // この卓の牌（番号で探す）をまとめて取り除く（鳴きで手牌から出す牌）
+  // 先に全部あるか確かめてから取り除く。1枚でもなければ（同じ牌を2度渡したときも）例外にし、手牌は変えない
+  removeTableTiles(tiles: readonly 卓牌[]): void {
+    const ids = new Set(tiles.map((tile) => tile.id));
+    if (ids.size !== tiles.length || tiles.some((tile) => !this._tiles.some((inHand) => inHand.id === tile.id))) {
+      throw new CustomError({ message: "手牌にない牌", tiles, handTiles: this._tiles });
+    }
+
+    this._tiles = this._tiles.filter((tile) => !ids.has(tile.id));
   }
 
   removeTile(tile: 牌): 卓牌 {

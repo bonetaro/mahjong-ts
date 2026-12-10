@@ -13,7 +13,7 @@ import { ChiMentsu, MinKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { Person } from "../src/models/Person.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import type { PlayerChoice } from "../src/models/PlayerInput.js";
-import { DrawTile, notationOf, parseTableTiles, tableTileOf } from "../src/models/TableTile.js";
+import { DrawTile, kindsOf, notationOf, parseTableTiles, tableTileOf } from "../src/models/TableTile.js";
 import { situation } from "./helpers/Situation.js";
 import type { 牌 } from "../src/types/MahjongTypes.js";
 import { handTile } from "./helpers/handTile.js";
@@ -165,7 +165,7 @@ describe("他家の選択肢", () => {
     // 1人分の選択肢は、その人の選択（who がその人）
     expect(list.every(({ player, choices }) => choices.every((choice) => !("who" in choice) || choice.who === player))).toBe(true);
     // チーは塔子ごとに並ぶ
-    expect(allChoices(list).flatMap((choice) => (choice.kind === "chi" ? [choice.tatsu] : []))).toEqual([
+    expect(allChoices(list).flatMap((choice) => (choice.kind === "chi" ? [kindsOf(choice.tiles)] : []))).toEqual([
       ["1m", "2m"],
       ["2m", "4m"],
     ]);
@@ -222,13 +222,51 @@ describe("他家の選択肢", () => {
   });
 });
 
+describe("鳴きで赤い5を使うか", () => {
+  // 手牌から出す牌の書き方の並び（選択肢の順）
+  const tilesOf = (list: OtherPlayerChoices[], kind: "pon" | "daiminkan" | "chi") =>
+    allChoices(list).flatMap((choice) => (choice.kind === kind ? [choice.tiles.map(notationOf)] : []));
+
+  test("ポンは、赤い5を使うかどうかで選択肢が分かれる（赤を使わないものが先）", () => {
+    const discarder = createPlayer(0, plainHand);
+    const south = createPlayer(1, "0m5m5m1p2p3p4p6p7p8p1s2s3s");
+
+    expect(tilesOf(listOtherPlayersChoices(discarder, [south], tableTileOf("5m"), situation()), "pon")).toEqual([
+      ["5m", "5m"],
+      ["0m", "5m"],
+    ]);
+  });
+
+  test("赤い5と普通の5が1枚ずつなら、ポンの選択肢は1つ。大明槓は手牌の3枚をすべて使うので1つ", () => {
+    const discarder = createPlayer(0, plainHand);
+    const pair = createPlayer(1, "0m5m1p2p3p4p6p7p8p1s2s3s4s");
+    const triple = createPlayer(2, "0m5m5m1p2p3p4p6p7p8p1s2s3s");
+
+    expect(tilesOf(listOtherPlayersChoices(discarder, [pair], tableTileOf("5m"), situation()), "pon")).toEqual([["0m", "5m"]]);
+    expect(tilesOf(listOtherPlayersChoices(discarder, [triple], tableTileOf("5m"), situation()), "daiminkan")).toEqual([["0m", "5m", "5m"]]);
+  });
+
+  test("チーは塔子ごとに、赤い5を使うかどうかで分かれる", () => {
+    const discarder = createPlayer(0, plainHand);
+    const south = createPlayer(1, "2m3m0m5m6m1p2p3p4p6p7p8p9p");
+
+    expect(tilesOf(listOtherPlayersChoices(discarder, [south], tableTileOf("4m"), situation()), "chi")).toEqual([
+      ["2m", "3m"],
+      ["3m", "5m"],
+      ["3m", "0m"],
+      ["5m", "6m"],
+      ["0m", "6m"],
+    ]);
+  });
+});
+
 describe("isSameChoice", () => {
   const b = createPlayer(1, plainHand);
   const c = createPlayer(2, plainHand);
 
   test("別のオブジェクトでも、中身が同じなら同じ選択", () => {
     expect(isSameChoice({ kind: "discard", tile: tableTileOf("1m") }, { kind: "discard", tile: { ...tableTileOf("1m") } })).toBe(true);
-    expect(isSameChoice({ kind: "chi", who: b, tatsu: ["2m", "3m"] }, { kind: "chi", who: b, tatsu: ["2m", "3m"] })).toBe(true);
+    expect(isSameChoice({ kind: "chi", who: b, tiles: parseTableTiles("2m3m") }, { kind: "chi", who: b, tiles: parseTableTiles("2m3m") })).toBe(true);
   });
 
   test("プレイヤーは id で比べる（同じ人を指す別のオブジェクトでも同じ）", () => {
@@ -241,7 +279,7 @@ describe("isSameChoice", () => {
     expect(isSameChoice({ kind: "ankan", tile: "1m" }, { kind: "kakan", tile: "1m" })).toBe(false);
     expect(isSameChoice({ kind: "discard", tile: tableTileOf("1m") }, { kind: "discard", tile: tableTileOf("2m") })).toBe(false);
     expect(isSameChoice({ kind: "ron", who: b }, { kind: "ron", who: c })).toBe(false);
-    expect(isSameChoice({ kind: "chi", who: b, tatsu: ["2m", "3m"] }, { kind: "chi", who: b, tatsu: ["4m", "5m"] })).toBe(false);
+    expect(isSameChoice({ kind: "chi", who: b, tiles: parseTableTiles("2m3m") }, { kind: "chi", who: b, tiles: parseTableTiles("4m5m") })).toBe(false);
   });
 
   test("卓の牌は番号で比べる。同じ種類でも番号が違えば違う選択、番号が同じなら種類・赤が違っても同じ選択", () => {
@@ -250,6 +288,13 @@ describe("isSameChoice", () => {
     expect(isSameChoice({ kind: "discard", tile: first }, { kind: "discard", tile: second })).toBe(false);
     // 通信などで、番号と中身が食い違った答えが来ても、番号だけを見る（実行には一覧の側の牌を使う）
     expect(isSameChoice({ kind: "discard", tile: first }, { kind: "discard", tile: { id: first.id, kind: "9s", red: false } })).toBe(true);
+  });
+
+  test("鳴きで手牌から出す牌も番号で比べる。並びは問わない。赤い5を使うかが違えば違う選択", () => {
+    const [red, five, other] = parseTableTiles("0m5m5m");
+
+    expect(isSameChoice({ kind: "pon", who: b, tiles: [five, other] }, { kind: "pon", who: b, tiles: [other, five] })).toBe(true);
+    expect(isSameChoice({ kind: "pon", who: b, tiles: [five, other] }, { kind: "pon", who: b, tiles: [red, five] })).toBe(false);
   });
 });
 

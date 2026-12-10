@@ -1,15 +1,5 @@
 import { describe, expect, test } from "vitest";
-import {
-  AnKanCommand,
-  ChankanRonCommand,
-  ChiCommand,
-  DaiMinKanCommand,
-  DiscardCommand,
-  KaKanCommand,
-  PonCommand,
-  RiichiCommand,
-  TsumoCommand,
-} from "../src/models/Command.js";
+import { AnKanCommand, ChankanRonCommand, DiscardCommand, KaKanCommand, RiichiCommand, TsumoCommand } from "../src/models/Command.js";
 import { Game } from "../src/models/Game.js";
 import type { WonYaku } from "../src/models/GameEvent.js";
 import { GameOption } from "../src/models/GameOption.js";
@@ -22,6 +12,7 @@ import { PlayerTurnResult } from "../src/models/TurnResult.js";
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { handTile } from "./helpers/handTile.js";
+import { chiCommand, daiminkanCommand, ponCommand } from "./helpers/meldCommand.js";
 
 // 一発・ダブルリーチ・天和・地和を、局の流れ（コマンドの実行）の中で確かめる
 
@@ -91,7 +82,7 @@ describe("ダブルリーチ", () => {
     // 東家の捨てた白を、南家がポンする
     south.hand = new PlayerHand("wdwd1m2m3m4m5m6m7m8m9m1p2p");
     drawAndDiscard(roundHand, east, "wd");
-    roundHand.executeCommand(new PonCommand(south, "toTheLeft", "wd"));
+    roundHand.executeCommand(ponCommand(roundHand, south, "toTheLeft", "wd"));
     west.hand = new PlayerHand(tenpaiHand);
 
     drawAndRiichi(roundHand, west, "nw");
@@ -136,7 +127,7 @@ describe("一発", () => {
     south.hand = new PlayerHand("nwnw1m2m3m4m5m6m7m8m9m1p2p");
 
     drawAndRiichi(roundHand, east, "nw");
-    roundHand.executeCommand(new PonCommand(south, "toTheLeft", "nw"));
+    roundHand.executeCommand(ponCommand(roundHand, south, "toTheLeft", "nw"));
 
     expect(east.isIppatsu).toBe(false);
   });
@@ -149,7 +140,7 @@ describe("一発", () => {
         const [, south, west] = roundHand.players;
         west.hand = new PlayerHand("1p2p1m2m3m4m5m6m7m8m9m1s2s");
         drawAndDiscard(roundHand, south, "3p");
-        roundHand.executeCommand(new ChiCommand(west, "toTheLeft", "3p", ["1p", "2p"]));
+        roundHand.executeCommand(chiCommand(roundHand, west, "3p", ["1p", "2p"]));
       },
     ],
     [
@@ -157,7 +148,7 @@ describe("一発", () => {
       (roundHand) => {
         const [, south] = roundHand.players;
         south.hand = new PlayerHand("nwnwnw1m2m3m4m5m6m7m8m9m1p");
-        roundHand.executeCommand(new DaiMinKanCommand(south, "toTheLeft", "nw"));
+        roundHand.executeCommand(daiminkanCommand(roundHand, south, "toTheLeft", "nw"));
       },
     ],
     [
@@ -242,7 +233,7 @@ describe("天和・地和", () => {
     const wonYaku = recordWonYaku(roundHand);
     south.hand = new PlayerHand("wdwd1m2m3m4m5m6m7m8m9m1p2p");
     drawAndDiscard(roundHand, east, "wd");
-    roundHand.executeCommand(new PonCommand(south, "toTheLeft", "wd"));
+    roundHand.executeCommand(ponCommand(roundHand, south, "toTheLeft", "wd"));
     west.hand = new PlayerHand(tenpaiHand);
     west.drawTile(new DrawTile("sw"));
 

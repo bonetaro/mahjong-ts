@@ -7,7 +7,7 @@ import { Helper } from "../lib/helper.js";
 import { notationOf } from "../models/TableTile.js";
 import type { 卓牌 } from "../types/MahjongTypes.js";
 import { playerText, progressText, riversText } from "./TableText.js";
-import { tableTileText, toEmojiArray, toEmojiMoji } from "./TileText.js";
+import { tableTileText, toEmojiMoji, toTableEmojiArray } from "./TileText.js";
 
 // 選択肢を、メニューに出す文字にする（何が選べるかはモデルが決めている。ここでは見せ方だけを決める）
 // drawn はツモ牌（ポン・チーのあとはない）。ツモ牌を捨てる選択肢には「ツモ切り」と付ける
@@ -38,11 +38,11 @@ export const otherPlayersChoiceLabel = (choice: OtherPlayersChoice): string => {
     case "ron":
       return "ロン";
     case "pon":
-      return "ポン";
+      return `ポン ${toTableEmojiArray(choice.tiles)}`;
     case "daiminkan":
       return "カン";
     case "chi":
-      return `チー ${toEmojiArray(choice.tatsu)}`;
+      return `チー ${toTableEmojiArray(choice.tiles)}`;
     default:
       return Helper.assertNever(choice);
   }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { AnKanCommand, DaiMinKanCommand, DiscardCommand, PonCommand, RonCommand, TsumoCommand } from "../src/models/Command.js";
+import { AnKanCommand, DiscardCommand, RonCommand, TsumoCommand } from "../src/models/Command.js";
 import { Game } from "../src/models/Game.js";
 import type { GameEvent } from "../src/models/GameEvent.js";
 import { GameOption } from "../src/models/GameOption.js";
@@ -12,6 +12,7 @@ import { OtherPlayersTurnResult, PlayerTurnResult } from "../src/models/TurnResu
 import type { FourMembers, 牌 } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { handTile } from "./helpers/handTile.js";
+import { daiminkanCommand, ponCommand } from "./helpers/meldCommand.js";
 
 // 包：大三元・大四喜を確定させる牌（三元牌の3つ目・風牌の4つ目）を鳴かせた人
 
@@ -58,7 +59,7 @@ describe("包になるとき", () => {
     south.hand = twoDragonsHand();
     discardByEast(roundHand, east, "rd");
 
-    roundHand.executeCommand(new PonCommand(south, "toTheLeft", "rd"));
+    roundHand.executeCommand(ponCommand(roundHand, south, "toTheLeft", "rd"));
 
     expect(south.paoSeat).toBe(east.seat);
     expect(paoEvents()).toEqual([{ type: "pao-established", seat: south.seat, pao: east.seat, yaku: "大三元" }]);
@@ -74,7 +75,7 @@ describe("包になるとき", () => {
     );
     discardByEast(roundHand, east, "rd");
 
-    roundHand.executeCommand(new DaiMinKanCommand(south, "toTheLeft", "rd"));
+    roundHand.executeCommand(daiminkanCommand(roundHand, south, "toTheLeft", "rd"));
 
     expect(south.paoSeat).toBe(east.seat);
   });
@@ -85,7 +86,7 @@ describe("包になるとき", () => {
     south.hand = handWithMelds("rdrd1m1m2m3m4mwdwdwdgdgdgd", [new AnKanMentsu("wd"), new AnKanMentsu("gd")], ["wd", "wd", "wd", "gd", "gd", "gd"]);
     discardByEast(roundHand, east, "rd");
 
-    roundHand.executeCommand(new PonCommand(south, "toTheLeft", "rd"));
+    roundHand.executeCommand(ponCommand(roundHand, south, "toTheLeft", "rd"));
 
     expect(south.paoSeat).toBe(east.seat);
   });
@@ -100,7 +101,7 @@ describe("包になるとき", () => {
     );
     discardByEast(roundHand, east, "nw");
 
-    roundHand.executeCommand(new PonCommand(south, "toTheLeft", "nw"));
+    roundHand.executeCommand(ponCommand(roundHand, south, "toTheLeft", "nw"));
 
     expect(paoEvents()).toEqual([{ type: "pao-established", seat: south.seat, pao: east.seat, yaku: "大四喜" }]);
   });
@@ -113,7 +114,7 @@ describe("包にならないとき", () => {
     south.hand = handWithMelds("gdgd1m1m2m3m4m5m6m7mwdwdwd", [new MinKouMentsu("wd", "toTheLeft")], ["wd", "wd", "wd"]);
     discardByEast(roundHand, east, "gd");
 
-    roundHand.executeCommand(new PonCommand(south, "toTheLeft", "gd"));
+    roundHand.executeCommand(ponCommand(roundHand, south, "toTheLeft", "gd"));
 
     expect(south.paoSeat).toBeNull();
     expect(paoEvents()).toEqual([]);
@@ -129,7 +130,7 @@ describe("包にならないとき", () => {
     );
     discardByEast(roundHand, east, "ww");
 
-    roundHand.executeCommand(new PonCommand(south, "toTheLeft", "ww"));
+    roundHand.executeCommand(ponCommand(roundHand, south, "toTheLeft", "ww"));
 
     expect(south.paoSeat).toBeNull();
   });
@@ -164,7 +165,7 @@ describe("包にならないとき", () => {
     west.drawTile(new DrawTile("1m"));
     roundHand.executeCommand(new DiscardCommand(west, handTile(west.hand, "1m")));
 
-    roundHand.executeCommand(new PonCommand(south, "toTheRight", "1m"));
+    roundHand.executeCommand(ponCommand(roundHand, south, "toTheRight", "1m"));
 
     expect(south.paoSeat).toBeNull();
   });
@@ -178,7 +179,7 @@ describe("和了の結果と出来事", () => {
     const [east, south] = players;
     south.hand = twoDragonsHand();
     discardByEast(roundHand, east, "rd");
-    roundHand.executeCommand(new PonCommand(south, "toTheLeft", "rd"));
+    roundHand.executeCommand(ponCommand(roundHand, south, "toTheLeft", "rd"));
     roundHand.executeCommand(new DiscardCommand(south, handTile(south.hand, "4m")));
     return context;
   };

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { AnKanCommand, ChiCommand, DaiMinKanCommand, KaKanCommand } from "../src/models/Command.js";
+import { AnKanCommand, ChiCommand, KaKanCommand } from "../src/models/Command.js";
 import { ChiMentsu, MinKanMentsu, MinKouMentsu } from "../src/models/Mentsu.js";
 import { DrawTile, parseTableTiles } from "../src/models/TableTile.js";
 import { Tile } from "../src/models/Tile.js";
@@ -10,6 +10,7 @@ import { PlayerHand } from "../src/models/PlayerHand.js";
 import type { FourMembers } from "../src/types/MahjongTypes.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 import { handTile } from "./helpers/handTile.js";
+import { chiCommand, daiminkanCommand } from "./helpers/meldCommand.js";
 
 const createRoundHand = () => {
   const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
@@ -31,7 +32,7 @@ test("大明槓すると、嶺上牌をツモる", () => {
 
   const restTilesCount = roundHand.table.restTilesCount;
 
-  new DaiMinKanCommand(playerB, "toTheLeft", "1m").execute(roundHand);
+  daiminkanCommand(roundHand, playerB, "toTheLeft", "1m").execute(roundHand);
 
   expect(playerB.hand.openMentsuList).toHaveLength(1);
   expect(playerB.hand.openMentsuList[0]).toBeInstanceOf(MinKanMentsu);
@@ -53,7 +54,24 @@ test("チーに使う牌が手牌になければ例外になり、手牌は変�
   playerA.discardTile(handTile(playerA.hand, "1m"));
   playerB.hand = new PlayerHand("4m5m6m7m8m9m1p2p3p4p5p6p7p");
 
-  expect(() => new ChiCommand(playerB, "toTheLeft", "1m", ["2m", "3m"]).execute(roundHand)).toThrow();
+  // 手牌にない卓の牌（2m・3m）を渡す
+  const called = playerA.discardTiles[0].tableTile;
+  expect(() => new ChiCommand(playerB, "toTheLeft", called, parseTableTiles("2m3m")).execute(roundHand)).toThrow("手牌にない牌");
+  expect(playerB.hand.tiles).toHaveLength(13);
+  expect(playerB.hand.openMentsuList).toHaveLength(0);
+  expect(playerA.discardTiles[0].meld).toBe(false);
+});
+
+test("チーに使う牌が塔子でなければ（鳴く牌を足しても順子にならなければ）例外になり、手牌は変わらない", () => {
+  const roundHand = createRoundHand();
+  const [playerA, playerB] = roundHand.players;
+
+  // Aさん（Bさんの上家）が 1m を捨てる。Bさんは 2m・4m で鳴こうとする
+  playerA.hand = new PlayerHand("1m2m3m4m5m6m7m8m9m1p2p3p4p");
+  playerA.discardTile(handTile(playerA.hand, "1m"));
+  playerB.hand = new PlayerHand("2m4m6m7m8m9m1p2p3p4p5p6p7p");
+
+  expect(() => chiCommand(roundHand, playerB, "1m", ["2m", "4m"]).execute(roundHand)).toThrow("チーに使う牌が塔子ではない");
   expect(playerB.hand.tiles).toHaveLength(13);
   expect(playerB.hand.openMentsuList).toHaveLength(0);
 });
@@ -67,11 +85,7 @@ test("チーすると、鳴いた牌を左端にしたチー面子をさらす",
   playerA.discardTile(handTile(playerA.hand, "1m"));
   playerB.hand = new PlayerHand("2m3m6m7m8m9m1p2p3p4p5p6p7p");
 
-  const command = new ChiCommand(playerB, "toTheLeft", "1m", ["2m", "3m"]);
-  // declare で型だけ絞ったフィールドは、親のコンストラクタが入れた値のまま残る
-  expect(command.tile).toBe("1m");
-
-  command.execute(roundHand);
+  chiCommand(roundHand, playerB, "1m", ["2m", "3m"]).execute(roundHand);
 
   expect(playerB.hand.tiles).toHaveLength(11);
   expect(playerB.hand.openMentsuList).toHaveLength(1);

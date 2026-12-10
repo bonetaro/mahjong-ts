@@ -1,6 +1,6 @@
 import type { GameRoundHand } from "./GameRoundHand.js";
 import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
-import type { 塔子like, 卓牌, 牌 } from "../types/MahjongTypes.js";
+import type { 卓牌, 牌 } from "../types/MahjongTypes.js";
 
 // 手番のプレイヤーの選択。選べるものの一覧は、モデルが作る（Choices.ts の listPlayerChoices）
 // リーチ（riichi）は「この牌を捨ててリーチする」という1つの選択（宣言と打牌を分けて聞かない）
@@ -17,12 +17,13 @@ export type PlayerChoice =
 
 // 他家の選択。選べるものの一覧は、モデルが人ごとに作る（Choices.ts の listOtherPlayersChoices）
 // 1人ずつ自分の分を選び、何が起きるかは調停役（Arbiter.ts）が優先順位で決める
+// ポン・大明槓・チーは、手牌から出す卓の牌（tiles）を持つ。赤い5を使うか使わないかで、別の選択肢になる。同じ選択かは番号で比べる
 export type OtherPlayersChoice =
   | { kind: "nothing" }
   | { kind: "ron"; who: GameRoundHandPlayer }
-  | { kind: "pon"; who: GameRoundHandPlayer }
-  | { kind: "daiminkan"; who: GameRoundHandPlayer }
-  | { kind: "chi"; who: GameRoundHandPlayer; tatsu: 塔子like };
+  | { kind: "pon"; who: GameRoundHandPlayer; tiles: readonly 卓牌[] }
+  | { kind: "daiminkan"; who: GameRoundHandPlayer; tiles: readonly 卓牌[] }
+  | { kind: "chi"; who: GameRoundHandPlayer; tiles: readonly 卓牌[] };
 
 /**
  * プレイヤーの入力。ゲームの側（models）が「何を聞きたいか」を決め、CLI やテストの側が実装する

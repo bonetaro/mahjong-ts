@@ -6,10 +6,9 @@ import type { GameRoundHand } from "./GameRoundHand.js";
 import { findInChoices, listChankanChoices, listDiscardChoices, listOtherPlayersChoices, listPlayerChoices, type OtherPlayerChoices } from "./Choices.js";
 import { arbitrate, type MeldChoice } from "./Arbiter.js";
 import type { OtherPlayersChoice, PlayerInput } from "./PlayerInput.js";
-import { Tile } from "./Tile.js";
 import { OtherPlayersTurnResult, PlayerTurnResult, type TurnResult } from "./TurnResult.js";
 import { notationOf } from "./TableTile.js";
-import type { 卓牌, 牌 } from "../types/MahjongTypes.js";
+import type { 卓牌 } from "../types/MahjongTypes.js";
 
 /**
  * プレイヤーが牌を積もって、捨てる => ほかのプレイヤーがアクションするまでの一連の流れ
@@ -248,24 +247,23 @@ export class Turn {
         this.roundHand.abortiveDrawEnd("triple-ron");
         return new Commands.NothingCommand();
       case "meld":
-        // 鳴きのコマンドは、まだ種類で牌を選ぶ（赤ドラ④で卓の牌にする）
-        return this.meldCommand(arbitration.choice, discardTile.kind);
+        return this.meldCommand(arbitration.choice, discardTile);
       default:
         return Helper.assertNever(arbitration);
     }
   }
 
-  // 調停役が決めた鳴きを、コマンドにする
-  private meldCommand(choice: MeldChoice, discardTile: 牌): Commands.MeldCommand {
+  // 調停役が決めた鳴きを、コマンドにする。手牌から出す牌は、選ばれた選択肢のもの（赤い5を使うかも、選択肢で決まっている）
+  private meldCommand(choice: MeldChoice, discardTile: 卓牌): Commands.MeldCommand {
     // 牌を捨てた人（currentPlayer）が、鳴く人から見てどの方向にいるか
     const direction = this.roundHand.currentPlayer.getDirectionOf(choice.who);
     switch (choice.kind) {
       case "pon":
-        return new Commands.PonCommand(choice.who, direction, discardTile);
+        return new Commands.PonCommand(choice.who, direction, discardTile, choice.tiles);
       case "daiminkan":
-        return new Commands.DaiMinKanCommand(choice.who, direction, discardTile);
+        return new Commands.DaiMinKanCommand(choice.who, direction, discardTile, choice.tiles);
       case "chi":
-        return new Commands.ChiCommand(choice.who, direction, Tile.toSuits(discardTile), choice.tatsu);
+        return new Commands.ChiCommand(choice.who, direction, discardTile, choice.tiles);
       default:
         return Helper.assertNever(choice);
     }

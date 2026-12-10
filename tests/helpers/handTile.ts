@@ -13,3 +13,16 @@ export const handTile = (hand: PlayerHand, notation: 牌表記): 卓牌 => {
   }
   return tile;
 };
+
+// 手牌から、書き方の並びの牌を1枚ずつ選ぶ（同じ牌を2度選ばない）。鳴きで手牌から出す牌など。なければ例外
+export const handTiles = (hand: PlayerHand, notations: readonly 牌表記[]): 卓牌[] => {
+  const rest = [...hand.tableTiles];
+  return notations.map((notation) => {
+    const tile = rest.find((candidate) => notationOf(candidate) === notation);
+    if (tile === undefined) {
+      throw new Error(`手牌に ${notation} が足りない`);
+    }
+    rest.splice(rest.indexOf(tile), 1);
+    return tile;
+  });
+};
