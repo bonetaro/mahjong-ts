@@ -143,7 +143,7 @@ export const listOtherPlayersChoices = (
     // フリテンの確かめ（待ち牌を34種調べる）は重いので、軽い役の判定を先にする
     // todo 役がなくてロンできない待ち牌を見逃したときのフリテン（今はロンの選択肢が出ないので、見逃しにならない）
     if (who.judgeWin(tableTile, "ron", situation) !== null && !who.isFuriten) {
-      choices.push({ kind: "ron", who });
+      choices.push({ kind: "ron", seat: who.seat });
     }
 
     // ここから下は鳴き。リーチしている人は鳴けない
@@ -153,12 +153,12 @@ export const listOtherPlayersChoices = (
 
     // ポン。手牌から出す2枚に赤い5を使うかどうかで、選択肢を分ける
     if (new PonCalculator(who.hand).canPon(tile)) {
-      choices.push(...listHandTileSets(who, [tile, tile]).map((tiles): OtherPlayersChoice => ({ kind: "pon", who, tiles })));
+      choices.push(...listHandTileSets(who, [tile, tile]).map((tiles): OtherPlayersChoice => ({ kind: "pon", seat: who.seat, tiles })));
     }
 
     // 大明槓（4回カンした後はできない）。手牌の3枚をすべて使うので、選択肢は1つ
     if (canKan(situation) && new KanCalculator(who.hand).canDaiminkan(tile)) {
-      choices.push(...listHandTileSets(who, [tile, tile, tile]).map((tiles): OtherPlayersChoice => ({ kind: "daiminkan", who, tiles })));
+      choices.push(...listHandTileSets(who, [tile, tile, tile]).map((tiles): OtherPlayersChoice => ({ kind: "daiminkan", seat: who.seat, tiles })));
     }
 
     // チー。打牌者の下家（打牌者が上家にあたる人）だけができる。塔子ごとに、赤い5を使うかどうかで選択肢にする
@@ -166,7 +166,7 @@ export const listOtherPlayersChoices = (
       choices.push(
         ...new ChiCalculator(who.hand)
           .chiCandidates(tile)
-          .flatMap((tatsu) => listHandTileSets(who, tatsu).map((tiles): OtherPlayersChoice => ({ kind: "chi", who, tiles })))
+          .flatMap((tatsu) => listHandTileSets(who, tatsu).map((tiles): OtherPlayersChoice => ({ kind: "chi", seat: who.seat, tiles })))
       );
     }
 
@@ -218,7 +218,7 @@ export const listChankanChoices = (
 
   return sortBySeatFrom(kanPlayer, otherPlayers)
     .filter(canRob)
-    .map((player) => ({ player, choices: [{ kind: "nothing" }, { kind: "ron", who: player }] }));
+    .map((player) => ({ player, choices: [{ kind: "nothing" }, { kind: "ron", seat: player.seat }] }));
 };
 
 // 牌を出した人から見て近い順（下家 → 対面 → 上家）に並べる
@@ -233,7 +233,7 @@ const sortBySeatFrom = (from: GameRoundHandPlayer, players: GameRoundHandPlayer[
 export const isSameChoice = (a: PlayerChoice | OtherPlayersChoice, b: PlayerChoice | OtherPlayersChoice): boolean => {
   if (a.kind !== b.kind) return false;
   if ("tile" in a && "tile" in b && tileKey(a.tile) !== tileKey(b.tile)) return false;
-  if ("who" in a && "who" in b && a.who.id !== b.who.id) return false;
+  if ("seat" in a && "seat" in b && a.seat !== b.seat) return false;
   if ("tiles" in a && "tiles" in b && tileIdsKey(a.tiles) !== tileIdsKey(b.tiles)) return false;
   return true;
 };

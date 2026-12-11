@@ -117,7 +117,7 @@ describe("局の中で", () => {
     const won: Extract<GameEvent, { type: "won" }>[] = [];
     roundHand.events.subscribe("won", (event) => won.push(event));
     input.playerActions.push({ kind: "discard", tile: "0m" });
-    input.otherPlayersActions.push({ kind: "ron", who: south });
+    input.otherPlayersActions.push({ kind: "ron", seat: south.seat });
 
     await game.roundHandLoop();
 
@@ -133,7 +133,7 @@ describe("局の中で", () => {
     east.hand.removeTiles(["2m", "3m", "4m"]);
     east.hand.openMentsuList.push(new MinKouMentsu("5m", "toTheLeft"));
     input.playerActions.push({ kind: "kakan", tile: "5m" });
-    input.otherPlayersActions.push({ kind: "ron", who: south });
+    input.otherPlayersActions.push({ kind: "ron", seat: south.seat });
 
     const result = await turn.playerTurn();
     expect(result.command).toMatchObject({ kind: "chankan", tile: { kind: "5m", red: true } });

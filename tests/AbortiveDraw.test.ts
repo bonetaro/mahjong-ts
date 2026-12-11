@@ -203,7 +203,7 @@ describe("四家立直", () => {
     const { input, roundHand, turn, players, abortiveDraws } = fourRiichi("sw");
     const [east, , , north] = players;
     // 東・南・西の3人ともロンできる（聞く順は 東 → 南 → 西）
-    input.otherPlayersActions.push({ kind: "ron", who: east }, { kind: "nothing" }, { kind: "nothing" });
+    input.otherPlayersActions.push({ kind: "ron", seat: east.seat }, { kind: "nothing" }, { kind: "nothing" });
 
     roundHand.playerWinEnd(await turn.otherPlayersTurn(tableTileOf("sw")));
 
@@ -215,7 +215,7 @@ describe("四家立直", () => {
   test("宣言牌で3人ともロンを選んだら、四家立直ではなく三家和。振り込みではないので、リーチは成り立つ", async () => {
     const { input, roundHand, turn, players, abortiveDraws } = fourRiichi("sw");
     const [east, south, west, north] = players;
-    input.otherPlayersActions.push({ kind: "ron", who: east }, { kind: "ron", who: south }, { kind: "ron", who: west });
+    input.otherPlayersActions.push({ kind: "ron", seat: east.seat }, { kind: "ron", seat: south.seat }, { kind: "ron", seat: west.seat });
 
     await turn.otherPlayersTurn(tableTileOf("sw"));
 
@@ -287,7 +287,7 @@ describe("四開槓", () => {
     // 断么九の単騎待ち（8p）
     west.hand = new PlayerHand("2p3p4p5s6s7s2m3m4m6m7m8m8p");
     discardBy(roundHand, players[0], "8p");
-    input.otherPlayersActions.push({ kind: "ron", who: west });
+    input.otherPlayersActions.push({ kind: "ron", seat: west.seat });
 
     roundHand.playerWinEnd(await turn.otherPlayersTurn(tableTileOf("8p")));
 

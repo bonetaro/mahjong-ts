@@ -193,7 +193,7 @@ test("東家の1打目で南家がロン和了すると、局が終わる", asyn
   const [east, south] = roundHand.players;
   // 鳴く人などは局を作ってから決まるので、答えはここで並べる
   input.playerActions.push({ kind: "discard", tile: "ew" });
-  input.otherPlayersActions.push({ kind: "ron", who: south });
+  input.otherPlayersActions.push({ kind: "ron", seat: south.seat });
 
   await game.roundHandLoop();
 

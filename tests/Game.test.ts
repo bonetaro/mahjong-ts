@@ -108,7 +108,7 @@ test("子がロン和了すると親が移り、本場は0のまま「東2局」
   game.startRoundHand();
   const [, south] = game.currentRoundHand.players;
   input.playerActions.push({ kind: "discard", tile: "ew" });
-  input.otherPlayersActions.push({ kind: "ron", who: south });
+  input.otherPlayersActions.push({ kind: "ron", seat: south.seat });
 
   await game.roundHandLoop();
   expect(await game.nextRoundHand()).toBe(true);

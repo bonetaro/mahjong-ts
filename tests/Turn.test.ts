@@ -103,7 +103,7 @@ test("暗槓を選ぶと面子をさらし、嶺上牌をツモってから、�
 test("他家がポンを選ぶと、手番がその人に移り、鳴いたあとの打牌を聞く", async () => {
   const { input, roundHand, turn, east, south } = setup(ponHands);
   input.playerActions.push({ kind: "discard", tile: "5p" });
-  input.otherPlayersActions.push({ kind: "pon", who: south });
+  input.otherPlayersActions.push({ kind: "pon", seat: south.seat });
   // 鳴いたあとの打牌も、手番の答えに並べる
   input.playerActions.push({ kind: "discard", tile: "9s" });
 
@@ -124,7 +124,7 @@ test("鳴いたあとの打牌は、打牌だけを聞く（暗槓できる牌�
   // 南家は 1m を4枚持っている（ツモのあとなら暗槓できる）
   const { input, turn, east, south } = setup({ ...ponHands, south: "5p5p1m1m1m1m3m4m5m6m7m9s9s" });
   input.playerActions.push({ kind: "discard", tile: "5p" });
-  input.otherPlayersActions.push({ kind: "pon", who: south });
+  input.otherPlayersActions.push({ kind: "pon", seat: south.seat });
   input.playerActions.push({ kind: "discard", tile: "9s" });
 
   await turn.playerTurn();
@@ -183,7 +183,7 @@ test("手牌にない牌を捨てようとすると、例外になる", async ()
 test("ポンできない人をポンの主体にすると、例外になる", async () => {
   const { input, turn, east, west } = setup(ponHands);
   input.playerActions.push({ kind: "discard", tile: "5p" });
-  input.otherPlayersActions.push({ kind: "pon", who: west });
+  input.otherPlayersActions.push({ kind: "pon", seat: west.seat });
 
   await turn.playerTurn();
 
@@ -194,7 +194,7 @@ test("赤い5を使うポンを選ぶと、赤い5が副露に入り、普通の
   // 南家は 0m5m5m を持ち、東家がツモ切りした 5m をポンする
   const { input, turn, east, south } = setup({ ...ponHands, east: "1m2m3m4m6m7m8m9m1s2s3s5p9p", draw: "5m", south: "0m5m5m1p2p3p4p6p7p8p9s9s9s" });
   input.playerActions.push({ kind: "discard", tile: "5m" });
-  input.otherPlayersActions.push({ kind: "pon", who: south, tiles: ["0m", "5m"] });
+  input.otherPlayersActions.push({ kind: "pon", seat: south.seat, tiles: ["0m", "5m"] });
   input.playerActions.push({ kind: "discard", tile: "4p" });
 
   await turn.playerTurn();
@@ -212,7 +212,7 @@ test("赤い5を使うポンを選ぶと、赤い5が副露に入り、普通の
 test("ポンで手牌から出す牌を言わなければ、赤い5を使わない（一覧の先頭）", async () => {
   const { input, turn, east, south } = setup({ ...ponHands, east: "1m2m3m4m6m7m8m9m1s2s3s5p9p", draw: "5m", south: "0m5m5m1p2p3p4p6p7p8p9s9s9s" });
   input.playerActions.push({ kind: "discard", tile: "5m" });
-  input.otherPlayersActions.push({ kind: "pon", who: south });
+  input.otherPlayersActions.push({ kind: "pon", seat: south.seat });
   input.playerActions.push({ kind: "discard", tile: "4p" });
 
   await turn.playerTurn();
@@ -272,7 +272,7 @@ const ronHands = {
 test("他家がロンを選ぶと、和了の結果を返す。振り込んだのは捨てた人。聞くのは選べるものがある人だけで、打牌者に近い人から", async () => {
   const { input, turn, east, south, west } = setup(ronHands);
   input.playerActions.push({ kind: "discard", tile: "ew" });
-  input.otherPlayersActions.push({ kind: "ron", who: south }, { kind: "nothing" });
+  input.otherPlayersActions.push({ kind: "ron", seat: south.seat }, { kind: "nothing" });
 
   await turn.playerTurn();
   const result = await turn.otherPlayersTurn(tableTileOf("ew"));
@@ -289,7 +289,7 @@ test("他家がロンを選ぶと、和了の結果を返す。振り込んだ�
 test("2人がロンできるとき、近い人が見逃せば、遠い人が和了する（近い人は見逃したことになる）", async () => {
   const { input, roundHand, turn, south, west } = setup(ronHands);
   input.playerActions.push({ kind: "discard", tile: "ew" });
-  input.otherPlayersActions.push({ kind: "nothing" }, { kind: "ron", who: west });
+  input.otherPlayersActions.push({ kind: "nothing" }, { kind: "ron", seat: west.seat });
   const passed: number[] = [];
   roundHand.events.subscribe("ron-passed", (event) => passed.push(event.seat));
 
@@ -304,7 +304,7 @@ test("2人がロンできるとき、近い人が見逃せば、遠い人が和�
 test("2人ともロンを選ぶと、2人とも和了する（ダブロン）。並びは打牌者に近い順で、どちらも見逃したことにはならない", async () => {
   const { input, roundHand, turn, east, south, west } = setup(ronHands);
   input.playerActions.push({ kind: "discard", tile: "ew" });
-  input.otherPlayersActions.push({ kind: "ron", who: south }, { kind: "ron", who: west });
+  input.otherPlayersActions.push({ kind: "ron", seat: south.seat }, { kind: "ron", seat: west.seat });
   const passed: number[] = [];
   roundHand.events.subscribe("ron-passed", (event) => passed.push(event.seat));
   const won: GameEvent[] = [];
@@ -332,9 +332,9 @@ test("3人ともロンを選ぶと、誰も和了せずに途中流局（三家�
   const { input, roundHand, turn } = setup(tripleRonHands);
   input.playerActions.push({ kind: "discard", tile: "ew" });
   input.otherPlayersActions.push(
-    { kind: "ron", who: roundHand.players[1] },
-    { kind: "ron", who: roundHand.players[2] },
-    { kind: "ron", who: roundHand.players[3] }
+    { kind: "ron", seat: roundHand.players[1].seat },
+    { kind: "ron", seat: roundHand.players[2].seat },
+    { kind: "ron", seat: roundHand.players[3].seat }
   );
   const events: GameEvent[] = [];
   roundHand.events.subscribeAll((event) => events.push(event));
@@ -350,7 +350,7 @@ test("3人ともロンを選ぶと、誰も和了せずに途中流局（三家�
 test("3人がロンできても、2人だけがロンを選べばダブロン。選ばなかった人は見逃したことになる", async () => {
   const { input, roundHand, turn, south, west, north } = setup(tripleRonHands);
   input.playerActions.push({ kind: "discard", tile: "ew" });
-  input.otherPlayersActions.push({ kind: "ron", who: south }, { kind: "nothing" }, { kind: "ron", who: north });
+  input.otherPlayersActions.push({ kind: "ron", seat: south.seat }, { kind: "nothing" }, { kind: "ron", seat: north.seat });
 
   await turn.playerTurn();
   const result = await turn.otherPlayersTurn(tableTileOf("ew"));
@@ -363,7 +363,7 @@ test("3人がロンできても、2人だけがロンを選べばダブロン。
 test("ロンできない人をロンの主体にすると、例外になる", async () => {
   const { input, turn, north } = setup(ronHands);
   input.playerActions.push({ kind: "discard", tile: "ew" });
-  input.otherPlayersActions.push({ kind: "ron", who: north });
+  input.otherPlayersActions.push({ kind: "ron", seat: north.seat });
 
   await turn.playerTurn();
 
@@ -431,7 +431,7 @@ const kakanSetup = () => {
 test("加槓した牌でロンできる人がいれば、槍槓できる。槍槓されたらカンは成り立たず、局はロン和了で終わる", async () => {
   const { input, roundHand, turn, east, south } = kakanSetup();
   input.playerActions.push({ kind: "kakan", tile: "1m" });
-  input.otherPlayersActions.push({ kind: "ron", who: south });
+  input.otherPlayersActions.push({ kind: "ron", seat: south.seat });
   const won: GameEvent[] = [];
   roundHand.events.subscribeAll((event) => won.push(event));
 
@@ -473,7 +473,7 @@ test("暗槓した牌では、国士無双でしか槍槓できない", async ()
     west: "2m3m4p5p6p7p8p9p2s3s4s5s5s",
   });
   input.playerActions.push({ kind: "ankan", tile: "1m" });
-  input.otherPlayersActions.push({ kind: "ron", who: south });
+  input.otherPlayersActions.push({ kind: "ron", seat: south.seat });
 
   const result = await turn.playerTurn();
 
@@ -500,7 +500,7 @@ test("大明槓のあとの嶺上牌で、ツモ和了できる（嶺上開花�
   const { input, roundHand, turn, south } = setup(daiminkanHands);
   vi.spyOn(roundHand, "pickKingsTile").mockReturnValue(new DrawTile("wd", true));
   input.playerActions.push({ kind: "discard", tile: "ew" }, { kind: "tsumo" });
-  input.otherPlayersActions.push({ kind: "daiminkan", who: south });
+  input.otherPlayersActions.push({ kind: "daiminkan", seat: south.seat });
 
   await turn.playerTurn();
   const result = await turn.otherPlayersTurn(tableTileOf("ew"));
@@ -518,7 +518,7 @@ test("大明槓のあとは、ふつうの手番と同じに打牌を選び、�
   const { input, roundHand, turn, south } = setup(daiminkanHands);
   vi.spyOn(roundHand, "pickKingsTile").mockReturnValue(new DrawTile("9s", true));
   input.playerActions.push({ kind: "discard", tile: "ew" }, { kind: "discard", tile: "9s" });
-  input.otherPlayersActions.push({ kind: "daiminkan", who: south });
+  input.otherPlayersActions.push({ kind: "daiminkan", seat: south.seat });
 
   await turn.playerTurn();
   const result = await turn.otherPlayersTurn(tableTileOf("ew"));
@@ -536,7 +536,7 @@ test("加槓した牌で3人ともロンを選ぶと、三家和。カンは成�
   west.hand = new PlayerHand("2m3m4p5p6p7p8p9p2s3s4s5s5s");
   north.hand = new PlayerHand("2m3m4p5p6p7p8p9p2s3s4s5s5s");
   input.playerActions.push({ kind: "kakan", tile: "1m" });
-  input.otherPlayersActions.push({ kind: "ron", who: south }, { kind: "ron", who: west }, { kind: "ron", who: north });
+  input.otherPlayersActions.push({ kind: "ron", seat: south.seat }, { kind: "ron", seat: west.seat }, { kind: "ron", seat: north.seat });
 
   const result = await turn.playerTurn();
 
@@ -553,8 +553,8 @@ test("大明槓のあとの加槓で三家和になったら、局が終わる�
   south.hand.openMentsuList.push(new MinKouMentsu("1m", "toTheLeft"));
   vi.spyOn(roundHand, "pickKingsTile").mockReturnValue(new DrawTile("9s", true));
   input.playerActions.push({ kind: "discard", tile: "ew" }, { kind: "kakan", tile: "1m" });
-  input.otherPlayersActions.push({ kind: "daiminkan", who: south });
-  input.otherPlayersActions.push({ kind: "ron", who: west }, { kind: "ron", who: north }, { kind: "ron", who: roundHand.players[0] });
+  input.otherPlayersActions.push({ kind: "daiminkan", seat: south.seat });
+  input.otherPlayersActions.push({ kind: "ron", seat: west.seat }, { kind: "ron", seat: north.seat }, { kind: "ron", seat: roundHand.players[0].seat });
 
   await turn.playerTurn();
   const result = await turn.otherPlayersTurn(tableTileOf("ew"));

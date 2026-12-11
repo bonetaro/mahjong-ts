@@ -8,7 +8,8 @@ import { arbitrate, type MeldChoice } from "./Arbiter.js";
 import type { OtherPlayersChoice, PlayerInput } from "./PlayerInput.js";
 import { OtherPlayersTurnResult, PlayerTurnResult, type TurnResult } from "./TurnResult.js";
 import { notationOf } from "./TableTile.js";
-import type { 卓牌 } from "../types/MahjongTypes.js";
+import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
+import type { PlayerIndex, 卓牌 } from "../types/MahjongTypes.js";
 
 /**
  * プレイヤーが牌を積もって、捨てる => ほかのプレイヤーがアクションするまでの一連の流れ
@@ -179,7 +180,7 @@ export class Turn {
     const arbitration = arbitrate(answers);
     switch (arbitration.kind) {
       case "ron":
-        return new Commands.ChankanRonCommand(arbitration.winners, kanPlayer, robbedTile);
+        return new Commands.ChankanRonCommand(this.playersAt(arbitration.winners), kanPlayer, robbedTile);
       case "triple-ron":
         this.roundHand.abortiveDrawEnd("triple-ron");
         return null;
@@ -241,7 +242,7 @@ export class Turn {
       case "nothing":
         return new Commands.NothingCommand();
       case "ron":
-        return new Commands.RonCommand(arbitration.winners, currentPlayer, discardTile);
+        return new Commands.RonCommand(this.playersAt(arbitration.winners), currentPlayer, discardTile);
       case "triple-ron":
         // 3人がロンを選んだら、誰も和了せずに途中流局（三家和）
         this.roundHand.abortiveDrawEnd("triple-ron");
@@ -255,18 +256,24 @@ export class Turn {
 
   // 調停役が決めた鳴きを、コマンドにする。手牌から出す牌は、選ばれた選択肢のもの（赤い5を使うかも、選択肢で決まっている）
   private meldCommand(choice: MeldChoice, discardTile: 卓牌): Commands.MeldCommand {
+    const who = this.roundHand.playerAt(choice.seat);
     // 牌を捨てた人（currentPlayer）が、鳴く人から見てどの方向にいるか
-    const direction = this.roundHand.currentPlayer.getDirectionOf(choice.who);
+    const direction = this.roundHand.currentPlayer.getDirectionOf(who);
     switch (choice.kind) {
       case "pon":
-        return new Commands.PonCommand(choice.who, direction, discardTile, choice.tiles);
+        return new Commands.PonCommand(who, direction, discardTile, choice.tiles);
       case "daiminkan":
-        return new Commands.DaiMinKanCommand(choice.who, direction, discardTile, choice.tiles);
+        return new Commands.DaiMinKanCommand(who, direction, discardTile, choice.tiles);
       case "chi":
-        return new Commands.ChiCommand(choice.who, direction, discardTile, choice.tiles);
+        return new Commands.ChiCommand(who, direction, discardTile, choice.tiles);
       default:
         return Helper.assertNever(choice);
     }
+  }
+
+  // 選択肢・調停役の結果の席の番号を、コマンドに渡す人に戻す（データとモデルの境目）
+  private playersAt(seats: readonly PlayerIndex[]): GameRoundHandPlayer[] {
+    return seats.map((seat) => this.roundHand.playerAt(seat));
   }
 }
 

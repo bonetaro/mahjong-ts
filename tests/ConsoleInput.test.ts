@@ -54,10 +54,10 @@ describe("選択肢の表示名", () => {
     const south = roundHand.players[1];
 
     expect(otherPlayersChoiceLabel({ kind: "nothing" })).toBe("何もしない");
-    expect(otherPlayersChoiceLabel({ kind: "ron", who: south })).toBe("ロン");
-    expect(otherPlayersChoiceLabel({ kind: "pon", who: south, tiles: parseTableTiles("1m1m") })).toBe("ポン 🀇 🀇");
-    expect(otherPlayersChoiceLabel({ kind: "daiminkan", who: south, tiles: parseTableTiles("1m1m1m") })).toBe("カン");
-    expect(otherPlayersChoiceLabel({ kind: "chi", who: south, tiles: parseTableTiles("2m3m") })).toBe("チー 🀈 🀉");
+    expect(otherPlayersChoiceLabel({ kind: "ron", seat: south.seat })).toBe("ロン");
+    expect(otherPlayersChoiceLabel({ kind: "pon", seat: south.seat, tiles: parseTableTiles("1m1m") })).toBe("ポン 🀇 🀇");
+    expect(otherPlayersChoiceLabel({ kind: "daiminkan", seat: south.seat, tiles: parseTableTiles("1m1m1m") })).toBe("カン");
+    expect(otherPlayersChoiceLabel({ kind: "chi", seat: south.seat, tiles: parseTableTiles("2m3m") })).toBe("チー 🀈 🀉");
   });
 
   test("ポン・チーは手牌から出す牌を見せ、赤い5は赤い字にする（赤を使うかで選択肢が分かれる）", () => {
@@ -65,8 +65,8 @@ describe("選択肢の表示名", () => {
     const south = roundHand.players[1];
     forceColor();
 
-    expect(otherPlayersChoiceLabel({ kind: "pon", who: south, tiles: parseTableTiles("0m5m") })).toBe(`ポン ${red("🀋")} 🀋`);
-    expect(otherPlayersChoiceLabel({ kind: "chi", who: south, tiles: parseTableTiles("4m0m") })).toBe(`チー 🀊 ${red("🀋")}`);
+    expect(otherPlayersChoiceLabel({ kind: "pon", seat: south.seat, tiles: parseTableTiles("0m5m") })).toBe(`ポン ${red("🀋")} 🀋`);
+    expect(otherPlayersChoiceLabel({ kind: "chi", seat: south.seat, tiles: parseTableTiles("4m0m") })).toBe(`チー 🀊 ${red("🀋")}`);
   });
 });
 
@@ -74,7 +74,11 @@ describe("ConsoleInput", () => {
   test("他家1人分の一覧をそのままの順でメニューにし、選ばれたものを返す", async () => {
     const { input, roundHand } = createRoundHand();
     const south = roundHand.players[1];
-    const choices: OtherPlayersChoice[] = [{ kind: "nothing" }, { kind: "ron", who: south }, { kind: "pon", who: south, tiles: parseTableTiles("ewew") }];
+    const choices: OtherPlayersChoice[] = [
+      { kind: "nothing" },
+      { kind: "ron", seat: south.seat },
+      { kind: "pon", seat: south.seat, tiles: parseTableTiles("ewew") },
+    ];
     mockedSelect.mockResolvedValue("1");
 
     const choice = await input.chooseOtherPlayerAction(roundHand, south, tableTileOf("ew"), choices);
@@ -89,7 +93,7 @@ describe("ConsoleInput", () => {
     const south = roundHand.players[1];
     mockedSelect.mockResolvedValue("0");
 
-    await input.chooseOtherPlayerAction(roundHand, south, tableTileOf("0m"), [{ kind: "nothing" }, { kind: "ron", who: south }]);
+    await input.chooseOtherPlayerAction(roundHand, south, tableTileOf("0m"), [{ kind: "nothing" }, { kind: "ron", seat: south.seat }]);
 
     expect(mockedSelect.mock.calls[0][0].message.endsWith(`${red("🀋")} (${red("5m")})に対して、どうしますか`)).toBe(true);
   });

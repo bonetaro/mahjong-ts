@@ -246,7 +246,7 @@ test("ロン和了すると、振り込んだ人が流れる", async () => {
   game.startRoundHand();
   const [, south] = game.currentRoundHand.players;
   input.playerActions.push({ kind: "discard", tile: "ew" });
-  input.otherPlayersActions.push({ kind: "ron", who: south });
+  input.otherPlayersActions.push({ kind: "ron", seat: south.seat });
 
   await game.roundHandLoop();
 

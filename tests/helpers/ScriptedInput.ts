@@ -2,7 +2,7 @@ import type { GameRoundHand } from "../../src/models/GameRoundHand.js";
 import type { GameRoundHandPlayer } from "../../src/models/GameRoundHandPlayer.js";
 import type { OtherPlayersChoice, PlayerChoice, PlayerInput } from "../../src/models/PlayerInput.js";
 import { notationOf, tableTileOf, type 牌表記 } from "../../src/models/TableTile.js";
-import type { 卓牌 } from "../../src/types/MahjongTypes.js";
+import type { PlayerIndex, 卓牌 } from "../../src/types/MahjongTypes.js";
 
 // 手番の答え。打牌・リーチは、卓の牌の代わりに書き方（"1m"・"0m"）でも書ける
 export type ScriptedPlayerAnswer = PlayerChoice | { kind: "discard" | "riichi"; tile: 牌表記 };
@@ -10,7 +10,7 @@ export type ScriptedPlayerAnswer = PlayerChoice | { kind: "discard" | "riichi"; 
 // 他家の答え。ポン・大明槓・チーは、手牌から出す牌を卓の牌か書き方（["5m", "0m"]）で書くか、省略できる（省略したら一覧の先頭＝赤を使わないもの）
 export type ScriptedOtherAnswer =
   | Extract<OtherPlayersChoice, { kind: "nothing" | "ron" }>
-  | { kind: "pon" | "daiminkan" | "chi"; who: GameRoundHandPlayer; tiles?: readonly (卓牌 | 牌表記)[] };
+  | { kind: "pon" | "daiminkan" | "chi"; seat: PlayerIndex; tiles?: readonly (卓牌 | 牌表記)[] };
 
 /**
  * テスト用の入力。あらかじめ並べた答えを、聞かれた順に返す
@@ -67,9 +67,9 @@ export class ScriptedInput implements PlayerInput {
     const notations = answer.tiles?.map((tile) => (typeof tile === "string" ? tile : notationOf(tile)));
     const found = choices.find(
       (choice) =>
-        choice.kind === answer.kind && choice.who.id === answer.who.id && (notations === undefined || keyOf(choice.tiles.map(notationOf)) === keyOf(notations))
+        choice.kind === answer.kind && choice.seat === answer.seat && (notations === undefined || keyOf(choice.tiles.map(notationOf)) === keyOf(notations))
     );
-    return found ?? { kind: answer.kind, who: answer.who, tiles: [] };
+    return found ?? { kind: answer.kind, seat: answer.seat, tiles: [] };
   }
 
   async confirmNextHand(): Promise<void> {}

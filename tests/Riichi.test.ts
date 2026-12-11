@@ -110,7 +110,7 @@ describe("リーチの選択肢", () => {
     // 南家は東の単騎待ち。南家・東場なので、東の対子は役にならない
     const south = riichiPlayer("1m2m3m4m5m6m7m8m9m1p2p3pew", "nw", 1);
 
-    expect(listOtherPlayersChoices(discarder, [south], tableTileOf("ew"), situation())[0].choices).toContainEqual({ kind: "ron", who: south });
+    expect(listOtherPlayersChoices(discarder, [south], tableTileOf("ew"), situation())[0].choices).toContainEqual({ kind: "ron", seat: south.seat });
   });
 });
 
@@ -220,7 +220,7 @@ test("宣言牌でロンされると、リーチは成立せず、リーチ棒�
   const roundHand = game.currentRoundHand;
   const [east, south] = roundHand.players;
   input.playerActions.push({ kind: "riichi", tile: "ew" });
-  input.otherPlayersActions.push({ kind: "ron", who: south });
+  input.otherPlayersActions.push({ kind: "ron", seat: south.seat });
 
   await game.roundHandLoop();
 

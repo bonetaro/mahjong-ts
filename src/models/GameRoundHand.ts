@@ -219,6 +219,11 @@ export class GameRoundHand {
     this.setPlayerIndex(this._playerIndex + 1);
   }
 
+  // 席の番号の人（players は席の順に並んでいる）
+  playerAt(seat: PlayerIndex): GameRoundHandPlayer {
+    return this.players[seat];
+  }
+
   getPlayerByDirection(player: GameRoundHandPlayer, direction: PlayerDirection): GameRoundHandPlayer {
     const index = player.calculateIndex(direction);
     return this.players[index];

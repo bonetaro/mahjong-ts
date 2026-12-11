@@ -132,7 +132,7 @@ describe("他家の選択肢", () => {
 
     expect(listOtherPlayersChoices(discarder, [south, north], tableTileOf("ew"), situation({ restTilesCount: 1 }))).toEqual([]);
     expect(listOtherPlayersChoices(discarder, [south, north], tableTileOf("ew"), situation({ restTilesCount: 0 }))).toEqual([
-      { player: south, choices: [{ kind: "nothing" }, { kind: "ron", who: south }] },
+      { player: south, choices: [{ kind: "nothing" }, { kind: "ron", seat: south.seat }] },
     ]);
 
     expect(kindsBySeat(listOtherPlayersChoices(discarder, [north], tableTileOf("3m"), situation({ restTilesCount: 1 })))).toEqual([
@@ -162,8 +162,8 @@ describe("他家の選択肢", () => {
       [0, ["nothing", "ron"]],
       [1, ["nothing", "pon", "daiminkan"]],
     ]);
-    // 1人分の選択肢は、その人の選択（who がその人）
-    expect(list.every(({ player, choices }) => choices.every((choice) => !("who" in choice) || choice.who === player))).toBe(true);
+    // 1人分の選択肢は、その人の選択（seat がその人の席）
+    expect(list.every(({ player, choices }) => choices.every((choice) => !("seat" in choice) || choice.seat === player.seat))).toBe(true);
     // チーは塔子ごとに並ぶ
     expect(allChoices(list).flatMap((choice) => (choice.kind === "chi" ? [kindsOf(choice.tiles)] : []))).toEqual([
       ["1m", "2m"],
@@ -175,14 +175,14 @@ describe("他家の選択肢", () => {
     const discarder = createPlayer(0, plainHand);
     const south = createPlayer(1, "1m1m2m2m3m3m4m4m5m5m6m6m7m");
 
-    expect(allChoices(listOtherPlayersChoices(discarder, [south], tableTileOf("7m"), situation()))).toContainEqual({ kind: "ron", who: south });
+    expect(allChoices(listOtherPlayersChoices(discarder, [south], tableTileOf("7m"), situation()))).toContainEqual({ kind: "ron", seat: south.seat });
   });
 
   test("フリテンの人のロンは並ばない", () => {
     // 南家は東の単騎待ちで（白の刻子があるので役はある）、東を河に捨ててある
     const discarder = createPlayer(0, plainHand);
     const south = createPlayer(1, "1s2s3s4s5s6s7s8s9swdwdwdew");
-    expect(allChoices(listOtherPlayersChoices(discarder, [south], tableTileOf("ew"), situation()))).toContainEqual({ kind: "ron", who: south });
+    expect(allChoices(listOtherPlayersChoices(discarder, [south], tableTileOf("ew"), situation()))).toContainEqual({ kind: "ron", seat: south.seat });
 
     south.drawTile(new DrawTile("ew"));
     south.discardTile(handTile(south.hand, "ew"));
@@ -204,12 +204,15 @@ describe("他家の選択肢", () => {
 
     expect(allChoices(listOtherPlayersChoices(discarder, [west], tableTileOf("1p"), situation({ roundWind: "sw" })))).toContainEqual({
       kind: "ron",
-      who: west,
+      seat: west.seat,
     });
     expect(listOtherPlayersChoices(discarder, [west], tableTileOf("1p"), situation())).toEqual([]);
 
     const westWithWest = createPlayer(2, "1m2m3m4m5m6m7s8s9swwwwww1p");
-    expect(allChoices(listOtherPlayersChoices(discarder, [westWithWest], tableTileOf("1p"), situation()))).toContainEqual({ kind: "ron", who: westWithWest });
+    expect(allChoices(listOtherPlayersChoices(discarder, [westWithWest], tableTileOf("1p"), situation()))).toContainEqual({
+      kind: "ron",
+      seat: westWithWest.seat,
+    });
   });
 
   test("ロンを判定しても、手牌は変わらない", () => {
@@ -261,25 +264,16 @@ describe("鳴きで赤い5を使うか", () => {
 });
 
 describe("isSameChoice", () => {
-  const b = createPlayer(1, plainHand);
-  const c = createPlayer(2, plainHand);
-
   test("別のオブジェクトでも、中身が同じなら同じ選択", () => {
     expect(isSameChoice({ kind: "discard", tile: tableTileOf("1m") }, { kind: "discard", tile: { ...tableTileOf("1m") } })).toBe(true);
-    expect(isSameChoice({ kind: "chi", who: b, tiles: parseTableTiles("2m3m") }, { kind: "chi", who: b, tiles: parseTableTiles("2m3m") })).toBe(true);
+    expect(isSameChoice({ kind: "chi", seat: 1, tiles: parseTableTiles("2m3m") }, { kind: "chi", seat: 1, tiles: parseTableTiles("2m3m") })).toBe(true);
   });
 
-  test("プレイヤーは id で比べる（同じ人を指す別のオブジェクトでも同じ）", () => {
-    const sameB = new GameRoundHandPlayer(b.person, 1);
-
-    expect(isSameChoice({ kind: "ron", who: b }, { kind: "ron", who: sameB })).toBe(true);
-  });
-
-  test("種類・牌・人・塔子のどれかが違えば、違う選択", () => {
+  test("種類・牌・人（席）・塔子のどれかが違えば、違う選択", () => {
     expect(isSameChoice({ kind: "ankan", tile: "1m" }, { kind: "kakan", tile: "1m" })).toBe(false);
     expect(isSameChoice({ kind: "discard", tile: tableTileOf("1m") }, { kind: "discard", tile: tableTileOf("2m") })).toBe(false);
-    expect(isSameChoice({ kind: "ron", who: b }, { kind: "ron", who: c })).toBe(false);
-    expect(isSameChoice({ kind: "chi", who: b, tiles: parseTableTiles("2m3m") }, { kind: "chi", who: b, tiles: parseTableTiles("4m5m") })).toBe(false);
+    expect(isSameChoice({ kind: "ron", seat: 1 }, { kind: "ron", seat: 2 })).toBe(false);
+    expect(isSameChoice({ kind: "chi", seat: 1, tiles: parseTableTiles("2m3m") }, { kind: "chi", seat: 1, tiles: parseTableTiles("4m5m") })).toBe(false);
   });
 
   test("卓の牌は番号で比べる。同じ種類でも番号が違えば違う選択、番号が同じなら種類・赤が違っても同じ選択", () => {
@@ -293,8 +287,8 @@ describe("isSameChoice", () => {
   test("鳴きで手牌から出す牌も番号で比べる。並びは問わない。赤い5を使うかが違えば違う選択", () => {
     const [red, five, other] = parseTableTiles("0m5m5m");
 
-    expect(isSameChoice({ kind: "pon", who: b, tiles: [five, other] }, { kind: "pon", who: b, tiles: [other, five] })).toBe(true);
-    expect(isSameChoice({ kind: "pon", who: b, tiles: [five, other] }, { kind: "pon", who: b, tiles: [red, five] })).toBe(false);
+    expect(isSameChoice({ kind: "pon", seat: 1, tiles: [five, other] }, { kind: "pon", seat: 1, tiles: [other, five] })).toBe(true);
+    expect(isSameChoice({ kind: "pon", seat: 1, tiles: [five, other] }, { kind: "pon", seat: 1, tiles: [red, five] })).toBe(false);
   });
 });
 
@@ -306,6 +300,23 @@ describe("findInChoices", () => {
     const found = findInChoices(choices, { kind: "discard", tile: { id: tile.id, kind: "9s", red: false } });
 
     expect(found).toBe(choices[1]);
+  });
+
+  // 保存・通信のために、選択肢と答えは JSON にできるデータ（モデルのオブジェクトを持たない）
+  test("JSON にして戻した選択でも、一覧から同じ選択が見つかる（手番の選択肢・他家の選択肢）", () => {
+    const playerChoices = listPlayerChoices(drawnPlayer(plainHand, "1m"), situation());
+    const discarder = createPlayer(0, plainHand);
+    const south = createPlayer(1, "0m5m5m1p2p3p4p6p7p8p1s2s3s");
+    const [{ choices: otherChoices }] = listOtherPlayersChoices(discarder, [south], tableTileOf("5m"), situation());
+    const throughJson = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+
+    expect(otherChoices.map((choice) => choice.kind)).toEqual(["nothing", "pon", "pon", "daiminkan"]);
+    throughJson(playerChoices).forEach((choice, i) => {
+      expect(findInChoices(playerChoices, choice)).toBe(playerChoices[i]);
+    });
+    throughJson(otherChoices).forEach((choice, i) => {
+      expect(findInChoices(otherChoices, choice)).toBe(otherChoices[i]);
+    });
   });
 
   test("一覧になければ例外", () => {
@@ -321,7 +332,7 @@ describe("槍槓の選択肢", () => {
 
     expect(south.judgeWin(tableTileOf("1m"), "ron", situation())).toBeNull();
     expect(listChankanChoices(kanPlayer, [south], tableTileOf("1m"), "kakan", situation())).toEqual([
-      { player: south, choices: [{ kind: "nothing" }, { kind: "ron", who: south }] },
+      { player: south, choices: [{ kind: "nothing" }, { kind: "ron", seat: south.seat }] },
     ]);
   });
 
