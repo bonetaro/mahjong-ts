@@ -76,7 +76,7 @@ describe("局の中で", () => {
   const setup = (east: string, draw: string, south: string) => {
     const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
     const input = new ScriptedInput();
-    const game = new Game(new GameOption(players), input);
+    const game = new Game(new GameOption(players), { input });
     game.init();
     game.startRoundHand();
 
@@ -107,7 +107,7 @@ describe("局の中で", () => {
     ]);
     const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
     const input = new ScriptedInput();
-    const game = new Game(new GameOption(players, cheatOption), input);
+    const game = new Game(new GameOption(players, cheatOption), { input });
     game.init();
     game.startRoundHand();
     const roundHand = game.currentRoundHand;

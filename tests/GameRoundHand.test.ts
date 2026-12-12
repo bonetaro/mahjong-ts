@@ -17,7 +17,7 @@ import { toEmojiMoji, toTableEmoji, toTableMoji } from "../src/cli/TileText.js";
 
 const createRoundHand = () => {
   const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
-  const game = new Game(new GameOption(players), new ScriptedInput());
+  const game = new Game(new GameOption(players), { input: new ScriptedInput() });
   game.init();
   game.startRoundHand();
 
@@ -127,7 +127,7 @@ test("局の進み具合に、残りの山の枚数とドラを出す", () => {
 
 test("全員がツモ切りすると、山が尽きて流局する", async () => {
   const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
-  const game = new Game(new GameOption(players), new TsumogiriInput());
+  const game = new Game(new GameOption(players), { input: new TsumogiriInput() });
   game.init();
   game.startRoundHand();
   const roundHand = game.currentRoundHand;
@@ -158,7 +158,7 @@ test("東家が1巡目にツモ和了すると、局が終わる", async () => {
   const input = new ScriptedInput();
   input.playerActions.push({ kind: "tsumo" });
 
-  const game = new Game(new GameOption(players, cheatOption), input);
+  const game = new Game(new GameOption(players, cheatOption), { input });
   game.init();
   game.startRoundHand();
   const roundHand = game.currentRoundHand;
@@ -186,7 +186,7 @@ test("東家の1打目で南家がロン和了すると、局が終わる", asyn
   const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
   const input = new ScriptedInput();
 
-  const game = new Game(new GameOption(players, cheatOption), input);
+  const game = new Game(new GameOption(players, cheatOption), { input });
   game.init();
   game.startRoundHand();
   const roundHand = game.currentRoundHand;

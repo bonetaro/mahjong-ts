@@ -13,7 +13,7 @@ import { TsumogiriInput } from "./helpers/TsumogiriInput.js";
 const players = [new Person("player1"), new Person("player2"), new Person("player3"), new Person("player4")];
 const option = new GameOption(players as FourMembers<Person>);
 
-const game = new Game(option, new ScriptedInput());
+const game = new Game(option, { input: new ScriptedInput() });
 game.init();
 game.startRoundHand();
 
@@ -41,7 +41,7 @@ test("チートの配牌になるのは最初の局だけで、2局目は通常�
   const cheatOption = createCheatOption();
   const cheatHand = sorted(cheatOption.playerDrawTilesList[0].hand.tiles);
 
-  const cheatGame = new Game(new GameOption(players as FourMembers<Person>, cheatOption), new ScriptedInput());
+  const cheatGame = new Game(new GameOption(players as FourMembers<Person>, cheatOption), { input: new ScriptedInput() });
   cheatGame.init();
   cheatGame.startRoundHand();
   expect(sorted(cheatGame.currentRoundHand.players[0].hand.tiles)).toEqual(cheatHand);
@@ -55,7 +55,7 @@ test("チートの配牌になるのは最初の局だけで、2局目は通常�
 test("チートの山を作っても、設定（PlayerDrawTiles）の中身は書き換わらない", () => {
   const cheatOption = createCheatOption();
 
-  const cheatGame = new Game(new GameOption(players as FourMembers<Person>, cheatOption), new ScriptedInput());
+  const cheatGame = new Game(new GameOption(players as FourMembers<Person>, cheatOption), { input: new ScriptedInput() });
   cheatGame.init();
 
   const [first, second, third] = cheatOption.playerDrawTilesList;
@@ -80,7 +80,7 @@ test("親がツモ和了すると連荘し、同じ親で「東1局 1本場」�
   ]);
   const input = new ScriptedInput();
   input.playerActions.push({ kind: "tsumo" });
-  const game = new Game(new GameOption(createPersons(), cheatOption), input);
+  const game = new Game(new GameOption(createPersons(), cheatOption), { input });
   game.init();
   game.startRoundHand();
   const dealer = game.currentRoundHand.players[0].person;
@@ -103,7 +103,7 @@ test("子がロン和了すると親が移り、本場は0のまま「東2局」
     new PlayerDrawTiles(new PlayerHand("2m5m8m3p6p9p1s4s7sswwwnwrd"), []),
   ]);
   const input = new ScriptedInput();
-  const game = new Game(new GameOption(createPersons(), cheatOption), input);
+  const game = new Game(new GameOption(createPersons(), cheatOption), { input });
   game.init();
   game.startRoundHand();
   const [, south] = game.currentRoundHand.players;
@@ -127,7 +127,7 @@ test("流局で親だけがテンパイなら、ノーテン罰符を受け取�
     new PlayerDrawTiles(new PlayerHand("1s4s7s2p5p8p3m6m9mewswgdrd"), []),
     new PlayerDrawTiles(new PlayerHand("3s6s9s1p4p7p2m5m8mwwnwwdgd"), []),
   ]);
-  const game = new Game(new GameOption(createPersons(), cheatOption), new TsumogiriInput());
+  const game = new Game(new GameOption(createPersons(), cheatOption), { input: new TsumogiriInput() });
   game.init();
   game.startRoundHand();
   const persons = game.currentRoundHand.players.map((player) => player.person);
@@ -142,7 +142,7 @@ test("流局で親だけがテンパイなら、ノーテン罰符を受け取�
 }, 30000); // 局を流局まで打つので時間がかかる（並べて流すと既定の5秒を超えることがある）
 
 test("半荘は南4局で親が移ったら終わり、最後に順位が流れる（点の合計は変わらない）", async () => {
-  const game = new Game(new GameOption(createPersons()), new TsumogiriInput());
+  const game = new Game(new GameOption(createPersons()), { input: new TsumogiriInput() });
   const names: string[] = [];
   // 局の名前と、そのときの場風
   const winds: string[] = [];
@@ -175,7 +175,7 @@ test("半荘は南4局で親が移ったら終わり、最後に順位が流れ�
 }, 60000);
 
 test("局が終わる前に次の局へ進もうとすると、例外になる", async () => {
-  const game = new Game(new GameOption(createPersons()), new ScriptedInput());
+  const game = new Game(new GameOption(createPersons()), { input: new ScriptedInput() });
   game.init();
   game.startRoundHand();
 

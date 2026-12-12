@@ -5,13 +5,15 @@ import { notationOf, sortTableTiles } from "../models/TableTile.js";
 import type { FourMembers, 卓牌 } from "../types/MahjongTypes.js";
 import { CustomError } from "./CustomError.js";
 import { Validator } from "./Validator.js";
+import type { Random } from "./Random.js";
 
 export class CheatTableBuilder {
   public _baseCheatTable: CheatTable;
   public _playerDrawTilesList: FourMembers<PlayerDrawTiles>;
 
-  constructor() {
-    this._baseCheatTable = new CheatTable(new GameTable().washedTiles);
+  // 指定しなかった牌は、洗牌した山から順に積む。その洗牌の乱数を受け取る
+  constructor(random: Random) {
+    this._baseCheatTable = new CheatTable(GameTable.shuffled(random).washedTiles);
 
     if (!Validator.isValidAllTiles(this._baseCheatTable.washedTiles)) {
       throw new CustomError(this._baseCheatTable);

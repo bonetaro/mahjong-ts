@@ -30,7 +30,7 @@ const expectRon = (result: TurnResult) => {
 const setup = (hands: { east: string; draw: 牌; south: string; west: string; north: string }) => {
   const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
   const input = new ScriptedInput();
-  const game = new Game(new GameOption(players), input);
+  const game = new Game(new GameOption(players), { input });
   game.init();
   game.startRoundHand();
 

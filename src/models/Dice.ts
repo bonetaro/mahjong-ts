@@ -1,3 +1,5 @@
+import type { Random } from "../lib/Random.js";
+
 export class Dice {
   private _num: number | undefined; // 振る前は undefined
   private emojiList = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
@@ -10,8 +12,9 @@ export class Dice {
     return this._num;
   }
 
-  roll(): void {
-    this._num = Math.floor(Math.random() * 6) + 1;
+  // 乱数は外から受け取る（対局を再現できるように。Random.ts）
+  roll(random: Random): void {
+    this._num = Math.floor(random() * 6) + 1;
   }
 
   toEmoji(withChar = true): string {

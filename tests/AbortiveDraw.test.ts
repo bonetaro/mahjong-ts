@@ -23,7 +23,7 @@ const createPersons = (): FourMembers<Person> => [new Person("Aさん"), new Per
 // 配牌を終えた局。手牌はテストで置き換える（誰も何もできない手にしておく）
 const setup = () => {
   const input = new ScriptedInput();
-  const game = new Game(new GameOption(createPersons()), input);
+  const game = new Game(new GameOption(createPersons()), { input });
   game.init();
   game.startRoundHand();
 

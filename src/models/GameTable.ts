@@ -4,6 +4,7 @@ import { Wall } from "./Wall.js";
 import { CustomError } from "../lib/CustomError.js";
 import { Validator } from "../lib/Validator.js";
 import { logger } from "../lib/logging.js";
+import type { Random } from "../lib/Random.js";
 import type { 卓牌 } from "../types/MahjongTypes.js";
 
 export class GameTable {
@@ -11,12 +12,9 @@ export class GameTable {
   private _kingsWall: KingsWall | undefined; // 王牌。山を分けるときに作るので、それまでは undefined
   protected _washedTiles: 卓牌[] = [];
 
-  constructor(washedTiles?: 卓牌[]) {
-    if (washedTiles != null) {
-      this._washedTiles = washedTiles;
-    } else {
-      this.washInitializeTiles(GameTable.initializeTiles());
-    }
+  // 洗牌した136枚を受け取る（洗牌するなら shuffled。乱数をここで作らない）
+  constructor(washedTiles: 卓牌[]) {
+    this._washedTiles = washedTiles;
 
     if (!Validator.isValidAllTiles(this._washedTiles)) {
       throw new CustomError(
@@ -102,15 +100,15 @@ export class GameTable {
     return wall;
   }
 
-  washInitializeTiles(tiles: 卓牌[]): void {
-    this._washedTiles = GameTable.shuffleTiles(tiles);
-
+  // 136枚を洗牌した卓。乱数は外から受け取る（種から作った乱数なら、同じ山になる）
+  static shuffled(random: Random): GameTable {
     logger.debug("洗牌");
+    return new GameTable(GameTable.shuffleTiles(GameTable.initializeTiles(), random));
   }
 
   // Fisher–Yates 法で洗牌する。元の配列は書き換えず、新しい配列を返す
-  // random はテストで結果を固定するために差し替えられる（0 以上 1 未満を返す関数）
-  static shuffleTiles<T>(tiles: readonly T[], random: () => number = Math.random): T[] {
+  // random は 0 以上 1 未満を返す関数。既定値は持たない（隠れた Math.random を使わない）
+  static shuffleTiles<T>(tiles: readonly T[], random: Random): T[] {
     const shuffled = [...tiles];
 
     // 後ろから順に、まだ決まっていない範囲（0〜i）から1枚選んで、i 番目と入れ替える

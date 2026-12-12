@@ -13,11 +13,22 @@ import { CustomError } from "../lib/CustomError.js";
 import { logger } from "../lib/logging.js";
 import type { PlayerInput } from "./PlayerInput.js";
 import { EventBus } from "../lib/EventBus.js";
+import type { Random } from "../lib/Random.js";
 import type { GameEvent } from "./GameEvent.js";
 import type { FourMembers } from "../types/MahjongTypes.js";
 import { WindNameList } from "../constants.js";
 import { settleHand } from "./HandSettlement.js";
 import { ScoreBoard } from "./ScoreBoard.js";
+
+// 対局が外から受け取るもの（Parameter Object）。組み立てるのは app.ts（テストではテストの中）
+// - input：プレイヤーの入力（コンソール・テスト用など）
+// - events：出来事を流す先。表示などはここを購読する。省略したら新しく作る
+// - random：洗牌・サイコロの乱数。種から作った乱数を渡せば、同じ選択の列で同じ対局になる。省略したら Math.random
+export type GameDependencies = {
+  readonly input: PlayerInput;
+  readonly events?: EventBus<GameEvent>;
+  readonly random?: Random;
+};
 
 // 半荘は、親が8回移ったら（南4局で親が移ったら）終わる
 const DealerMovesToEnd = 8;
@@ -31,16 +42,19 @@ export class Game {
   private _honba = 0; // 本場
   private _kyotaku = 0; // 供託（リーチ棒）の本数
   readonly scoreBoard: ScoreBoard;
+  private readonly input: PlayerInput;
+  readonly events: EventBus<GameEvent>;
+  private readonly random: Random;
 
-  // 入力は外から受け取る（app.ts ではコンソール、テストでは決めた答えを返すもの）
-  // 出来事を流す先（イベントバス）も外から受け取る。表示などは、ここを購読する。省略したら新しく作る
   constructor(
     public readonly gameOption: GameOption,
-    private readonly input: PlayerInput,
-    public readonly events = new EventBus<GameEvent>()
+    { input, events = new EventBus<GameEvent>(), random = Math.random }: GameDependencies
   ) {
     logger.debug(`game create`);
 
+    this.input = input;
+    this.events = events;
+    this.random = random;
     this.scoreBoard = new ScoreBoard(gameOption.players);
   }
 
@@ -89,7 +103,7 @@ export class Game {
 
   rollDices(): number {
     this._dices.forEach((dice) => {
-      dice.roll();
+      dice.roll(this.random);
     });
 
     logger.debug(`サイコロを振りました: ${this._dices.map((dice) => dice.toEmoji()).join(" ")}`);
@@ -222,7 +236,7 @@ export class Game {
   // チート（配牌固定）は、半荘の最初の局だけに使う
   createGameTable(isFirstRoundHand: boolean): GameTable {
     if (isFirstRoundHand && this.gameOption.cheatOption) {
-      const cheatTable = new CheatTableBuilder();
+      const cheatTable = new CheatTableBuilder(this.random);
 
       this.gameOption.cheatOption.playerDrawTilesList.forEach((playerDealedTiles, index) => {
         cheatTable.setPlayerDrawTiles(playerDealedTiles, index);
@@ -230,7 +244,7 @@ export class Game {
 
       return new GameTable(cheatTable.build().washedTiles);
     } else {
-      return new GameTable();
+      return GameTable.shuffled(this.random);
     }
   }
 

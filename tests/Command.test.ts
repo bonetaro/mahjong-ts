@@ -14,7 +14,7 @@ import { chiCommand, daiminkanCommand } from "./helpers/meldCommand.js";
 
 const createRoundHand = () => {
   const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
-  const game = new Game(new GameOption(players), new ScriptedInput());
+  const game = new Game(new GameOption(players), { input: new ScriptedInput() });
   game.init();
   game.startRoundHand();
 

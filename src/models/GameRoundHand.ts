@@ -3,7 +3,7 @@ import { isPlayerIndex } from "../types/MahjongTypeGuards.js";
 import { Tile } from "./Tile.js";
 import { DrawTile, notationOf } from "./TableTile.js";
 import type { GameRoundHandPlayer } from "./GameRoundHandPlayer.js";
-import { GameTable } from "./GameTable.js";
+import type { GameTable } from "./GameTable.js";
 import { Turn } from "./Turn.js";
 import type { TurnResult } from "./TurnResult.js";
 import { CustomError } from "../lib/CustomError.js";
@@ -29,7 +29,7 @@ export class GameRoundHand {
   constructor(
     public players: FourMembers<GameRoundHandPlayer>,
     private readonly input: PlayerInput,
-    public readonly table = new GameTable(),
+    public readonly table: GameTable,
     // 出来事を流す先。省略したら新しく作る（誰も購読していないので、流しても何も起きない）
     public readonly events = new EventBus<GameEvent>(),
     // 場風（東場なら東）。役（場風牌・平和）の判定に使う

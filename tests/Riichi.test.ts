@@ -184,7 +184,7 @@ test("リーチして流局すると、1000点を出して供託が1本になる
     new PlayerDrawTiles(new PlayerHand("3s6s9s1p4p7p2m5m8mwwnwwdew"), []),
   ]);
   const asked: number[] = [];
-  const game = new Game(new GameOption(createPersons(), cheatOption), riichiThenTsumogiriInput(asked));
+  const game = new Game(new GameOption(createPersons(), cheatOption), { input: riichiThenTsumogiriInput(asked) });
   const declared: number[] = [];
   game.events.subscribe("riichi-declared", (event) => declared.push(event.seat));
   game.init();
@@ -214,7 +214,7 @@ test("宣言牌でロンされると、リーチは成立せず、リーチ棒�
     new PlayerDrawTiles(new PlayerHand("2m5m8m3p6p9p1s4s7sswwwnwrd"), []),
   ]);
   const input = new ScriptedInput();
-  const game = new Game(new GameOption(createPersons(), cheatOption), input);
+  const game = new Game(new GameOption(createPersons(), cheatOption), { input });
   game.init();
   game.startRoundHand();
   const roundHand = game.currentRoundHand;
@@ -235,7 +235,7 @@ test("宣言牌でロンされると、リーチは成立せず、リーチ棒�
 });
 
 test("リーチの宣言牌を捨てた次の手番で暗槓し、国士無双に槍槓されても、リーチは取り消さない（槍槓の牌は捨て牌ではない）", () => {
-  const game = new Game(new GameOption(createPersons()), new ScriptedInput());
+  const game = new Game(new GameOption(createPersons()), { input: new ScriptedInput() });
   game.init();
   game.startRoundHand();
   const roundHand = game.currentRoundHand;

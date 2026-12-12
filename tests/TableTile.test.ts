@@ -8,7 +8,8 @@ import { Person } from "../src/models/Person.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
 import { AllTableTiles, DrawTile, kindsOf, notationOf, parseTableTiles, sortTableTiles, tableTileOf, tableTilesFromKinds } from "../src/models/TableTile.js";
 import type { FourMembers, 卓牌 } from "../src/types/MahjongTypes.js";
-import { RandomInput, seededRandom } from "./helpers/RandomInput.js";
+import { RandomInput } from "./helpers/RandomInput.js";
+import { seededRandom } from "../src/lib/Random.js";
 import { handTile, handTiles } from "./helpers/handTile.js";
 import { ponCommand } from "./helpers/meldCommand.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
@@ -159,7 +160,7 @@ describe("副露", () => {
   const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
 
   test("ポンの面子は、河の牌（鳴かれた1枚）と、手牌から出した2枚（赤い5を含めて、選んだ牌そのもの）でできる", () => {
-    const game = new Game(new GameOption(players), new ScriptedInput());
+    const game = new Game(new GameOption(players), { input: new ScriptedInput() });
     game.init();
     game.startRoundHand();
     const roundHand = game.currentRoundHand;
@@ -182,7 +183,7 @@ describe("副露", () => {
 
   // 東家が 1m を捨て、南家（1m1m を持つ）が鳴ける局
   const discardOneMan = () => {
-    const game = new Game(new GameOption(players), new ScriptedInput());
+    const game = new Game(new GameOption(players), { input: new ScriptedInput() });
     game.init();
     game.startRoundHand();
     const roundHand = game.currentRoundHand;
@@ -227,7 +228,7 @@ describe("副露", () => {
   });
 
   test("鳴く牌が、捨てた人の河の最後の牌でなければ例外（手牌も河も変わらない）", () => {
-    const game = new Game(new GameOption(players), new ScriptedInput());
+    const game = new Game(new GameOption(players), { input: new ScriptedInput() });
     game.init();
     game.startRoundHand();
     const roundHand = game.currentRoundHand;
@@ -261,7 +262,8 @@ test("性質：どんな選び方をしても、卓の上には136枚がちょ�
   const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
 
   for (let seed = 1; seed <= 20; seed++) {
-    const game = new Game(new GameOption(players), new RandomInput(seededRandom(seed)));
+    // 選び方も配牌も種から決める（落ちたら、同じ種で同じ局を再現できる）
+    const game = new Game(new GameOption(players), { input: new RandomInput(seededRandom(seed)), random: seededRandom(seed * 1000) });
     game.init();
     game.startRoundHand();
     const roundHand = game.currentRoundHand;

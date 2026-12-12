@@ -14,13 +14,13 @@ const playerDrawTilesList: FourMembers<PlayerDrawTiles> = [
 ];
 
 test("CheatTableBuilder constructor", () => {
-  const builder = new CheatTableBuilder();
+  const builder = new CheatTableBuilder(Math.random);
   expect(builder._baseCheatTable.washedTiles.length).toBe(136);
   expect(builder._playerDrawTilesList.length).toBe(4);
 });
 
 test("CheatTableBuilder fillPlayerDrawTilesHand", () => {
-  const builder = new CheatTableBuilder();
+  const builder = new CheatTableBuilder(Math.random);
   expect(builder._baseCheatTable.washedTiles.length).toBe(136);
 
   const originalIds = builder._baseCheatTable.washedTiles.map((tile) => tile.id).toSorted((a, b) => a - b);

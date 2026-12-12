@@ -25,7 +25,7 @@ const record = (game: Game): GameEvent[] => {
 };
 
 const createRoundHand = () => {
-  const game = new Game(new GameOption(createPlayers()), new ScriptedInput());
+  const game = new Game(new GameOption(createPlayers()), { input: new ScriptedInput() });
   const events = record(game);
   game.init();
   game.startRoundHand();
@@ -35,7 +35,7 @@ const createRoundHand = () => {
 };
 
 test("ツモ切りだけの局は、開始 → 局開始 → ツモと打牌の繰り返し → 流局 → 終了 の順に流れる", async () => {
-  const game = new Game(new GameOption(createPlayers()), new TsumogiriInput());
+  const game = new Game(new GameOption(createPlayers()), { input: new TsumogiriInput() });
   const events = record(game);
 
   game.init();
@@ -59,7 +59,7 @@ test("ツモ切りだけの局は、開始 → 局開始 → ツモと打牌の�
 });
 
 test("局開始の出来事に、局の名前・本場・供託、席の順の名前と持ち点、ドラが載る", () => {
-  const game = new Game(new GameOption(createPlayers()), new ScriptedInput());
+  const game = new Game(new GameOption(createPlayers()), { input: new ScriptedInput() });
   const events = record(game);
   game.init();
   game.startRoundHand();
@@ -199,7 +199,7 @@ test("ツモ和了すると、和了牌と、和了牌を除いた手牌が流�
   ]);
   const input = new ScriptedInput();
   input.playerActions.push({ kind: "tsumo" });
-  const game = new Game(new GameOption(createPlayers(), cheatOption), input);
+  const game = new Game(new GameOption(createPlayers(), cheatOption), { input });
   const events = record(game);
   game.init();
   game.startRoundHand();
@@ -240,7 +240,7 @@ test("ロン和了すると、振り込んだ人が流れる", async () => {
     new PlayerDrawTiles(new PlayerHand("2m5m8m3p6p9p1s4s7sswwwnwrd"), []),
   ]);
   const input = new ScriptedInput();
-  const game = new Game(new GameOption(createPlayers(), cheatOption), input);
+  const game = new Game(new GameOption(createPlayers(), cheatOption), { input });
   const events = record(game);
   game.init();
   game.startRoundHand();

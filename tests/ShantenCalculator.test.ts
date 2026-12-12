@@ -8,6 +8,7 @@ import { DrawTile, kindsOf, tableTilesFromKinds } from "../src/models/TableTile.
 import { Tile } from "../src/models/Tile.js";
 import { GameTable } from "../src/models/GameTable.js";
 import { PlayerHand } from "../src/models/PlayerHand.js";
+import { seededRandom } from "../src/lib/Random.js";
 
 const calculator = (key: CalculatorType, tiles: string): IShantenCalculator => {
   return ReadyCalculatorFactory.factory(key, new PlayerHand(tiles));
@@ -154,15 +155,6 @@ test(`シャンテン24`, () => {
 test(`シャンテン25`, () => {
   calcTest("4m5m6m8m2p4p6p8p2s3s4s5s6s", 2);
 });
-
-// 種（seed）から決まった乱数列を返す関数（線形合同法）。テストで結果を固定するために使う
-const seededRandom = (seed: number) => {
-  let state = seed;
-  return (): number => {
-    state = (state * 1664525 + 1013904223) % 2 ** 32;
-    return state / 2 ** 32;
-  };
-};
 
 test(`ランダムな1000手で、引き算方式と足し算方式が同じ値になる`, () => {
   const random = seededRandom(1);

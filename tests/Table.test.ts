@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { GameTable } from "../src/models/GameTable.js";
 import { Tile } from "../src/models/Tile.js";
+import { seededRandom } from "../src/lib/Random.js";
 
 test("table initialize tiles is 136", () => {
   expect(GameTable.initializeTiles().length).toBe(136);
@@ -22,20 +23,11 @@ test("table initialize tiles is 4 tiles each type ", () => {
 
 // 洗牌（GameTable.shuffleTiles）
 
-// 種（seed）から決まった乱数列を返す関数（線形合同法）。テストで結果を固定するために使う
-const seededRandom = (seed: number) => {
-  let state = seed;
-  return (): number => {
-    state = (state * 1664525 + 1013904223) % 2 ** 32;
-    return state / 2 ** 32;
-  };
-};
-
 test("洗牌しても、牌の種類と枚数は変わらず、元の配列も書き換わらない", () => {
   const tiles = GameTable.initializeTiles();
   const original = [...tiles];
 
-  const shuffled = GameTable.shuffleTiles(tiles);
+  const shuffled = GameTable.shuffleTiles(tiles, Math.random);
 
   const byId = (tiles: readonly { id: number }[]) => tiles.toSorted((a, b) => a.id - b.id);
   expect(byId(shuffled)).toEqual(byId(original));
@@ -49,7 +41,7 @@ test("洗牌に偏りがない（先頭の牌が、どの位置にもほぼ同�
 
   for (let i = 0; i < trials; i++) {
     // 毎回まっさらな並びから洗牌する（元の配列の書き換えの有無に左右されないように）
-    counts[GameTable.shuffleTiles([...tiles]).indexOf("1m")]++;
+    counts[GameTable.shuffleTiles([...tiles], Math.random).indexOf("1m")]++;
   }
 
   // 期待値は 2000 回、標準偏差は約 42 回。±15%（300 回）は標準偏差の約7倍なので、

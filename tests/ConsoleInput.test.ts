@@ -17,7 +17,7 @@ const mockedSelect = vi.mocked(select);
 const createRoundHand = () => {
   const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
   const input = new ConsoleInput();
-  const game = new Game(new GameOption(players), input);
+  const game = new Game(new GameOption(players), { input });
   game.init();
   game.startRoundHand();
   return { input, roundHand: game.currentRoundHand };

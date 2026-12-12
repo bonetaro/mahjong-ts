@@ -5,12 +5,13 @@ import { GameRoundHandPlayer } from "../src/models/GameRoundHandPlayer.js";
 import { Person } from "../src/models/Person.js";
 import type { FourMembers } from "../src/types/MahjongTypes.js";
 import { GameRoundHand } from "../src/models/GameRoundHand.js";
+import { GameTable } from "../src/models/GameTable.js";
 import { ScriptedInput } from "./helpers/ScriptedInput.js";
 
 const players: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
 
 const roundHandPlayers = players.map((player, index) => new GameRoundHandPlayer(player, index)) as FourMembers<GameRoundHandPlayer>;
-const roundHand = new GameRoundHand(roundHandPlayers, new ScriptedInput());
+const roundHand = new GameRoundHand(roundHandPlayers, new ScriptedInput(), GameTable.shuffled(Math.random));
 
 test("Aさんの上家はDさん", () => {
   const result = roundHandPlayers[3].isLeftPlayerOf(roundHandPlayers[0]);
@@ -48,7 +49,7 @@ test("局のプレイヤーは元の人（Person）を指し、局が変わっ�
   const originalPlayers: FourMembers<Person> = [new Person("Aさん"), new Person("Bさん"), new Person("Cさん"), new Person("Dさん")];
   const originalIds = originalPlayers.map((player) => player.id).sort();
 
-  const game = new Game(new GameOption(originalPlayers), new ScriptedInput());
+  const game = new Game(new GameOption(originalPlayers), { input: new ScriptedInput() });
   game.init();
   const firstHandIds = game.currentRoundHand.players.map((player) => player.id);
   expect([...firstHandIds].sort()).toEqual(originalIds);
